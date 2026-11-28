@@ -493,7 +493,21 @@ class PipelineExecutor:
                             self.results_manager._save()
                     except Exception:
                         retry = None
-                if not retry:
+                kept = None
+                if failed_critical:
+                    # 2026-11-28 (F4): a failed last attempt keeps the results
+                    # of an earlier attempt that ran to the end
+                    try:
+                        from .. import retries
+                        kept = retries.kept_attempt(
+                            self.results_manager.path.parent,
+                            self.results_manager._payload.get("pipeline") or {}, "failed")
+                    except Exception:
+                        kept = None
+                if kept:
+                    self.results_manager._payload = kept
+                    self.results_manager.finish_run("success")
+                elif not retry:
                     self.results_manager.finish_run("failed" if failed_critical else "success")
         
         return context
