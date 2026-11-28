@@ -1001,6 +1001,18 @@ def _write_local_water_hit(results, fragment_name: str, generated: dict) -> None
     results.set_data(f"{base}/attempted", ["water_local"])
 
 
+def _water_groups(water_segments: list, generated_by_name: dict) -> dict:
+    """Identical water segments (same resname, formula and SMILES), sorted;
+    the first of each group is its representative."""
+    groups: dict = {}
+    for fn in sorted(water_segments):
+        gen = generated_by_name.get(fn) or {}
+        key = tuple(str(gen.get(k) or "").strip()
+                    for k in ("resname", "molecular_formula", "smiles"))
+        groups.setdefault(key, []).append(fn)
+    return groups
+
+
 def _identify_group_key(fragment_name: str, generated: dict):
     """Group key for identical-segment identification (W3 A7).
 
@@ -1246,6 +1258,16 @@ def _identify_molecules_stage(context):
         with _deferred_writes(context.results):
             for fn in water_segments:
                 _write_local_water_hit(context.results, fn, generated_by_name[fn])
+            # dm2 failure analysis (F2): identical water segments share one
+            # representative, like every other species (A7), so verification
+            # checks one per water model. CHARMM-GUI topologies give each water
+            # its own segment (osf/2ah8r: 21,477 TIP3); verified one by one,
+            # smallest first, they used the whole stage budget before the
+            # POPC group (772 lipid identifications lost on 3 membranes).
+            for members in _water_groups(water_segments, generated_by_name).values():
+                for member in members[1:]:
+                    context.results.set_data(
+                        f"identifiers/{member}/_shared_with", members[0])
         if not items_parallel:
             return StepResult(summary={"identified": True})
     if member_to_rep:
