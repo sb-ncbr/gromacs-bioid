@@ -284,6 +284,24 @@ def _ranked_pairs(topologies: list[Path], trajectories: list[Path], limit: int =
     return pairs[:limit]
 
 
+def gromacs_include_dir() -> str:
+    """GROMACS's own share/gromacs/top, for the #include lines of a deposited
+    .top/.itp that the deposit does not carry (amber99sb-ildn.ff, oplsaa.ff,
+    gromos*.ff, ...). MDAnalysis looks in /usr/local/gromacs/share/gromacs/top/
+    by default; the worker image's GROMACS (dm1 audit L1) installs to
+    /usr/share/gromacs/top, so these includes were never found (dm2: 22 runs
+    fell back to the .gro alone). Files next to the topology still win: the
+    ITP parser tries the topology's own directory first."""
+    candidates = [*(os.environ.get("GMXLIB") or "").split(":")]
+    if os.environ.get("GMXDATA"):
+        candidates.append(os.path.join(os.environ["GMXDATA"], "top"))
+    candidates += ["/usr/share/gromacs/top", "/usr/local/gromacs/share/gromacs/top"]
+    for d in candidates:
+        if d and os.path.isdir(d):
+            return d.rstrip("/") + "/"
+    return "/usr/local/gromacs/share/gromacs/top/"
+
+
 # standalone topology parse per _PROBE_PAIRS key (atom-count probe and the
 # solvent-stripped trajectory retry); MDAnalysis maps a bare .top to the
 # AMBER parser, so GROMACS text topologies need the ITP format explicitly
@@ -292,9 +310,10 @@ _TOPOLOGY_PARSE_KWARGS = {
     "prmtop": dict(topology_format="PRMTOP"),
     "psf": {},
     "tpr": dict(tpr_resid_from_one=True),
-    "top": dict(topology_format="ITP", tpr_resid_from_one=True),
+    "top": dict(topology_format="ITP", tpr_resid_from_one=True,
+                include_dir=gromacs_include_dir()),
     "itp": dict(topology_format="ITP", tpr_resid_from_one=True,
-                infer_system=True),
+                infer_system=True, include_dir=gromacs_include_dir()),
 }
 
 
@@ -1075,7 +1094,8 @@ def load_with_strategy(strategy: LoadStrategy, files: dict[str, Path], config: R
                 str(files["gro"]), 
                 topology_format="ITP", 
                 tpr_resid_from_one=True, 
-                in_memory=True
+                in_memory=True,
+                include_dir=gromacs_include_dir(),
             )
         case LoadStrategy.GROMACS_ITP_GRO:
             return Universe(
@@ -1084,7 +1104,8 @@ def load_with_strategy(strategy: LoadStrategy, files: dict[str, Path], config: R
                 topology_format="ITP", 
                 tpr_resid_from_one=True, 
                 in_memory=True,
-                infer_system=True
+                infer_system=True,
+                include_dir=gromacs_include_dir(),
             )
         case LoadStrategy.GROMACS_GRO:
             # A-07 (red-team 3.3): names/resids from the .gro; bonds guessed
@@ -1114,12 +1135,13 @@ def load_with_strategy(strategy: LoadStrategy, files: dict[str, Path], config: R
             return _topology_structure_universe(
                 files["top"], files["pdb"],
                 dict(topology_format="ITP", tpr_resid_from_one=True,
-                     in_memory=True))
+                     in_memory=True, include_dir=gromacs_include_dir()))
         case LoadStrategy.GROMACS_ITP_PDB:
             return _topology_structure_universe(
                 files["itp"], files["pdb"],
                 dict(topology_format="ITP", tpr_resid_from_one=True,
-                     in_memory=True, infer_system=True))
+                     in_memory=True, infer_system=True,
+                     include_dir=gromacs_include_dir()))
         case LoadStrategy.CHARMM_PSF_PDB:
             return _topology_structure_universe(
                 files["psf"], files["pdb"], dict(in_memory=True))
