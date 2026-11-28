@@ -256,7 +256,7 @@ def _input_check(input_dir: Path) -> tuple[Optional[str], Optional[str]]:
     from src_new.input.discovery import inspect_directory, select_best_file_combination
     from src_new.loader.strategies import LoadStrategy, get_fallback_strategies, validate_for_strategy
     try:
-        bundle = inspect_directory(input_dir)
+        bundle = inspect_directory(input_dir, checksums=False)  # names and sizes are enough here
         decision = select_best_file_combination(bundle)
         usable = [s for s in get_fallback_strategies(decision, bundle) if validate_for_strategy(bundle, s).ok]
     except Exception as exc:  # the worker decides; never refuse on a checker error

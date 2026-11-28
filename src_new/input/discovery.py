@@ -132,8 +132,10 @@ def _looks_like_lammps_data(path: Path, max_lines: int = 64) -> bool:
     return bool(re.search(r"^\s*\d+\s+atoms\b", text, re.MULTILINE))
 
 
-def inspect_directory(dir_path: Path) -> InputBundle:
-    """Inspect directory and create InputBundle with FileRecords."""
+def inspect_directory(dir_path: Path, checksums: bool = True) -> InputBundle:
+    """Inspect directory and create InputBundle with FileRecords.
+
+    checksums=False skips the sha256 of each file (FileRecord.checksum "")."""
     files = []
     counter = 0
 
@@ -148,7 +150,7 @@ def inspect_directory(dir_path: Path) -> InputBundle:
                 ext = f.suffix.lower()
                 file_type, role = _CANONICAL_SUFFIX_TABLE.get(ext, ("UNKNOWN", "unknown"))
                 file_id = f"file_{counter:06d}"
-                record = FileRecord.from_path(f, file_id, file_type, role)
+                record = FileRecord.from_path(f, file_id, file_type, role, checksum=checksums)
                 files.append(record)
                 counter += 1
 

@@ -26,23 +26,29 @@ class FileRecord:
     checksum: str = ""
 
     @classmethod
-    def from_path(cls, path: Path, file_id: str, file_type: str, role: str) -> FileRecord:
+    def from_path(cls, path: Path, file_id: str, file_type: str, role: str,
+                  checksum: bool = True) -> FileRecord:
         # compute size and sha256 checksum from file contents
         # A-05 (red-team 3.1): stream in 1 MiB chunks — read_bytes() slurps the
         # whole file, which OOM-killed pods on multi-GB trajectories.
+        # 2026-11-28: checksum=False for the API's submit-time check, which
+        # only needs names and sizes (g2: hashing 3 GB trajectories over NFS
+        # took 2-50 s per submission).
         size_bytes = path.stat().st_size
-        hasher = hashlib.sha256()
-        with path.open("rb") as fh:
-            for chunk in iter(lambda: fh.read(1024 * 1024), b""):
-                hasher.update(chunk)
-        checksum = hasher.hexdigest()
+        digest = ""
+        if checksum:
+            hasher = hashlib.sha256()
+            with path.open("rb") as fh:
+                for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+                    hasher.update(chunk)
+            digest = hasher.hexdigest()
         return cls(
             path=path,
             file_id=file_id,
             file_type=file_type,
             role=role,
             size_bytes=size_bytes,
-            checksum=checksum,
+            checksum=digest,
         )
 
 
