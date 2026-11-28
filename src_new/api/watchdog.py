@@ -123,6 +123,11 @@ def compare(expected: dict[str, dict], observed: dict[str, dict]) -> list[dict[s
             continue
         if (exp["identifier"], exp["database"], exp["state"]) != (obs["identifier"], obs["database"], obs["state"]):
             diffs.append({"segment": seg, "kind": "identity", "expected": _label(exp), "observed": _label(obs)})
+        if obs.get("answered_by") == ["water_local"]:
+            # GitHub #13: water is no longer sent to the resolvers (one local
+            # identity hit); cases recorded before it expect a dozen databases
+            # to answer for water, which made three cases red every night
+            continue
         not_asked = set(obs.get("not_asked") or [])
         for resolver in sorted(set(exp.get("answered_by") or []) - set(obs.get("answered_by") or [])):
             if resolver.split("@", 1)[0] in not_asked:

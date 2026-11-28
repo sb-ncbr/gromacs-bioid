@@ -197,3 +197,21 @@ def test_no_recipient_means_logged_not_mailed(env, monkeypatch):
     _, sent, _ = env
     monkeypatch.delenv("BAT3_ALERT_EMAIL")
     assert alerts.alarm("k", "s", "b") is False and sent == []
+
+
+def test_water_answered_locally_is_not_a_missing_database():
+    # cases recorded before GitHub #13 expect the chemistry resolvers to
+    # answer for water; it now gets one local hit (three cases red nightly)
+    from src_new.api.watchdog import compare
+    exp = {"SOL": {"state": "exact", "database": "PubChem", "identifier": "962",
+                   "answered_by": ["formula_pubchem", "inchikey_self"]},
+           "LIG": {"state": "identified", "database": "PubChem", "identifier": "2332",
+                   "answered_by": ["inchikey_self", "name_ccd"]}}
+    obs = {"SOL": {"state": "exact", "database": "PubChem", "identifier": "962",
+                   "answered_by": ["water_local"], "not_asked": []},
+           "LIG": {"state": "identified", "database": "PubChem", "identifier": "2332",
+                   "answered_by": ["name_ccd"], "not_asked": []}}
+    assert compare(exp, obs) == [{"segment": "LIG", "kind": "database", "resolver": "inchikey_self",
+                                  "expected": "answered", "observed": "no answer"}]
+    obs["SOL"]["identifier"] = "1"  # a changed water identity is still red
+    assert any(d["segment"] == "SOL" and d["kind"] == "identity" for d in compare(exp, obs))
