@@ -107,3 +107,27 @@ def test_dry_run_lists_entries(world, capsys):
     r.run()
     out = json.loads(capsys.readouterr().out)
     assert out == {"entries": 2, "first": ["7", "12"], "example_run_id": "g2-7"}
+
+
+def test_a_run_waiting_for_its_retry_frees_its_slot(world, monkeypatch):
+    # 2026-11-28: runs waiting an hour for their automatic retry (a service
+    # outage) held every slot and stalled the campaign
+    runs, data, sent, _client = world
+    r = _runner(world, "--max-in-flight", "1")
+    r.submit("7")
+    p = runs / "g2-7" / "results.json"
+    d = json.loads(p.read_text())
+    d["pipeline"]["status"] = "retry_scheduled"
+    p.write_text(json.dumps(d, indent=2))
+    seen = []
+
+    def tick(_s):
+        seen.append({e: x["status"] for e, x in r.state.entries.items()})
+        _finish(runs, "g2-7")
+        if (runs / "g2-12").exists():
+            _finish(runs, "g2-12")
+    monkeypatch.setattr(cr.time, "sleep", tick)
+    r.run()
+    assert seen[0]["7"] == "waiting_retry" and seen[0]["12"] == "submitted"
+    assert sorted(sent) == ["g2-12", "g2-7"]
+    assert r.state.entries["7"]["status"] == r.state.entries["12"]["status"] == "done:success"

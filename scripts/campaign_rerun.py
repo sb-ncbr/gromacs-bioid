@@ -115,6 +115,23 @@ class Runner:
         status = ((r.json().get("pipeline") or {}).get("status") or "").lower()
         if status in TERMINAL:
             self.collect(entry, status)
+        elif status == "queued" and self.waiting_retry(rec["run_id"]):
+            rec["status"] = "waiting_retry"
+        else:
+            rec["status"] = "submitted"
+
+    def waiting_retry(self, run_id: str) -> bool:
+        """The API reports a run waiting for its automatic retry as "queued";
+        its results.json says retry_scheduled (written at the start of the
+        file). 2026-11-28: such runs held campaign slots for the retry delay
+        (an hour), so one service outage (PubChem, ChEMBL, GlyCosmos)
+        stalled the whole campaign."""
+        try:
+            with open(self.runs_dir / run_id / "results.json", encoding="utf-8") as fh:
+                head = fh.read(600)
+        except OSError:
+            return False
+        return '"status": "retry_scheduled"' in head
 
     def collect(self, entry: str, status: str) -> None:
         """Copy the run's results.json into the campaign tree (atomic)."""
@@ -150,14 +167,19 @@ class Runner:
                    if self.state.entries.get(e, {}).get("status") in (None, "busy")]
         last_report = 0.0
         while True:
-            active = [e for e, r in self.state.entries.items() if r["status"] == "submitted"]
-            for entry in active:
+            followed = [e for e, r in self.state.entries.items()
+                        if r["status"] in ("submitted", "waiting_retry")]
+            for entry in followed:
                 try:
                     self.poll(entry)
                 except requests.RequestException as exc:
                     log.warning("poll %s: %s", entry, exc)
+            # runs waiting for an automatic retry do not hold a slot, but at
+            # most max_in_flight of them may wait at once: an outage then
+            # slows the campaign instead of sending every entry into it
             active = [e for e, r in self.state.entries.items() if r["status"] == "submitted"]
-            while pending and len(active) < a.max_in_flight:
+            waiting = sum(1 for r in self.state.entries.values() if r["status"] == "waiting_retry")
+            while pending and len(active) < a.max_in_flight and len(active) + waiting < 2 * a.max_in_flight:
                 entry = pending[0]
                 try:
                     outcome = self.submit(entry)
@@ -171,10 +193,10 @@ class Runner:
                     active.append(entry)
             self.state.save()
             if time.time() - last_report > a.report_s:
-                log.info("pending %d, in flight %d, %s", len(pending), len(active),
-                         self.state.counts())
+                log.info("pending %d, in flight %d, waiting for a retry %d, %s", len(pending),
+                         len(active), waiting, self.state.counts())
                 last_report = time.time()
-            if not pending and not active:
+            if not pending and not active and not waiting:
                 break
             time.sleep(a.poll_s)
         log.info("finished: %s", self.state.counts())
