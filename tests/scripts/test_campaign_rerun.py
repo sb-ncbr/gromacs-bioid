@@ -131,3 +131,21 @@ def test_a_run_waiting_for_its_retry_frees_its_slot(world, monkeypatch):
     assert seen[0]["7"] == "waiting_retry" and seen[0]["12"] == "submitted"
     assert sorted(sent) == ["g2-12", "g2-7"]
     assert r.state.entries["7"]["status"] == r.state.entries["12"]["status"] == "done:success"
+
+
+def test_busy_api_does_not_leave_an_entry_without_status(world, monkeypatch):
+    # 2026-11-28: a 429 left {"run_id": ...} without a status in the state and
+    # the next loop crashed on it (KeyError: 'status'), stalling g2
+    runs, data, sent, client = world
+    r = _runner(world)
+
+    class Busy:
+        status_code = 429
+        text = "busy"
+    monkeypatch.setattr(r.session, "post", lambda *a, **k: Busy())
+    assert r.submit("7") == "busy"
+    assert r.state.entries["7"]["status"] == "busy"
+    r.state.save()
+    # a state file written before the fix loads with the entry pending again
+    r.state.path.write_text(json.dumps({"12": {"run_id": "g2-12"}}))
+    assert cr.State(r.state.path).entries["12"]["status"] == "busy"

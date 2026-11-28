@@ -56,6 +56,8 @@ class State:
             self.entries: dict[str, dict] = json.loads(path.read_text())
         except (OSError, ValueError):
             self.entries = {}
+        for rec in self.entries.values():
+            rec.setdefault("status", "busy")  # a submit answered 429 before the fix above
 
     def save(self) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -99,6 +101,9 @@ class Runner:
             rec.update(status="submitted", submitted_at=time.time())
             return "submitted"
         if r.status_code == 429:
+            # 2026-11-28: recorded, or the entry stayed without a status and the
+            # next loop crashed on it (KeyError, g2 stalled); resumed as pending
+            rec["status"] = "busy"
             return "busy"
         if r.status_code in (401, 403):
             sys.exit(f"repository queue refused the token: HTTP {r.status_code} {r.text[:200]}")
