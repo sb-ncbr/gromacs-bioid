@@ -343,6 +343,8 @@ def determine_bond_orders_safely(mol, net_charge: int = 0,
             frag_hless = _is_hless(mol)
     else:
         frag_hless = _is_hless(mol)
+    if frag_hless and fragment is not None and assign_bond_orders_from_ccd(mol, fragment):
+        return True
     if (max_heavy_atoms_hless and n_heavy > max_heavy_atoms_hless
             and frag_hless):
         logger.warning(
@@ -382,6 +384,102 @@ def determine_bond_orders_safely(mol, net_charge: int = 0,
         _dbo_memo.setdefault(_dbo_run_key(), {})[memo_key] = (
             accepted, Chem.Mol(mol) if accepted else None)
     return accepted
+
+
+# 2026-11-28 (known-answers, trypsin + benzamidine): a crystal ligand without
+# hydrogens has no bond orders that RDKit can determine (DetermineBondOrders
+# needs the hydrogens), so 3PTB's benzamidine stayed an all-single skeleton:
+# its InChIKey, structure search and SMILES described the saturated ring
+# (cyclohexylmethanediamine), which outranked benzamidine named by the CCD.
+# When the fragment's residue name is a CCD component whose heavy-atom graph
+# is the fragment's, the component's bond orders and charges are the
+# chemistry (as PDB ligand tools assign them from the CCD definition).
+_CCD_DB_CANDIDATES = ("databases/ccd.json", "/app/databases/ccd.json")
+_ccd_names: "dict | None" = None
+
+
+def _ccd_inchikey(resname: str):
+    global _ccd_names
+    if _ccd_names is None:
+        import json
+        _ccd_names = {}
+        for path in (os.environ.get("BAT3_CCD_DB"), *_CCD_DB_CANDIDATES):
+            if path and os.path.isfile(path):
+                try:
+                    with open(path, encoding="utf-8") as fh:
+                        _ccd_names = json.load(fh)
+                except (OSError, ValueError) as exc:
+                    logger.warning("CCD names %s unreadable: %s", path, exc)
+                break
+    return _ccd_names.get(resname)
+
+
+def ccd_template_smiles(resname: str):
+    """SMILES of the CCD component named resname (CCD InChIKey -> local
+    PubChem mirror), or None."""
+    key = _ccd_inchikey(str(resname).strip().upper())
+    if not key:
+        return None
+    from ...verification.fetchers.compound_fetcher import _local_db
+    db = _local_db()
+    if db is None:
+        return None
+    try:
+        row = db.by_inchikey(key)
+    except Exception as exc:
+        logger.warning("CCD template: mirror lookup of %s failed: %s", key, exc)
+        return None
+    return row.smiles if row and row.smiles else None
+
+
+def assign_bond_orders_from_ccd(mol, fragment) -> bool:
+    """Bond orders and formal charges of a hydrogen-free fragment from the
+    CCD component its residue name gives, in place, with the hydrogens the
+    template implies. False (mol unchanged) unless the fragment is one
+    residue name, the component is known and its heavy-atom graph is the
+    fragment's."""
+    from rdkit.Chem import AllChem
+    try:
+        resnames = {str(r).strip().upper() for r in fragment.residues.resnames}
+    except Exception:
+        return False
+    if len(resnames) != 1:
+        return False
+    n_heavy = mol.GetNumAtoms()
+    if n_heavy < 2 or any(a.GetAtomicNum() == 1 for a in mol.GetAtoms()):
+        return False
+    smiles = ccd_template_smiles(next(iter(resnames)))
+    template = Chem.MolFromSmiles(smiles) if smiles else None
+    if template is None:
+        return False
+    template = Chem.RemoveHs(template)
+    if template.GetNumAtoms() != n_heavy or template.GetNumBonds() != mol.GetNumBonds():
+        return False
+    try:
+        solved = AllChem.AssignBondOrdersFromTemplate(template, Chem.Mol(mol))
+    except (ValueError, RuntimeError):
+        return False  # the heavy-atom graphs differ
+
+    def overlay(target):
+        for b in target.GetBonds():
+            b.SetBondType(solved.GetBondBetweenAtoms(
+                b.GetBeginAtomIdx(), b.GetEndAtomIdx()).GetBondType())
+            b.SetIsAromatic(False)
+        for a in target.GetAtoms():
+            a.SetFormalCharge(solved.GetAtomWithIdx(a.GetIdx()).GetFormalCharge())
+            a.SetIsAromatic(False)
+            a.SetNumExplicitHs(0)
+            a.SetNoImplicit(False)  # the template's hydrogens
+        Chem.SanitizeMol(target)
+
+    try:
+        overlay(Chem.Mol(mol))  # a copy first: mol stays untouched on failure
+    except Exception:
+        return False
+    overlay(mol)
+    logger.info("bond orders from the CCD component %s (hydrogen-free fragment, "
+                "heavy-atom graph matched)", next(iter(resnames)))
+    return True
 
 
 def _dbo_memo_key(mol, net_charge: int) -> tuple:
