@@ -133,9 +133,16 @@ def mark_worker_lost(results_path: Path, *, sweep_count: int,
     # once; the sweep re-queues it right away, _reap_stale).
     from .. import retries
     retry = retries.plan(rm._payload, "worker_lost")
+    kept = None if retry else retries.kept_attempt(
+        results_path.parent, rm._payload.get("pipeline") or {}, "worker_lost", cause or "")
     if retry:
         retries.schedule(rm._payload, retry)
         rm._save()
+    elif kept:
+        # 2026-11-28 (F4): an earlier attempt ran to the end: keep it
+        rm._payload = kept
+        rm.finish_run("success")
+        return True
     else:
         rm.finish_run("failed")
     rm.add_event(

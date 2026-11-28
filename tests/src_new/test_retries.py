@@ -365,3 +365,51 @@ def test_api_reports_completeness_next_to_status(client, runs_dir):
     listed = client.get("/api/v1/runs").json()["runs"]
     assert [(r["run_id"], r["completeness"], r["partial_stages"]) for r in listed] == [
         ("r1", "partial", ["identify_molecules"])]
+
+
+def _attempt_with_results(run, payload, sent):
+    """Finish an attempt with remote gaps and requeue it (archives it)."""
+    retries.schedule(payload, retries.plan(payload, "incomplete", now=0.0))
+    (run / "results.json").write_text(json.dumps(payload))
+    assert retries.requeue(run, enqueue=lambda *a: sent.append(a))
+    fresh = json.loads((run / "results.json").read_text())
+    fresh["pipeline"]["status"] = "running"
+    return fresh
+
+
+def test_lost_last_attempt_keeps_the_last_finished_one(runs_dir):
+    # dm2 failure analysis (F4): two attempts finished with remote gaps, the
+    # third died with its worker; the run used to end "failed", keeping nothing
+    from src_new.api import run_reaper
+    retries.set_policy("repository", {"enabled": True, "max_attempts": 3, "delay_minutes": 1})
+    run = runs_dir / "r1"
+    (run / "input").mkdir(parents=True)
+    sent = []
+    first = _payload()
+    first["data"] = {"identifiers": {"x": 1}, "verification": {"x": {"attempt": 1}}}
+    second = _attempt_with_results(run, first, sent)
+    second.update(warnings=[W500], data={"identifiers": {"x": 2}, "verification": {"x": {"attempt": 2}}})
+    third = _attempt_with_results(run, second, sent)
+    (run / "results.json").write_text(json.dumps(third))  # attempt 3 running
+
+    assert run_reaper.mark_worker_lost(run / "results.json", sweep_count=1, cause="oom")
+    done = json.loads((run / "results.json").read_text())
+    p = done["pipeline"]
+    assert p["status"] == "success" and p["completeness"] == "incomplete"
+    assert p["kept_attempt"] == 2 and "retry" not in p
+    assert [a["reason"] for a in p["attempts"]] == ["incomplete", "incomplete", "worker_lost"]
+    assert p["run_id"] == "r1" and p["finished_at"]
+    assert done["data"]["verification"] == {"x": {"attempt": 2}}
+    assert done["events"][-1]["kind"] == "attempt_kept"
+
+
+def test_lost_last_attempt_without_a_finished_one_fails(runs_dir):
+    from src_new.api import run_reaper
+    retries.set_policy("repository", {"enabled": True, "max_attempts": 2})
+    run = runs_dir / "r1"
+    run.mkdir()
+    payload = _payload(warnings=[])
+    payload["pipeline"]["attempts"] = [{"attempt": 1, "reason": "worker_lost", "results": "attempts/1/results.json"}]
+    (run / "results.json").write_text(json.dumps(payload))
+    run_reaper.mark_worker_lost(run / "results.json", sweep_count=1, cause="oom")
+    assert json.loads((run / "results.json").read_text())["pipeline"]["status"] == "failed"

@@ -192,6 +192,45 @@ def _fresh_pipeline(pipeline: dict[str, Any], **update: Any) -> dict[str, Any]:
     return fresh
 
 
+def kept_attempt(run_dir: Path, pipeline: dict[str, Any], why: str,
+                 detail: str = "") -> Optional[dict[str, Any]]:
+    """The payload to finish with when the LAST attempt failed (why:
+    "worker_lost" or "failed") but an earlier one ran to the end with remote
+    gaps: that attempt's results, its status left for finish_run("success")
+    to set. None when no earlier attempt finished.
+
+    2026-11-28 (dm2 failure analysis F4): four deposits had finished twice
+    with incomplete results; their third attempt died with a worker another
+    run had exhausted, and the run ended "failed" with nothing kept."""
+    best = None
+    for a in pipeline.get("attempts") or []:
+        if a.get("reason") != "incomplete" or not a.get("results"):
+            continue  # only attempts that ran every stage
+        try:
+            data = json.loads((run_dir / a["results"]).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        best = (a, data)  # the latest finished attempt wins
+    if best is None:
+        return None
+    a, data = best
+    kept = data.get("pipeline") or {}
+    kept.pop("retry", None)
+    attempts = list(pipeline.get("attempts") or [])
+    n = int((pipeline.get("retry") or {}).get("attempt") or len(attempts) + 1)
+    attempts.append({"attempt": n, "reason": why, "started_at": pipeline.get("started_at"),
+                     "detail": detail[:300] if detail else None})
+    kept.update(attempts=attempts, kept_attempt=a.get("attempt"),
+                dispatch=pipeline.get("dispatch"))
+    data["pipeline"] = kept
+    data.setdefault("events", []).append({
+        "kind": "attempt_kept", "level": "warning",
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "message": f"attempt {n} ended ({why}); the results are those of attempt "
+                   f"{a.get('attempt')}, the last one that ran to the end"})
+    return data
+
+
 def _archive(run_dir: Path, archive: Path) -> None:
     """Keep what an interrupted attempt wrote: results.json and the logs."""
     archive.mkdir(parents=True, exist_ok=True)
