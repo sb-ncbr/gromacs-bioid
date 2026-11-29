@@ -72,3 +72,30 @@ class TestVdwRadiiCase:
         repair.guess_bonds()
         found = {tuple(sorted(b)) for b in u.atoms.bonds.indices}
         assert (0, 1) not in found
+
+
+def test_lowercase_type_still_gets_bonds(tmp_path):
+    """2026-11-29: MDAnalysis looks radii up by the UPPERCASED type; trjconv's
+    truncated chlorine element column ('l') left 'L' out of the table, the
+    guesser raised and a whole MDposit system got zero bonds."""
+    pdb = tmp_path / "lig.pdb"
+    pdb.write_text(
+        "ATOM      1 Cl1  MOL     1      11.770  -4.060 118.410  1.00  0.00           l\n"
+        "ATOM      2  C1  MOL     1      10.900  -2.590 118.000  1.00  0.00           C\n"
+        "ATOM      3  C2  MOL     1      11.680  -1.490 117.530  1.00  0.00           C\n"
+        "END\n")
+    u = Universe(str(pdb))
+    report = TopologyRepair(u, RunConfig()).run()
+    radii = element_based_vdwradii(u)
+    assert "L" in radii and radii["l"] == radii["L"] > 1.5
+    assert report.bonds_guessed == 2 and len(u.atoms.bonds) == 2
+
+
+def test_an_exact_type_keeps_its_own_radius():
+    u = _universe(["C", "CA"])
+    u.atoms.types = np.array(["ca", "CA"], dtype=object)
+    u.add_TopologyAttr(Elements(["C", "CA"]))
+    radii = element_based_vdwradii(u)
+    assert radii["ca"] == pytest.approx(1.7) and radii["CA"] == pytest.approx(radii_ca := radii["CA"])
+    from MDAnalysis.guesser.tables import vdwradii
+    assert radii_ca == pytest.approx(vdwradii["CA"])
