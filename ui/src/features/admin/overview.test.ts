@@ -26,6 +26,7 @@ function overview(over: Record<string, any> = {}): AdminOverview {
 describe("admin overview", () => {
   it("maps hashes to tabs, old anchors included", () => {
     expect(tabFromHash("#services")).toBe("services");
+    expect(tabFromHash("#campaigns")).toBe("campaigns");
     expect(tabFromHash("#deployments-title")).toBe("deployments");
     expect(tabFromHash("#workers")).toBe("queues");
     expect(tabFromHash("")).toBe("overview");

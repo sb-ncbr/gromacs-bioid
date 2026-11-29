@@ -13,7 +13,7 @@ import { adminApi, isSectionError, isUnauthorized, loadSession, saveSession, typ
 import { relativeTime } from "../features/admin/format";
 import { LoginCard } from "../features/admin/LoginCard";
 import { TopStrip } from "../features/admin/TopStrip";
-import { QueuesWorkersSection } from "../features/admin/QueuesWorkers";
+import { CampaignsSection, QueuesWorkersSection } from "../features/admin/QueuesWorkers";
 import { DeploymentsSection } from "../features/admin/Deployments";
 import { RunsSection } from "../features/admin/Runs";
 import { LimitsSection, RetentionSection, StorageSection } from "../features/admin/RetentionStorage";
@@ -172,6 +172,9 @@ function Dashboard({ session, signOut }: { session: AdminSession; signOut: (mess
               </TabsContent>
               <TabsContent value="queues" className="mt-4">
                 <QueuesWorkersSection overview={data} nowMs={now} />
+              </TabsContent>
+              <TabsContent value="campaigns" className="mt-4">
+                <CampaignsSection overview={data} nowMs={now} />
               </TabsContent>
               <TabsContent value="services" className="mt-4">
                 <div className="grid gap-4">
