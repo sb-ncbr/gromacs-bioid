@@ -21,6 +21,22 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger("identifier")
 
+_FORMULA_TOKEN = re.compile(r"([A-Z][a-z]?)(\d*)")
+
+
+def is_element_formula(signature) -> bool:
+    """Element symbols with optional counts, every symbol a real element
+    (D/T allowed). A leaked capital atom type (CL, NA, ZN in 'C2NA4') is
+    not a formula: PubChem answers it with HTTP 500, which counted as an
+    outage and left the run incomplete (g2 entries 2071-2119, 2026-11-29)."""
+    from ...constants import ATOMTABLE_ELEMENTS_MASSES
+    if not isinstance(signature, str) or not signature:
+        return False
+    if not re.fullmatch(r"([A-Z][a-z]?\d*)+", signature):
+        return False
+    return all(sym in ATOMTABLE_ELEMENTS_MASSES or sym in ("D", "T")
+               for sym, _ in _FORMULA_TOKEN.findall(signature))
+
 
 def _create_retry_session(retry_attempts: int = 1, retry_delay: int = 10) -> requests.Session:
     """Create a requests session with retry logic."""
@@ -69,14 +85,7 @@ class FormulaResolver(IdentifierResolver):
         Returns:
             True if signature matches basic formula pattern.
         """
-        # Basic formula validation: element symbols followed by optional numbers
-        # e.g., C6H12O6, H2O, NaCl
-        # Pattern: element symbol (1-2 letters, first uppercase) + optional digits
-        formula_pattern = r"^([A-Z][a-z]?\d*)+$"
-        if not re.match(formula_pattern, signature):
-            return False
-        # Must have at least one element
-        return len(signature) > 0
+        return is_element_formula(signature)
 
     def _resolve_identity(self, signature: str, working_directory: str) -> list[str]:
         """Resolve molecular formula to PubChem CID(s) via exact lookup.
@@ -150,10 +159,8 @@ class FormulaChEMBLResolver(IdentifierResolver):
             )
 
     def _is_applicable(self, signature: str) -> bool:
-        """Basic formula pattern: element symbols followed by optional numbers."""
-        if not isinstance(signature, str) or not signature:
-            return False
-        return bool(re.match(r"^([A-Z][a-z]?\d*)+$", signature))
+        """Element symbols followed by optional numbers."""
+        return is_element_formula(signature)
 
     def _resolve_identity(self, signature: str, working_directory: str) -> list[str]:
         """Resolve molecular formula to ChEMBL IDs via exact lookup.

@@ -15,6 +15,17 @@ from ._perceive_cache import _h_deficiency
 logger = logging.getLogger("base")
 
 
+def _normalised(composition: dict) -> dict:
+    """A single atom's element in its standard case: ions typed in capitals
+    (CL, ZN) gave formulas PubChem rejects with HTTP 500 (g2 entries
+    2071-2119). Molecules keep their raw symbols: there a capital pair is
+    usually a leaked atom type (AMBER NA is an aromatic N, not sodium)."""
+    if len(composition) != 1 or sum(composition.values()) != 1:
+        return composition
+    elem = str(next(iter(composition))).strip()
+    return {elem[:1].upper() + elem[1:].lower(): 1}
+
+
 class MolecularFormulaGenerator(SignatureGenerator):
     """Molecular formula generator."""
     
@@ -50,6 +61,7 @@ class MolecularFormulaGenerator(SignatureGenerator):
             for elem in fragment.atoms.elements:
                 if elem:
                     composition[elem] = composition.get(elem, 0) + 1
+        composition = _normalised(composition)
         
         # bughunt BH-001: heavy-only water. A crystallographic water typed
         # WATER whose hydrogens were simply not resolved still IS water —
@@ -118,6 +130,7 @@ class MolecularFormulaHeavyGenerator(MolecularFormulaGenerator):
         for elem in fragment.atoms.elements:
             if elem:
                 composition[elem] = composition.get(elem, 0) + 1
+        composition = _normalised(composition)
         def _hill_order(elems):
             if "C" in elems:
                 out = ["C"] + (["H"] if "H" in elems else [])

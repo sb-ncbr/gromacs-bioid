@@ -60,7 +60,7 @@ def test_identify_budget_grows_only_with_ncbi(monkeypatch):
     assert 4490 < plain <= 4500
     assert 4490 + 43200 < deep <= 4500 + 43200
     verify = _deadline(resolve_run_config("deep", None), "verify_results", monkeypatch)
-    assert verify <= 1200
+    assert verify <= 3600  # g2 audit item 9 (2026-11-29); NCBI does not extend it
 
 
 def test_run_wall_clock_limit_grows_with_ncbi(tmp_path):
