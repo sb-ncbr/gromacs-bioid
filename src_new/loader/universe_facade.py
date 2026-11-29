@@ -1204,13 +1204,20 @@ class LoadedUniverse:
         # verdict comes from the forcefield/CCD resname tables alone.
         # (local import: signatures/__init__ -> base -> loader is circular
         # at module level; forcefield_maps itself is pure data)
-        from ..signatures.forcefield_maps import GLYCAN_RESNAMES
+        from ..signatures.forcefield_maps import CHARMM_TRUNCATED_GLYCANS, GLYCAN_RESNAMES
         try:
             residue_names = [str(rn).upper() for rn in fragment.residues.resnames]
         except Exception:
             residue_names = []
         if residue_names:
             glycan_hits = sum(1 for rn in residue_names if rn in GLYCAN_RESNAMES)
+            # 2026-11-29 (g2 audit): truncated CHARMM names (BGL, AMA, ...;
+            # forcefield_maps) only in a glycan-shaped fragment: several
+            # residues, no phosphorus, C/O <= 2 (hexoses 1, NeuAc 1.2)
+            c_n, o_n = composition.get("C", 0), composition.get("O", 0)
+            if len(residue_names) >= 2 and not composition.get("P") and c_n and o_n and c_n <= 2 * o_n:
+                glycan_hits += sum(1 for rn in residue_names
+                                   if rn in CHARMM_TRUNCATED_GLYCANS and rn not in GLYCAN_RESNAMES)
             if glycan_hits * 2 >= len(residue_names):
                 return MoleculeType.CARBOHYDRATE
 

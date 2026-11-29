@@ -10,7 +10,7 @@ from MDAnalysis import AtomGroup
 from ...config.loader import SignaturesConfig
 from ...molecules.instances import MoleculeInstance, MoleculeType
 from ...loader.universe_facade import LoadedUniverse
-from ..forcefield_maps import GLYCAN_FORCEFIELD_MAPS
+from ..forcefield_maps import CHARMM_TRUNCATED_GLYCANS, GLYCAN_FORCEFIELD_MAPS
 from ..base import SignatureGenerator
 
 logger = logging.getLogger("base")
@@ -48,10 +48,17 @@ class GlycanCompositionGenerator(SignatureGenerator):
         # Count monosaccharide classes
         class_counts = Counter()
         
-        for resname in fragment.residues.resnames:
-            resname_upper = resname.upper()
+        try:
+            residues = [(str(r.resname).upper(), r.atoms) for r in fragment.residues]
+        except TypeError:  # resname-only fragments
+            residues = [(str(rn).upper(), None) for rn in fragment.residues.resnames]
+        for resname_upper, atoms in residues:
             if resname_upper in ff_maps:
                 class_counts[ff_maps[resname_upper]] += 1
+            elif resname_upper in CHARMM_TRUNCATED_GLYCANS:
+                # 2026-11-29: a truncated CHARMM name (BGL = BGLC or BGLCNA)
+                plain, with_n = CHARMM_TRUNCATED_GLYCANS[resname_upper]
+                class_counts[with_n if _has_nitrogen(atoms) else plain] += 1
             else:
                 # Unmapped residue - use "X"
                 class_counts["X"] += 1
@@ -65,3 +72,10 @@ class GlycanCompositionGenerator(SignatureGenerator):
             parts.append(f"{cls}({count})")
         
         return "".join(parts)
+
+
+def _has_nitrogen(atoms) -> bool:
+    try:
+        return any(str(e).strip().upper() == "N" for e in atoms.elements)
+    except Exception:
+        return False
