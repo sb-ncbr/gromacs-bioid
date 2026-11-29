@@ -208,3 +208,19 @@ def test_request_paths_never_scan_for_examples(monkeypatch, tmp_path):
     monkeypatch.setattr(routes, "served_example_ids", lambda d: (_ for _ in ()).throw(AssertionError("scanned")))
     assert routes.example_ids(tmp_path) == {"ex-1"}
     assert ret.is_example(tmp_path, "ex-1") and not ret.is_example(tmp_path, "other")
+
+
+def test_only_runs_the_index_reports_expired_are_read_in_full(runs, monkeypatch):
+    # 2026-11-29: parsing every results.json (~10,000 campaign runs) took the
+    # reaper's loop an hour and held back the automatic retries
+    for i in range(6):
+        mk(runs, f"keep-{i}", finished=(NOW - timedelta(days=2)).isoformat())
+    mk(runs, "gone", finished=OLD)
+    from src_new.api import run_index
+    run_index._cache.clear()
+    run_index.summaries(runs)  # what the API keeps current
+    read = []
+    real = ret.json.loads
+    monkeypatch.setattr(ret.json, "loads", lambda s, *a, **k: read.append(1) or real(s, *a, **k))
+    assert ids(runs) == {"gone"}
+    assert len(read) <= 2  # the expired run (and the examples list), not all seven

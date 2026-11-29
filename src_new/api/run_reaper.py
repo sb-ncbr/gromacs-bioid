@@ -192,7 +192,10 @@ def _reap_stale(results_path: Path, hb_age: float, misses: dict[str, int],
 
 def sweep_lost_workers(runs_dir: Path, misses: dict[str, int]) -> dict:
     """2026-11-23: the fast sweep: only running runs of `runs_dir` with a
-    stale heartbeat (no inspect, no retries due, no other roots)."""
+    stale heartbeat (no inspect, no other roots). 2026-11-29: also runs whose
+    automatic retry is due, so a slow full sweep (retention, ~25,000 run
+    directories on NFS) no longer holds them back (g2 retries waited up to
+    111 min after API restarts)."""
     summary = {"scanned": 0, "zombies_failed": [], "errors": 0}
     try:
         run_dirs = list(runs_dir.iterdir())
@@ -203,7 +206,11 @@ def sweep_lost_workers(runs_dir: Path, misses: dict[str, int]) -> dict:
         if run_dir.name == ADHOC_DIR_NAME or run_dir.name.startswith("_"):
             continue
         results_path = run_dir / "results.json"
-        if _quick_status(results_path) not in STATUS_ZOMBIE_CANDIDATES:
+        status = _quick_status(results_path)
+        if status == "retry_scheduled":
+            _requeue_if_due(run_dir, summary)
+            continue
+        if status not in STATUS_ZOMBIE_CANDIDATES:
             continue
         summary["scanned"] += 1
         hb_age = heartbeat_age(results_path)

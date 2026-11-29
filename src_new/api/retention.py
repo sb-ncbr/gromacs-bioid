@@ -181,9 +181,22 @@ def candidates(runs_dir: Path, now: Optional[datetime] = None,
     """Runs whose retention has passed and that pass every safety rule."""
     now = now or datetime.now(timezone.utc)
     protected = set(protected if protected is not None else protected_run_ids(runs_dir))
+    # 2026-11-29: the run index (run_index.py, kept current per results.json
+    # size and mtime) already holds each run's expiry; only runs it reports
+    # as expired are read and checked in full below, as before. Parsing every
+    # results.json (~10,000 campaign runs, 1-5 MB each) took the reaper's loop
+    # an hour and held back the automatic retries.
+    from .run_index import summaries
+    expired = set()
+    for s in summaries(runs_dir):
+        exp = _parse_time((s.get("retention") or {}).get("expires_at"))
+        if exp is not None and exp <= now:
+            expired.add(s["run_id"])
     out = []
     for entry in sorted(runs_dir.iterdir()):
         name = entry.name
+        if name not in expired:
+            continue
         if name.startswith((".", "_")) or not valid_run_id(name) or name in protected:
             continue
         if entry.is_symlink() or not entry.is_dir():

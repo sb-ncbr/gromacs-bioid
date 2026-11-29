@@ -413,3 +413,19 @@ def test_lost_last_attempt_without_a_finished_one_fails(runs_dir):
     (run / "results.json").write_text(json.dumps(payload))
     run_reaper.mark_worker_lost(run / "results.json", sweep_count=1, cause="oom")
     assert json.loads((run / "results.json").read_text())["pipeline"]["status"] == "failed"
+
+
+def test_the_fast_sweep_requeues_due_retries(runs_dir, monkeypatch):
+    # 2026-11-29: due retries waited for the full sweep, which retention kept
+    # busy for an hour after API restarts (g2 retries up to 111 min late)
+    from src_new.api import run_reaper
+    retries.set_policy("repository", {"enabled": True, "delay_minutes": 1})
+    run = runs_dir / "r1"
+    (run / "input").mkdir(parents=True)
+    payload = _payload()
+    retries.schedule(payload, retries.plan(payload, "incomplete", now=0.0))  # due long ago
+    (run / "results.json").write_text(json.dumps(payload))
+    sent = []
+    monkeypatch.setattr(retries, "_enqueue", lambda *a: sent.append(a[0]))
+    summary = run_reaper.sweep_lost_workers(runs_dir, {})
+    assert sent == ["r1"] and summary["requeued"] == ["r1"]
