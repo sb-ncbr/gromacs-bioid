@@ -240,19 +240,32 @@ def _archive(run_dir: Path, archive: Path) -> None:
             shutil.move(str(run_dir / name), str(archive / name))
 
 
+def _requeue_fields(data: Any) -> dict[str, Any]:
+    pipeline = data.get("pipeline") if isinstance(data, dict) else None
+    return {"created_at": data.get("created_at") if isinstance(data, dict) else None,
+            "pipeline": pipeline if isinstance(pipeline, dict) else {}}
+
+
 def requeue(run_dir: Path, enqueue=None) -> bool:
     """Start the next attempt of a due run. True when re-queued.
 
     `enqueue(run_id, input_dir, results_path, config_path, queue, dispatch)`
     sends the Celery task (default: run_pipeline_task.apply_async)."""
     results_path = run_dir / "results.json"
-    data = json.loads(results_path.read_text(encoding="utf-8"))
-    pipeline = data.get("pipeline") or {}
+    # 2026-11-29: only the fields used here, and a very large file is parsed
+    # in a child process (api/large_json.py: the reaper runs in an API worker,
+    # which a parse of a 382 MB results.json got killed); the rare branches
+    # that write the attempt back read it in full
+    from .api.large_json import load
+    data = load(results_path, _requeue_fields)
+    pipeline = data["pipeline"]
     if pipeline.get("status") != STATUS:
         return False
     # 2026-11-23: cancelled after this attempt was scheduled: end it there
     from . import cancellation
     if cancellation.is_cancelled(run_dir.name, run_dir):
+        data = json.loads(results_path.read_text(encoding="utf-8"))
+        pipeline = data["pipeline"]
         pipeline["status"] = "cancelled"
         pipeline["retry"] = {**(pipeline.get("retry") or {}), "cancelled": True}
         pipeline["finished_at"] = datetime.now(timezone.utc).isoformat()
@@ -280,6 +293,7 @@ def requeue(run_dir: Path, enqueue=None) -> bool:
         send_task(run_dir, dispatch, enqueue)
     except Exception:
         # put it back: the next sweep tries again
+        data = json.loads((run_dir / "attempts" / str(n) / "results.json").read_text(encoding="utf-8"))
         data["pipeline"]["retry"] = {**retry, "at": time.time() + 60}
         _atomic_write(results_path, data)
         raise

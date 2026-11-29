@@ -19,6 +19,7 @@ here, refused by /files, outside the run download).
 """
 from __future__ import annotations
 
+import functools
 import json
 import os
 import threading
@@ -30,7 +31,7 @@ from src_new.completeness import gaps, state
 from src_new.identification.outcomes import user_warnings
 from src_new.retries import lane_of
 
-from . import retention
+from . import large_json, retention
 from .security import valid_run_id
 
 _lock = threading.Lock()
@@ -114,12 +115,17 @@ def _stat(path: Path):
         return None
 
 
+def _summary_of(name: str, data: Any) -> dict[str, Any] | None:
+    return _summary(name, data) if isinstance(data, dict) else None
+
+
 def _read(name: str, path: Path):
+    # 2026-11-29: a very large results.json is parsed in a child process
+    # (large_json.py: a long parse here got the API worker killed)
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        return large_json.load(path, functools.partial(_summary_of, name))
     except (OSError, ValueError):
         return None
-    return _summary(name, data) if isinstance(data, dict) else None
 
 
 def summaries(runs_dir: Path) -> list[dict[str, Any]]:
