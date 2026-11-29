@@ -152,6 +152,20 @@ class Runner:
             return
         rec.update(status=f"done:{status}", finished_at=time.time())
 
+    def limits(self) -> tuple[int, int]:
+        """(max_in_flight, max_waiting): the command line's, unless the admin
+        page set them (<runs>/_settings/campaign_limits.json, read every loop,
+        written by src_new/campaign_limits.py)."""
+        a = self.args
+        try:
+            stored = json.loads((self.runs_dir / "_settings" / "campaign_limits.json").read_text())
+        except (OSError, ValueError):
+            stored = {}
+        def pick(key, default):
+            v = stored.get(key)
+            return v if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else default
+        return pick("max_in_flight", a.max_in_flight), pick("max_waiting", a.max_waiting)
+
     # -- the loop -----------------------------------------------------------
     def run(self) -> None:
         a = self.args
@@ -180,11 +194,13 @@ class Runner:
                 except requests.RequestException as exc:
                     log.warning("poll %s: %s", entry, exc)
             # runs waiting for an automatic retry do not hold a slot, but at
-            # most max_in_flight of them may wait at once: an outage then
-            # slows the campaign instead of sending every entry into it
+            # most max_waiting of them may wait at once: a long outage then
+            # slows the campaign instead of sending every entry into it.
+            # Both limits can be changed on the admin page while it runs.
+            max_in_flight, max_waiting = self.limits()
             active = [e for e, r in self.state.entries.items() if r["status"] == "submitted"]
             waiting = sum(1 for r in self.state.entries.values() if r["status"] == "waiting_retry")
-            while pending and len(active) < a.max_in_flight and len(active) + waiting < 2 * a.max_in_flight:
+            while pending and len(active) < max_in_flight and waiting < max_waiting:
                 entry = pending[0]
                 try:
                     outcome = self.submit(entry)
@@ -222,6 +238,8 @@ def main(argv=None) -> None:
     p.add_argument("--entries", help="file with entry ids to restrict to")
     p.add_argument("--limit", type=int, default=0, help="first N entries only (smoke runs)")
     p.add_argument("--max-in-flight", type=int, default=32, help="runs queued or running at once")
+    p.add_argument("--max-waiting", type=int, default=128,
+                   help="runs waiting for an automatic retry at once; no new submissions beyond it")
     p.add_argument("--poll-s", type=float, default=30.0)
     p.add_argument("--report-s", type=float, default=300.0)
     p.add_argument("--dry-run", action="store_true")
