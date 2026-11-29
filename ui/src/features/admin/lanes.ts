@@ -1,5 +1,5 @@
 /** Pure helpers for the queue cards (tested in lanes.test.ts). */
-import type { LaneCard, RetryPolicy } from "../../lib/api/admin";
+import type { LaneCard, RetryPolicy, CampaignLimits } from "../../lib/api/admin";
 import type { Tone } from "./format";
 
 /** The card's state at a glance. */
@@ -37,6 +37,20 @@ export function policyError(p: RetryPolicy): string | null {
     return "Attempts must be a whole number from 1 to 10.";
   if (!Number.isInteger(p.delay_minutes) || p.delay_minutes < 1 || p.delay_minutes > 1440)
     return "Delay must be a whole number of minutes from 1 to 1440.";
+  return null;
+}
+
+/** One line for the campaign limits. */
+export function campaignSummary(l: CampaignLimits): string {
+  return `Up to ${l.max_in_flight} runs at once; up to ${l.max_waiting} may wait for a retry before new entries pause.`;
+}
+
+/** Error text for a limits draft, or null when it can be saved (ranges as in campaign_limits.py). */
+export function campaignError(l: CampaignLimits): string | null {
+  if (!Number.isInteger(l.max_in_flight) || l.max_in_flight < 1 || l.max_in_flight > 256)
+    return "Runs at once must be a whole number from 1 to 256.";
+  if (!Number.isInteger(l.max_waiting) || l.max_waiting < 0 || l.max_waiting > 2048)
+    return "Waiting for a retry must be a whole number from 0 to 2048.";
   return null;
 }
 

@@ -2,9 +2,9 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button, Input, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@e-infra/design-system";
 import { Cpu, Pause, Play, Rows3, Trash2 } from "lucide-react";
-import { adminApi, isSectionError, type AdminOverview, type LaneCard, type RetryPolicy } from "../../lib/api/admin";
+import { adminApi, isSectionError, type AdminOverview, type CampaignLimits, type LaneCard, type RetryPolicy } from "../../lib/api/admin";
 import { formatDuration, relativeTime, toMs } from "./format";
-import { laneHealth, policyError, policySummary, poolText, runCounts } from "./lanes";
+import { campaignError, campaignSummary, laneHealth, policyError, policySummary, poolText, runCounts } from "./lanes";
 import { useAdminAction } from "./session";
 import { ConfirmButton, Empty, Section, SectionErrorNote, Stat, ToneBadge } from "./ui";
 
@@ -246,6 +246,64 @@ function RetryPolicyEditor({ card }: { card: LaneCard }) {
   );
 }
 
+function CampaignLimitsEditor({ card, nowMs }: { card: LaneCard; nowMs: number }) {
+  const { limits, arms } = card.campaign!;
+  const [draft, setDraft] = useState<CampaignLimits | null>(null);
+  const save = useAdminAction((t, l: CampaignLimits) => adminApi.setCampaignLimits(t, l), {
+    success: (r) => `Campaigns: ${campaignSummary(r.limits)}`,
+    failure: "Could not save the campaign limits.",
+  });
+  const error = draft && campaignError(draft);
+  const num = (k: keyof CampaignLimits, label: string) => (
+    <Input id={`campaign-${k}`} type="number" className="h-8 w-24" value={String(draft![k])}
+           onChange={(e) => setDraft({ ...draft!, [k]: Number(e.target.value) })} aria-label={label} />
+  );
+  return (
+    <div className="grid gap-1.5 text-sm">
+      <p className="font-medium">Campaigns</p>
+      {isSectionError(arms) ? (
+        <SectionErrorNote what="Campaign progress" error={arms.error} />
+      ) : arms.length === 0 ? (
+        <p className="text-xs text-text-muted">No campaign has run on this queue.</p>
+      ) : (
+        <ul className="grid gap-0.5 text-xs">
+          {arms.map((a) => (
+            <li key={a.arm}>
+              <span className="font-mono">{a.arm}</span>: {a.done.toLocaleString()} done, {a.submitted} in flight,{" "}
+              {a.waiting_retry} waiting for a retry{a.failed ? `, ${a.failed} failed` : ""}{a.lost ? `, ${a.lost} lost` : ""}
+              <span className="text-text-muted"> · updated {relativeTime(a.updated_at * 1000, nowMs)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {!draft ? (
+        <p className="flex flex-wrap items-center gap-2">
+          <span>{campaignSummary(limits)}</span>
+          <Button type="button" variant="outline" size="sm" onClick={() => setDraft(limits)}>Change</Button>
+        </p>
+      ) : (
+        <div className="grid gap-2 rounded-md border border-(--vm-line) p-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <label htmlFor="campaign-max_in_flight">Runs at once</label>{num("max_in_flight", "Runs at once")}
+            <label htmlFor="campaign-max_waiting">Waiting for a retry, at most</label>{num("max_waiting", "Waiting for a retry, at most")}
+          </div>
+          {error && <p className="text-xs text-(--vm-error)">{error}</p>}
+          <p className="text-xs text-text-muted">
+            A running campaign picks these up within a minute. When as many runs wait for a retry as allowed,
+            no new entries are submitted until some finish; a higher limit keeps campaigns moving through
+            database outages, a lower one sends fewer runs into an outage.
+          </p>
+          <div className="flex gap-2">
+            <Button type="button" size="sm" disabled={!!error || save.isPending}
+                    onClick={() => save.mutate(draft, { onSuccess: () => setDraft(null) })}>Save</Button>
+            <Button type="button" variant="outline" size="sm" onClick={() => setDraft(null)}>Cancel</Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function TokenControls({ card, nowMs }: { card: LaneCard; nowMs: number }) {
   const [shown, setShown] = useState<{ token: string; header: string } | null>(null);
   const create = useAdminAction((t, _: void) => adminApi.newQueueToken(t, card.lane!), {
@@ -328,6 +386,7 @@ function QueueCard({ card, nowMs }: { card: LaneCard; nowMs: number }) {
       {Object.keys(card.runs).length > 0 && <p className="text-xs text-text-muted">Runs: {runCounts(card.runs)}</p>}
       {card.errors.map((e) => <SectionErrorNote key={e} what="Part of this card" error={e} />)}
       {card.retry_policy && <RetryPolicyEditor card={card} />}
+      {card.campaign && <CampaignLimitsEditor card={card} nowMs={nowMs} />}
       {card.lane && card.lane !== "web" && <TokenControls card={card} nowMs={nowMs} />}
       <Workers card={card} nowMs={nowMs} />
       <div className="flex flex-wrap gap-1.5">
