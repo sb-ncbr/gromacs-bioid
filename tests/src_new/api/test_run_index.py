@@ -38,3 +38,35 @@ def test_summaries_follow_the_runs_directory(tmp_path, monkeypatch):
     got = by_id(runs)
     assert got["busy"]["status"] == "success" and "run-0" not in got
     assert sorted(reads) == ["broken", "busy"]  # unchanged runs come from the cache
+
+
+def test_a_fresh_process_reads_the_index_not_the_results(tmp_path, monkeypatch):
+    # 2026-11-29: after an API restart the memory cache is empty; with ~10,000
+    # campaign runs re-parsing every results.json kept the admin page waiting
+    runs = tmp_path / "runs"
+    for i in range(10):
+        write(runs, f"run-{i}", name=f"n{i}")
+    first = by_id(runs)
+    assert len(list((runs / "_index").glob("*.json"))) == 10
+    run_index._cache.clear()  # a new process
+    reads = []
+    real = run_index._read
+    monkeypatch.setattr(run_index, "_read", lambda n, p: reads.append(n) or real(n, p))
+    assert by_id(runs) == first and reads == []
+    # a run that changed since its index was written is parsed again
+    run_index._cache.clear()
+    write(runs, "run-3", status="failed", name="changed")
+    got = by_id(runs)
+    assert reads == ["run-3"] and got["run-3"]["status"] == "failed"
+    # an index from an older summary format is ignored
+    run_index._cache.clear()
+    reads.clear()
+    p = runs / "_index" / "run-4.json"
+    stored = json.loads(p.read_text())
+    p.write_text(json.dumps(dict(stored, v=0)))
+    by_id(runs)
+    assert reads == ["run-4"]
+    # a deleted run loses its index file; _index itself is never listed as a run
+    shutil.rmtree(runs / "run-5")
+    assert "run-5" not in by_id(runs) and not (runs / "_index" / "run-5.json").exists()
+    assert "_index" not in by_id(runs)
