@@ -13,6 +13,7 @@ CANONICAL_SIGNATURE_TYPES: dict[str, str] = {
     "smiles": "smiles",
     "smiles_not_sanitized": "smiles",
     "inchi_key": "inchikey",
+    "inchi_key_standardized": "inchikey",
     "morgan_fingerprint": "morgan_fingerprint",
     "selfies": "selfies",
     "molecular_formula": "formula",

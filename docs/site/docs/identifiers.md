@@ -16,7 +16,7 @@ databases accept:
 | `residue_sequence_protein` / `_nucleotide` | `fasta_map_*`, `fasta_resname_*` |
 | `pdb_protein` / `pdb_nucleic` | `pdb_protein`, `pdb_nucleic`, `pdb_backbone_*` |
 | `topology_less_pdb`, `ca_only_pdb`, `mmcif`, `3di_sequence` | `topology_less_pdb`, `ca_only_pdb` (Cα model), `mmcif`, `tdi` |
-| `smiles`, `selfies`, `inchikey` | `smiles`, `smiles_not_sanitized`, `selfies`, `inchi_key` |
+| `smiles`, `selfies`, `inchikey` | `smiles`, `smiles_not_sanitized`, `selfies`, `inchi_key`, `inchi_key_standardized` |
 | `formula`, `skeleton_fp` | `molecular_formula`, `molecular_formula_heavy`, `skeleton_fp` |
 | `lipid_shorthand`, `glycan_composition` | `lipid_shorthand`, `glycan_composition` |
 | `name`, `element`, `hash` | `name_chain`, `name_molecule`, `name_segment`, `resname`, `atom`, `fingerprint` |

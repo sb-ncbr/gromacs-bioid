@@ -97,10 +97,22 @@ def bounded_stage_errors(errors: list) -> list[dict]:
         out.append(rec)
     return out
 
+# Generators whose None means "does not apply to this molecule", not a failure
+# (2026-11-29, g2 audit item 11; the parallel path already drops None):
+# lipid_shorthand for species outside its name map (895 g2 entries),
+# fasta_map_protein on a residue graph it cannot walk (capped termini),
+# selfies for SMILES with valences SELFIES' constraints reject, and
+# inchi_key_standardized when the standardised key equals inchi_key.
+_NONE_IS_NOT_APPLICABLE = frozenset({"lipid_shorthand", "fasta_map_protein", "selfies",
+                                     "inchi_key_standardized"})
+
+# 2026-11-29 (g2 audit item 9): verify_results 1200 -> 3600. 72 g2 entries
+# (median 52k atoms, glycoprotein spike systems) ran out of it and lost
+# protein hits (2250, 2252); the run cap (api/tasks.py) grew with it.
 _STAGE_BUDGETS_DEFAULT = {
     "generate_signatures": 1200,
     "identify_molecules": 1200,
-    "verify_results": 1200,
+    "verify_results": 3600,
 }
 
 
@@ -499,12 +511,37 @@ def _pinned_props_facade(facade: Any, segment_name: str) -> Any:
     return _PinnedPropsFacade(facade, props)
 
 
+# 2026-11-29 (g2 audit item 6): the generators that run bond-order
+# perception (the DetermineBondOrders ladder, up to 1800 s for one segment)
+# run LAST, so a ladder that overruns the stage budget no longer leaves the
+# segment without its formula, skeleton_fp (the verification gate), names
+# and sequences (77 AMBER entries with large explicit-H peptides as one
+# residue had none). Signatures are still stored, and so identified, in
+# registry order.
+_PERCEPTION_GENERATORS = frozenset({
+    "smiles", "smiles_not_sanitized", "inchi_key", "inchi_key_standardized", "selfies"})
+
+
+def _generation_order(generators) -> list:
+    """Cheap generators first, the bond-order perception family last (each
+    group keeps its registry order: smiles fills the cache the others reuse)."""
+    return ([g for g in generators if g.name not in _PERCEPTION_GENERATORS]
+            + [g for g in generators if g.name in _PERCEPTION_GENERATORS])
+
+
+def _in_registry_order(generated: dict, generators) -> dict:
+    """generated re-keyed in registry order ('fasta_x[A]' ranks as fasta_x)."""
+    rank = {g.name: i for i, g in enumerate(generators)}
+    return dict(sorted(generated.items(),
+                       key=lambda kv: rank.get(kv[0].split("[", 1)[0], len(rank))))
+
+
 # B1 (BH-042): polymer-typed segments route to SEQUENCE/STRUCTURE
 # resolvers only — chemistry signatures on protein/nucleic fragments
 # waste the whole identify stage on impossible lookups.
 _POLYMER_TYPES = frozenset({"protein", "nucleic"})
 _POLYMER_SUPPRESSED_GENERATORS = frozenset({
-    "smiles", "smiles_not_sanitized", "selfies", "inchi_key"})
+    "smiles", "smiles_not_sanitized", "selfies", "inchi_key", "inchi_key_standardized"})
 
 
 def _molecule_type_value(instance) -> str:
@@ -794,7 +831,7 @@ def _generate_signatures(context):
             generated = {}
             attempted = []
             errors = []
-            for generator in generators:
+            for generator in _generation_order(generators):
                 # B1 (BH-042): polymers route to sequence/structure
                 # resolvers only — never run chemistry generators on them.
                 if generator.name in _POLYMER_SUPPRESSED_GENERATORS and \
@@ -826,14 +863,14 @@ def _generate_signatures(context):
                                     generated[f"{generator.name}[{_label}]"] = _val
                         elif sig is not None:
                             generated[generator.name] = sig
-                        else:
+                        elif generator.name not in _NONE_IS_NOT_APPLICABLE:
                             errors.append({"generator": generator.name, "error": "Generation returned None"})
                 except Exception as exc:
                     errors.append({"generator": generator.name, "error": str(exc)})
                     continue
             results.append({
                 "segment_name": segment_name,
-                "generated": generated,
+                "generated": _in_registry_order(generated, generators),
                 "attempted": attempted,
                 "errors": errors,
                 # B-10 (red-team 4.4) h_inferred; B-08 (red-team 4.7)
@@ -1137,14 +1174,17 @@ def _propagate_group_identifiers(results, rep_to_group) -> int:
 
 def _record_resolver_errors(context, fragment_name: str, errors) -> None:
     """identifier_resolver_failed warnings for real failures; not-applicable
-    outcomes go to identification/_meta/not_applicable/<segment>."""
-    from ..identification.outcomes import is_not_applicable
+    outcomes go to identification/_meta/not_applicable/<segment>, and so do
+    queries the service rejects as malformed (2026-11-29, g2 audit item 11:
+    PubChem "listkey is invalid", ChEMBL "Problem standardizing" - neither
+    retried nor a gap since 2026-11-21, but still 140+ warnings in g2)."""
+    from ..identification.outcomes import failure_class, is_not_applicable
     skipped = []
     for error in errors or []:
         resolver_name = error.get("resolver", "unknown")
         gen_name = error.get("generator", "unknown")
         error_msg = error.get("error", "unknown error")
-        if is_not_applicable(error_msg):
+        if is_not_applicable(error_msg) or failure_class(error_msg) == "rejected":
             skipped.append({"resolver": resolver_name, "generator": gen_name, "reason": str(error_msg)[:200]})
             continue
         context.add_warning("identifier_resolver_failed", f"{resolver_name} ({gen_name}): {error_msg}",

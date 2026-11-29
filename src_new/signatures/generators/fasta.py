@@ -66,8 +66,14 @@ class MapFastaGeneratorProtein(SignatureGenerator):
         instance: MoleculeInstance,
         fragment: AtomGroup,
         facade: LoadedUniverse,
-    ) -> str:
-        chains = fragment_to_protseq_map_based_chains(fragment, self.config)
+    ) -> str | None:
+        try:
+            chains = fragment_to_protseq_map_based_chains(fragment, self.config)
+        except KeyError:
+            # the legacy residue-graph walk meets a residue it skipped (a
+            # peptide cap: ACE, NME ...); the other FASTA generators carry
+            # the sequence (2026-11-29, g2 audit item 11)
+            return None
         return _emit_chains(chains)
 
 

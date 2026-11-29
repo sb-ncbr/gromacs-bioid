@@ -749,7 +749,7 @@ class TestB18SerialWorkerParity:
         config = RunConfig()
         # protein-perception is budget-gated in production but wall-unbounded
         # per generator — this parity test targets the sequence/pdb lanes
-        for _f in ("smiles", "smiles_not_sanitized", "inchi_key",
+        for _f in ("smiles", "smiles_not_sanitized", "inchi_key", "inchi_key_standardized",
                    "selfies", "skeleton_fingerprint", "fingerprint"):
             if hasattr(config.signatures, _f):
                 setattr(config.signatures, _f, False)
