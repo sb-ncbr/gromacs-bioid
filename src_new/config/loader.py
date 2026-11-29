@@ -107,6 +107,7 @@ class SignaturesConfig:
     fingerprint: bool = True
     # new signature generators
     inchi_key: bool = True
+    inchi_key_standardized: bool = True  # 2026-11-29: neutral canonical tautomer
     morgan_fingerprint: bool = True
     selfies: bool = True
     skeleton_fp: bool = True

@@ -22,6 +22,7 @@ const HUMAN_NAMES: Record<string, string> = {
   ca_only_pdb: "C\u03b1-only PDB",
   mmcif: "mmCIF structure",
   inchi_key: "InChIKey",
+  inchi_key_standardized: "InChIKey (standardised)",
   molecular_formula: "Molecular formula",
   morgan_fingerprint: "Morgan fingerprint",
   selfies: "SELFIES",

@@ -100,9 +100,12 @@ class SelfiesGenerator(SignatureGenerator):
         # Get canonical SMILES
         smiles = Chem.MolToSmiles(molecule)
         
-        # Encode to SELFIES
-        selfies_str = selfies.encoder(smiles)
-        return selfies_str
+        # Encode to SELFIES; a SMILES SELFIES' semantic constraints reject
+        # (unsanitized [NH3], [OH2] ...) has no SELFIES: None, not a failure
+        try:
+            return selfies.encoder(smiles)
+        except selfies.EncoderError:
+            return None
 
 
 def _fragment_to_rdkit_atoms(

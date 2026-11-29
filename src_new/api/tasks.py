@@ -450,7 +450,10 @@ def _spawn_pipeline_child(run_id: str, input_dir: str,
     from src_new.results.results_manager import ResultsManager
 
     logger = logging.getLogger(f"pipeline_{run_id}")
-    limit_s = float(os.environ.get("BAT3_PIPELINE_TIMEOUT_S", 3 * 3600)) \
+    # 5 h (was 3 h) since verify_results got 3600 s (2026-11-29): the stage
+    # budgets on the workers sum to ~2.6 h before loading and export. Keep it
+    # under the broker's 6 h visibility_timeout (celery_app.py).
+    limit_s = float(os.environ.get("BAT3_PIPELINE_TIMEOUT_S", 5 * 3600)) \
         + _ncbi_extension_for(config_path)
     ctx = multiprocessing.get_context("fork")
     parent_conn, child_conn = ctx.Pipe(duplex=False)

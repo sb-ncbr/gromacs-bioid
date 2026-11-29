@@ -76,10 +76,10 @@ spec:
         resources:
           limits:
             cpu: '4'
-            memory: 16Gi
+            memory: 32Gi
           requests:
             cpu: '2'
-            memory: 8Gi
+            memory: 12Gi
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:

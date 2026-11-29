@@ -102,6 +102,66 @@ class InchiKeyGenerator(SignatureGenerator):
         return inchi_key
 
 
+class InchiKeyStandardizedGenerator(InchiKeyGenerator):
+    """InChIKey of the standardised molecule: charges neutralised
+    (rdMolStandardize.Uncharger) and the canonical tautomer.
+
+    2026-11-29 (g2 audit item 5): bond-order perception of H-poor ligands
+    sometimes lands on an enolate or charged tautomer of a real compound
+    (MDposit 2442/2757/3061/3361: C=C([O-])N1CCC(...)CC1 for the acetyl
+    amide CC(=O)N1CCC(...)CC1, PubChem 146018721). Neither the key nor its
+    first block is in PubChem, so the molecule went unidentified. Emitted
+    only when it differs from inchi_key (None otherwise: not applicable);
+    verification still compares skeletons with the simulation.
+    """
+
+    name = "inchi_key_standardized"
+    # tautomer enumeration grows with size; drug-like molecules only
+    MAX_HEAVY_ATOMS = 100
+
+    def _is_applicable(self, instance, fragment, facade) -> bool:
+        from ...molecules.instances import MoleculeType
+        if instance.molecule_type == MoleculeType.CARBOHYDRATE:
+            return False
+        try:
+            heavy = int(sum(1 for e in fragment.atoms.elements if str(e).strip().upper() != "H"))
+        except Exception:
+            return False
+        if heavy > self.MAX_HEAVY_ATOMS:
+            return False
+        return super()._is_applicable(instance, fragment, facade)
+
+    def _generate(self, instance, fragment, facade) -> str | None:
+        molecule = build_once_cached(
+            fragment, "rdkit_once",
+            lambda: build_once_family_mol(fragment),
+            timeout_s=getattr(self.config, "perceive_timeout_s", 300),
+        )
+        assign_stereo_from_3d(molecule, fragment)
+        molecule = Chem.RemoveHs(molecule, sanitize=False)
+        return standardized_inchikey(molecule)
+
+
+def standardized_inchikey(molecule) -> str | None:
+    """InChIKey of the neutralised canonical tautomer of molecule, or None
+    when it equals the plain key or the molecule cannot be sanitised."""
+    from rdkit.Chem.MolStandardize import rdMolStandardize
+    plain = Chem.MolToInchiKey(molecule)
+    try:
+        mol = Chem.Mol(molecule)
+        Chem.SanitizeMol(mol)
+        mol = rdMolStandardize.Uncharger().uncharge(mol)
+        enumerator = rdMolStandardize.TautomerEnumerator()
+        enumerator.SetMaxTautomers(200)
+        enumerator.SetMaxTransforms(1000)
+        mol = enumerator.Canonicalize(mol)
+        key = Chem.MolToInchiKey(mol)
+    except Exception as exc:  # unsanitizable perception: nothing to standardise
+        logger.debug("inchi_key_standardized: %s", exc)
+        return None
+    return key if key and key != plain else None
+
+
 def _fragment_to_rdkit_atoms(
     fragment: AtomGroup,
     atom_idx_to_index: dict[int, int],

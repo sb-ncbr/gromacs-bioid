@@ -443,8 +443,8 @@ def _generate_signatures_worker(item: tuple) -> dict[str, Any]:
         attempted = []
         errors = []
         
-        from . import _polymer_chemistry_suppressed  # B1 (BH-042)
-        for generator in generators:
+        from . import _generation_order, _in_registry_order, _polymer_chemistry_suppressed  # B1 (BH-042)
+        for generator in _generation_order(generators):
             if _polymer_chemistry_suppressed(mock_instance, generator.name):
                 continue
             if deadline_epoch is not None and __import__("time").time() > deadline_epoch:
@@ -467,7 +467,7 @@ def _generate_signatures_worker(item: tuple) -> dict[str, Any]:
         
         return {
             "segment_name": snapshot.segment_name,
-            "generated": generated,
+            "generated": _in_registry_order(generated, generators),
             "attempted": attempted,
             "errors": errors,
         }

@@ -109,6 +109,9 @@ def get_default_generators(config: SignaturesConfig) -> list[SignatureGenerator]
     generators.append(SimpleSmilesGenerator(config))
     generators.append(SimpleSmilesGeneratorNoSanitize(config))
     generators.append(InchiKeyGenerator(config))
+    if getattr(config, "inchi_key_standardized", True):  # g2 audit item 5
+        from .generators.inchi import InchiKeyStandardizedGenerator
+        generators.append(InchiKeyStandardizedGenerator(config))
     if SelfiesGenerator:
         generators.append(SelfiesGenerator(config))
     generators.append(MolecularFormulaGenerator(config))
