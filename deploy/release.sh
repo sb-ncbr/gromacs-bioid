@@ -13,6 +13,8 @@
 #   --allow-repository  with --backend: the repository queue (campaigns) may
 #              hold work and its runs are interrupted (with automatic retries
 #              on, they run again); the web queue must still be idle
+#   --force    with --backend: skip the idle checks; every running run is
+#              interrupted (use when the submitters retry on their own)
 #   --web      the web frontend (bat3-frontend:<tag>); no queue check needed
 #   --docs     the documentation site (bat3-docs:<tag>)
 #   --mcp      the MCP server (bioid-mcp:<tag>)
@@ -31,12 +33,13 @@ set -euo pipefail
 NS=ceitec-biodata-ns
 REG=cerit.io/tomsko
 SNAP=${BIOID_SNAPSHOTS:-$HOME/bioid-release-snapshots}
-BACKEND= CODE= WEB= DOCS= MCP= ALLOW_REPO=
+BACKEND= CODE= WEB= DOCS= MCP= ALLOW_REPO= FORCE=
 while [ $# -gt 0 ]; do
   case "$1" in
     --backend) BACKEND=$2; shift 2 ;;
     --code) CODE=$2; shift 2 ;;
     --allow-repository) ALLOW_REPO=1; shift ;;
+    --force) FORCE=1; shift ;;
     --web) WEB=$2; shift 2 ;;
     --docs) DOCS=$2; shift 2 ;;
     --mcp) MCP=$2; shift 2 ;;
@@ -60,7 +63,9 @@ image_exists() {  # the registry sometimes answers non-JSON once: retry
 [ -z "$DOCS" ] || image_exists "$REG/bat3-docs:$DOCS"
 [ -z "$MCP" ] || image_exists "$REG/bioid-mcp:$MCP"
 
-if [ -n "$BACKEND" ]; then
+if [ -n "$BACKEND" ] && [ -n "$FORCE" ]; then
+  echo "--force: skipping the idle checks; running runs will be interrupted"
+elif [ -n "$BACKEND" ]; then
   for q in celery validation.ui.celery validation.repo.celery bughunt; do
     [ -z "$ALLOW_REPO" ] || [ "$q" != validation.repo.celery ] || continue
     n=$(kubectl -n $NS exec deploy/bat3-redis -- redis-cli llen $q)
