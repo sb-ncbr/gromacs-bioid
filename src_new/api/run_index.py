@@ -8,6 +8,14 @@ Each request still stats every run's results.json. Under shared-storage
 load a stat took ~0.15 s, so 310 runs in a row took 50 s and the main page
 hung (2026-11-17); they are issued in parallel now (0.5 s in the same
 conditions), and so are the reads of changed files.
+
+2026-11-29: the summaries are also kept on disk (<runs>/_index/<run id>.json,
+keyed by the results.json size and mtime). The memory cache is per process
+and empty after every restart; with ~10,000 campaign runs a cold scan read
+~30 GB of results.json in each of the API's processes and the admin page
+waited for minutes. A fresh process now reads the small index files and
+parses only results.json files that changed. _index is not a run (skipped
+here, refused by /files, outside the run download).
 """
 from __future__ import annotations
 
@@ -67,6 +75,38 @@ def _summary(run_id: str, data: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+#: Bump when _summary's fields change: older index files are then ignored.
+SUMMARY_VERSION = 1
+INDEX_DIR = "_index"
+
+
+def _index_path(runs_dir: Path, name: str) -> Path:
+    return runs_dir / INDEX_DIR / f"{name}.json"
+
+
+def _load_index(path: Path, key: tuple[int, int]):
+    """The stored summary when it was made from this exact results.json."""
+    try:
+        stored = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if stored.get("v") != SUMMARY_VERSION or stored.get("key") != list(key):
+        return None
+    return stored.get("summary")
+
+
+def _store_index(path: Path, key: tuple[int, int], summary: dict[str, Any]) -> None:
+    """Best effort: a read-only or full volume only costs the next process a re-read."""
+    try:
+        path.parent.mkdir(exist_ok=True)
+        tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+        tmp.write_text(json.dumps({"v": SUMMARY_VERSION, "key": list(key), "summary": summary}),
+                       encoding="utf-8")
+        os.replace(tmp, path)
+    except OSError:
+        pass
+
+
 def _stat(path: Path):
     try:
         return path.stat()
@@ -106,14 +146,31 @@ def summaries(runs_dir: Path) -> list[dict[str, Any]]:
                 found[name] = hit[1]
             else:
                 stale[name] = key
+    # stale in this process: the index file first (a few KB), results.json
+    # only when the run changed since the index was written
+    with ThreadPoolExecutor(_IO_THREADS) as pool:
+        indexed = dict(zip(stale, pool.map(lambda n: _load_index(_index_path(runs_dir, n), stale[n]), stale)))
+    for name, summary in indexed.items():
+        if summary is not None:
+            with _lock:
+                _cache[name] = (stale[name], summary)
+            found[name] = summary
+    changed = [n for n in stale if indexed.get(n) is None]
     with ThreadPoolExecutor(_READ_THREADS) as readers:
-        for name, summary in zip(stale, readers.map(_read, stale, [paths[n] for n in stale])):
+        for name, summary in zip(changed, readers.map(_read, changed, [paths[n] for n in changed])):
             if summary is None:
                 continue
             with _lock:
                 _cache[name] = (stale[name], summary)
             found[name] = summary
+            _store_index(_index_path(runs_dir, name), stale[name], summary)
     with _lock:
-        for gone in set(_cache) - set(found):
-            _cache.pop(gone, None)
+        gone = set(_cache) - set(found)
+        for name in gone:
+            _cache.pop(name, None)
+    for name in gone:  # a deleted run takes its index file with it
+        try:
+            _index_path(runs_dir, name).unlink()
+        except OSError:
+            pass
     return [found[name] for name in names if name in found]
