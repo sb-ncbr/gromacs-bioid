@@ -149,3 +149,37 @@ def test_busy_api_does_not_leave_an_entry_without_status(world, monkeypatch):
     # a state file written before the fix loads with the entry pending again
     r.state.path.write_text(json.dumps({"12": {"run_id": "g2-12"}}))
     assert cr.State(r.state.path).entries["12"]["status"] == "busy"
+
+
+def test_limits_come_from_the_admin_settings(world, monkeypatch):
+    # the admin page writes <runs>/_settings/campaign_limits.json; the runner
+    # reads it every loop (no restart), the command line is the fallback
+    runs, data, sent, _client = world
+    r = _runner(world, "--max-in-flight", "5", "--max-waiting", "7")
+    assert r.limits() == (5, 7)
+    (runs / "_settings").mkdir(exist_ok=True)
+    (runs / "_settings" / "campaign_limits.json").write_text(json.dumps({"max_in_flight": 40, "max_waiting": 96}))
+    assert r.limits() == (40, 96)
+    (runs / "_settings" / "campaign_limits.json").write_text("{not json")
+    assert r.limits() == (5, 7)
+
+
+def test_a_full_waiting_cap_stops_new_submissions(world, monkeypatch):
+    runs, data, sent, _client = world
+    r = _runner(world, "--max-in-flight", "5", "--max-waiting", "1")
+    r.submit("7")
+    p = runs / "g2-7" / "results.json"
+    d = json.loads(p.read_text())
+    d["pipeline"]["status"] = "retry_scheduled"
+    p.write_text(json.dumps(d, indent=2))
+    seen = []
+
+    def tick(_s):
+        seen.append(sorted(sent))
+        _finish(runs, "g2-7")
+        if (runs / "g2-12").exists():
+            _finish(runs, "g2-12")
+    monkeypatch.setattr(cr.time, "sleep", tick)
+    r.run()
+    assert seen[0] == ["g2-7"]  # 7 waits for its retry and the cap of 1 is full: 12 not submitted yet
+    assert sorted(sent) == ["g2-12", "g2-7"]
