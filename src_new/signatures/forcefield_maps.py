@@ -72,9 +72,16 @@ GLYCAN_FORCEFIELD_MAPS: dict[str, dict[str, str]] = {
 
 # every residue name any glycan forcefield/CCD table knows — the molecule
 # typing name-table (wave-2 item 8a; names only, never a composition band)
+# The CHARMM36 names added on 2026-11-29 are left out and typed like the
+# truncated names below (guarded): AGLCNA is also a lipid A residue, and an E.
+# coli LPS (dm2 zenodo/17253572, 10 of 21 residues glycan names, 5 P) would
+# have crossed the 50% line and stopped being a lipid.
+CHARMM_GLYCANS_GUARDED: frozenset = frozenset({
+    "BGLCNA", "AGLCNA", "BGALNA", "AGALNA", "AFUC", "BFUC", "ANE5AC", "BNE5AC",
+})
 GLYCAN_RESNAMES: frozenset = frozenset(
     name for mapping in GLYCAN_FORCEFIELD_MAPS.values() for name in mapping
-)
+) - CHARMM_GLYCANS_GUARDED
 
 # 2026-11-29 (g2 audit): CHARMM glycan names cut to three characters by PDB
 # writers (BGLCNA -> BGL, AMAN -> AMA, AFUC -> AFU, ANE5AC -> ANE): 217
@@ -90,3 +97,5 @@ CHARMM_TRUNCATED_GLYCANS: dict[str, tuple[str, str]] = {
     "AFU": ("dHex", "dHex"), "BFU": ("dHex", "dHex"),
     "ANE": ("NeuAc", "NeuAc"), "BNE": ("NeuAc", "NeuAc"),
 }
+# names typed as glycan only inside a sugar-shaped fragment (universe_facade 4b)
+GUARDED_GLYCAN_RESNAMES: frozenset = frozenset(CHARMM_TRUNCATED_GLYCANS) | CHARMM_GLYCANS_GUARDED
