@@ -551,7 +551,7 @@ LANE_CARDS = (
 def _lanes() -> list[dict[str, Any]]:
     """One card per queue: waiting/running counts, its worker pool, the
     Celery workers consuming it, retry policy and submission token."""
-    from src_new import retries
+    from src_new import campaign_limits, retries
     from . import queue_tokens
     queues = _section(lambda: _cached("queues", 3, _queues))
     workers = _section(lambda: _cached("workers", 15, _workers))
@@ -583,6 +583,10 @@ def _lanes() -> list[dict[str, Any]]:
             "runs": counts,
             "retry_waiting": counts.get(retries.STATUS, 0),
             "retry_policy": policies.get(lane) if lane else None,
+            # 2026-11-29: campaign limits (read live by scripts/campaign_rerun.py)
+            "campaign": ({"limits": campaign_limits.limits(_runs_dir()),
+                          "arms": _section(lambda: _cached("campaigns", 30, campaign_limits.campaigns))}
+                         if lane == "repository" else None),
             "token": queue_tokens.info(_runs_dir(), lane) if lane and lane != "web" else None,
             "errors": [x["error"] for x in (queues, workers, runs) if isinstance(x, dict) and "error" in x][:2],
         })
@@ -596,6 +600,17 @@ async def put_retry_policy(lane: str, body: dict = Body(...)) -> dict:
     from src_new import retries
     try:
         return {"lane": lane, "retry_policy": retries.set_policy(lane, body, _runs_dir())}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@router.put("/lanes/repository/campaign", dependencies=[Depends(require_admin)])
+async def put_campaign_limits(body: dict = Body(...)) -> dict:
+    """Campaign limits: max_in_flight, max_waiting (src_new/campaign_limits.py);
+    a running campaign picks them up on its next loop."""
+    from src_new import campaign_limits
+    try:
+        return {"limits": campaign_limits.set_limits(body, _runs_dir())}
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 

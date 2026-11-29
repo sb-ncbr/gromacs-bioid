@@ -319,3 +319,36 @@ def test_nvme_copy_off_frees_the_volume_and_on_copies_from_nfs(monkeypatch):
         assert c.post("/api/v1/admin/blast/nr/nvme", json={"on": "yes"}).status_code == 422
     finally:
         app.dependency_overrides.clear()
+
+
+def test_campaign_limits_set_on_the_admin_page(env, client, monkeypatch):
+    # 2026-11-29: the campaign runner reads these every loop (scripts/campaign_rerun.py)
+    from src_new import campaign_limits
+    h = token(client)
+    r = client.put("/api/v1/admin/lanes/repository/campaign", json={"max_waiting": 96}, headers=h)
+    assert r.status_code == 200 and r.json()["limits"] == {"max_in_flight": 32, "max_waiting": 96}
+    stored = json.loads((env.runs / "_settings" / "campaign_limits.json").read_text())
+    assert stored == {"max_in_flight": 32, "max_waiting": 96}
+    for bad in ({"max_waiting": -1}, {"max_in_flight": 0}, {"max_in_flight": "8"}, {"speed": 3}, {"max_waiting": True}):
+        assert client.put("/api/v1/admin/lanes/repository/campaign", json=bad, headers=h).status_code == 400
+    assert client.put("/api/v1/admin/lanes/repository/campaign", json={"max_waiting": 9}).status_code == 401
+    assert campaign_limits.limits()["max_waiting"] == 96
+    monkeypatch.setattr(admin, "_k8s", lambda: (_ for _ in ()).throw(RuntimeError("no cluster")))
+    monkeypatch.setattr(admin, "_workers", lambda: {"workers": []})
+    cards = {c["lane"]: c for c in client.get("/api/v1/admin/overview", headers=h).json()["lanes"]}
+    assert cards["repository"]["campaign"]["limits"]["max_waiting"] == 96
+    assert cards["web"]["campaign"] is None
+
+
+def test_campaign_progress_from_the_runner_state(tmp_path):
+    from src_new import campaign_limits
+    d = tmp_path / "rerun-g2"
+    d.mkdir()
+    (d / "state.json").write_text(json.dumps({
+        "1": {"status": "done:success"}, "2": {"status": "done:failed"}, "3": {"status": "submitted"},
+        "4": {"status": "waiting_retry"}, "5": {"run_id": "g2-5"}, "6": {"status": "lost"}}))
+    (tmp_path / "rerun-broken").mkdir()
+    (tmp_path / "rerun-broken" / "state.json").write_text("{not json")
+    (arm,) = campaign_limits.campaigns(tmp_path)
+    assert arm["arm"] == "g2" and arm["done"] == 2 and arm["failed"] == 1
+    assert (arm["submitted"], arm["waiting_retry"], arm["lost"]) == (1, 1, 1)

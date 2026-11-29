@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LaneCard } from "../../lib/api/admin";
-import { laneHealth, policyError, policySummary, poolText, runCounts } from "./lanes";
+import { campaignError, campaignSummary, laneHealth, policyError, policySummary, poolText, runCounts } from "./lanes";
 
 function card(over: Partial<LaneCard> = {}): LaneCard {
   return {
@@ -8,7 +8,7 @@ function card(over: Partial<LaneCard> = {}): LaneCard {
     deployment: "bat3-repo-worker", waiting: 0, paused: false, running: 0, reserved: 0,
     consumers: [{ name: "celery@a", active: [], reserved: 0 }],
     pool: { replicas: 2, ready: 2, updated: 2, image: "img:1", scale: [0, 300], crashing: 0 },
-    runs: {}, retry_waiting: 0, retry_policy: null, token: null, errors: [], ...over,
+    runs: {}, retry_waiting: 0, retry_policy: null, token: null, campaign: null, errors: [], ...over,
   };
 }
 
@@ -42,5 +42,14 @@ describe("lanes", () => {
   it("orders run counts", () => {
     expect(runCounts({ success: 40, running: 3, retry_scheduled: 2, cancelled: 1 }))
       .toBe("3 running · 2 waiting to retry · 40 success · 1 cancelled");
+  });
+
+  it("describes and validates campaign limits like the server", () => {
+    expect(campaignSummary({ max_in_flight: 32, max_waiting: 128 })).toBe(
+      "Up to 32 runs at once; up to 128 may wait for a retry before new entries pause.");
+    expect(campaignError({ max_in_flight: 32, max_waiting: 128 })).toBeNull();
+    expect(campaignError({ max_in_flight: 0, max_waiting: 128 })).toMatch(/1 to 256/);
+    expect(campaignError({ max_in_flight: 32, max_waiting: -1 })).toMatch(/0 to 2048/);
+    expect(campaignError({ max_in_flight: 32.5, max_waiting: 5 })).toMatch(/whole number/);
   });
 });

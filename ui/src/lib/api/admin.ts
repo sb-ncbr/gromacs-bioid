@@ -225,7 +225,28 @@ export interface LaneCard {
   retry_waiting: number;
   retry_policy: RetryPolicy | null;
   token: { created_at: number; hint: string } | null;
+  /** Repository queue only: campaign limits and the running campaigns (src_new/campaign_limits.py). */
+  campaign: { limits: CampaignLimits; arms: CampaignArm[] | { error: string } } | null;
   errors: string[];
+}
+
+export interface CampaignLimits {
+  /** runs queued or running at once */
+  max_in_flight: number;
+  /** runs waiting for an automatic retry at once; no new submissions beyond it */
+  max_waiting: number;
+}
+
+export interface CampaignArm {
+  arm: string;
+  updated_at: number;
+  entries: number;
+  done: number;
+  submitted: number;
+  waiting_retry: number;
+  failed: number;
+  lost: number;
+  rejected: number;
 }
 
 // -- calls per database / web service (2026-11-18, service_stats.py) --------
@@ -567,6 +588,9 @@ export const adminApi = {
   testAlarm: (token: string) => post<{ sent: boolean; to: string }>("/alerts/test", token),
   setRetryPolicy: (token: string, lane: string, change: Partial<RetryPolicy>) =>
     request<{ lane: string; retry_policy: RetryPolicy }>(`/lanes/${seg(lane)}/retry`, token,
+      { method: "PUT", body: JSON.stringify(change) }),
+  setCampaignLimits: (token: string, change: Partial<CampaignLimits>) =>
+    request<{ limits: CampaignLimits }>("/lanes/repository/campaign", token,
       { method: "PUT", body: JSON.stringify(change) }),
   newQueueToken: (token: string, lane: string) =>
     post<{ lane: string; token: string; header: string }>(`/lanes/${seg(lane)}/token`, token),
