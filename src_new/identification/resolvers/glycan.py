@@ -113,18 +113,23 @@ class GlycanCompositionResolver(IdentifierResolver):
         try:
             # 2026-11-21 (mdval audit item 6): retried on 429/5xx/timeouts
             # (http_retry); one attempt before
+            # 2026-11-29 (g2 audit): the converter takes a list of
+            # compositions and answers {"data": [{"id", "wurcs", ...}]}; a
+            # single object got HTTP 500 for every glycan of the g2 campaign
             response = http_retry.request(
                 "POST",
                 url,
                 session=self._session,
                 give_up=self._over_budget,
-                json=composition_dict,
+                json=[composition_dict],
                 headers={"Content-Type": "application/json"},
                 timeout=30
             )
             response.raise_for_status()
             
             data = response.json()
+            if isinstance(data, dict) and isinstance(data.get("data"), list):
+                data = data["data"][0] if data["data"] and isinstance(data["data"][0], dict) else {}
             
             # Look for id (GlyTouCan ID) or wurcs in response
             glytoucan_id = data.get("id")
