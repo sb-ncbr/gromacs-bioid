@@ -169,3 +169,27 @@ class TestRealFixtureTypes:
         assert types["seg_1_POPE"] == MoleculeType.LIPID
         assert types["seg_2_TIP3"] == MoleculeType.WATER
         assert types["seg_3_SOD"] == MoleculeType.ION
+
+
+class TestTruncatedCharmmGlycans:
+    """2026-11-29 (g2 audit): CHARMM glycan names cut to 3 characters by the
+    PDB writer (MDposit 2251: BGL/BMA/AMA/BGA/AFU/ANE) were typed lipid."""
+
+    def _cls(self, resnames, elements):
+        return LoadedUniverse._classify_molecule_type(
+            _props(atom_count_fragment=len(elements)), _fragment(resnames, elements))
+
+    def test_man5glcnac2_is_carbohydrate(self):
+        # C46H77N2O35 (hydrogens left out)
+        assert self._cls(["BGL", "BGL", "BMA", "AMA", "AMA", "AMA", "AMA"],
+                         ["C"] * 46 + ["N"] * 2 + ["O"] * 35) == MoleculeType.CARBOHYDRATE
+
+    def test_a_single_ccd_residue_keeps_its_old_type(self):
+        # BGL is also a CCD code: alone it is not a glycan
+        assert self._cls(["BGL"], ["C"] * 14 + ["O"] * 6) == MoleculeType.LIPID
+
+    def test_not_sugar_shaped_keeps_its_old_type(self):
+        # C/O > 2 or phosphorus: the truncated names do not count
+        for elements in (["C"] * 30 + ["O"] * 10, ["C"] * 20 + ["O"] * 12 + ["P"]):
+            assert self._cls(["AGA", "AMA"], elements) == self._cls(["QQQ", "QQQ"], elements)
+            assert self._cls(["AGA", "AMA"], elements) != MoleculeType.CARBOHYDRATE

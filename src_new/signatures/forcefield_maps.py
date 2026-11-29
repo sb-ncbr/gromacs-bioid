@@ -37,6 +37,12 @@ GLYCAN_FORCEFIELD_MAPS: dict[str, dict[str, str]] = {
         "AGAL": "Hex",
         "BMAN": "Hex",
         "AMAN": "Hex",
+        # 2026-11-29 (g2 audit): the CHARMM36 / CHARMM-GUI names of the other
+        # N-glycan residues
+        "BGLCNA": "HexNAc", "AGLCNA": "HexNAc",
+        "BGALNA": "HexNAc", "AGALNA": "HexNAc",
+        "AFUC": "dHex", "BFUC": "dHex",
+        "ANE5AC": "NeuAc", "BNE5AC": "NeuAc",
     },
     "glycam": {
         "0GA": "Hex",
@@ -69,3 +75,18 @@ GLYCAN_FORCEFIELD_MAPS: dict[str, dict[str, str]] = {
 GLYCAN_RESNAMES: frozenset = frozenset(
     name for mapping in GLYCAN_FORCEFIELD_MAPS.values() for name in mapping
 )
+
+# 2026-11-29 (g2 audit): CHARMM glycan names cut to three characters by PDB
+# writers (BGLCNA -> BGL, AMAN -> AMA, AFUC -> AFU, ANE5AC -> ANE): 217
+# N-glycan segments in 21 MDposit glycoprotein entries were typed "lipid"
+# (O-rich band) and never reached the glycan resolvers. Several are also CCD
+# codes of unrelated single molecules (BGL, AGL, AGA, AFU, BFU, BNE), so they
+# count only inside a multi-residue, sugar-like fragment (universe_facade).
+# Value: (class, class when the residue has a nitrogen) - BGL is BGLC or BGLCNA.
+CHARMM_TRUNCATED_GLYCANS: dict[str, tuple[str, str]] = {
+    "BGL": ("Hex", "HexNAc"), "AGL": ("Hex", "HexNAc"),
+    "BGA": ("Hex", "HexNAc"), "AGA": ("Hex", "HexNAc"),
+    "AMA": ("Hex", "Hex"), "BMA": ("Hex", "Hex"),
+    "AFU": ("dHex", "dHex"), "BFU": ("dHex", "dHex"),
+    "ANE": ("NeuAc", "NeuAc"), "BNE": ("NeuAc", "NeuAc"),
+}
