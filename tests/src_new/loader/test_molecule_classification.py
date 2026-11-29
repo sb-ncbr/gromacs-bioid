@@ -193,3 +193,17 @@ class TestTruncatedCharmmGlycans:
         for elements in (["C"] * 30 + ["O"] * 10, ["C"] * 20 + ["O"] * 12 + ["P"]):
             assert self._cls(["AGA", "AMA"], elements) == self._cls(["QQQ", "QQQ"], elements)
             assert self._cls(["AGA", "AMA"], elements) != MoleculeType.CARBOHYDRATE
+
+    def test_lps_with_a_charmm36_glcnac_stays_lipid(self):
+        # dm2 zenodo/17253572 (E. coli LPS, C241 O136 P5): 10 of 21 residues
+        # were already glycan names; AGLCNA (lipid A) must not tip it over
+        old_names = ["AGLC", "AGAL", "AHEP", "AKDO", "AMAN"] * 2
+        resnames = old_names + ["AGLCNA"] + ["LIPA"] * 10
+        elements = ["C"] * 241 + ["N"] * 4 + ["O"] * 136 + ["P"] * 5
+        assert self._cls(resnames, elements) == self._cls(old_names + ["QQQ"] * 11, elements)
+        assert self._cls(resnames, elements) != MoleculeType.CARBOHYDRATE
+
+    def test_full_charmm36_names_in_an_n_glycan(self):
+        # BGLCNA x2 + BMAN + AMAN x2 (Man3GlcNAc2 core), no phosphorus
+        assert self._cls(["BGLCNA", "BGLCNA", "BMAN", "AMAN", "AMAN"],
+                         ["C"] * 34 + ["N"] * 2 + ["O"] * 26) == MoleculeType.CARBOHYDRATE
