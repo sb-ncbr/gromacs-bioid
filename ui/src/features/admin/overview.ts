@@ -10,6 +10,7 @@ import { laneHealth } from "./lanes";
 export const TABS = [
   { id: "overview", label: "Overview" },
   { id: "queues", label: "Queues & workers" },
+  { id: "campaigns", label: "Campaigns" },
   { id: "services", label: "Databases & services" },
   { id: "cache", label: "Shared cache" },
   { id: "runs", label: "Runs" },

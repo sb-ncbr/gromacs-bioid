@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button, Input, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@e-infra/design-system";
-import { Cpu, Pause, Play, Rows3, Trash2 } from "lucide-react";
+import { Cpu, Pause, Play, Rows3, Trash2, Waypoints } from "lucide-react";
 import { adminApi, isSectionError, type AdminOverview, type CampaignLimits, type LaneCard, type RetryPolicy } from "../../lib/api/admin";
 import { formatDuration, relativeTime, toMs } from "./format";
 import { campaignError, campaignSummary, laneHealth, policyError, policySummary, poolText, runCounts } from "./lanes";
@@ -246,6 +246,23 @@ function RetryPolicyEditor({ card }: { card: LaneCard }) {
   );
 }
 
+/** The Campaigns tab: progress of each campaign on the repository queue and its limits. */
+export function CampaignsSection({ overview, nowMs }: { overview: AdminOverview; nowMs: number }) {
+  const lanes = overview.lanes;
+  const card = lanes && !isSectionError(lanes) ? lanes.find((c) => c.lane === "repository" && c.campaign) : undefined;
+  return (
+    <Section id="campaigns" title="Campaigns" icon={Waypoints}>
+      {lanes && isSectionError(lanes) ? (
+        <SectionErrorNote what="Campaigns" error={lanes.error} />
+      ) : !card ? (
+        <Empty>No repository queue reported by the server.</Empty>
+      ) : (
+        <CampaignLimitsEditor card={card} nowMs={nowMs} />
+      )}
+    </Section>
+  );
+}
+
 function CampaignLimitsEditor({ card, nowMs }: { card: LaneCard; nowMs: number }) {
   const { limits, arms } = card.campaign!;
   const [draft, setDraft] = useState<CampaignLimits | null>(null);
@@ -260,7 +277,9 @@ function CampaignLimitsEditor({ card, nowMs }: { card: LaneCard; nowMs: number }
   );
   return (
     <div className="grid gap-1.5 text-sm">
-      <p className="font-medium">Campaigns</p>
+      <p className="text-xs text-text-muted">
+        Campaigns submit one run per entry to the Repository queue (scripts/campaign_rerun.py).
+      </p>
       {isSectionError(arms) ? (
         <SectionErrorNote what="Campaign progress" error={arms.error} />
       ) : arms.length === 0 ? (
@@ -386,7 +405,12 @@ function QueueCard({ card, nowMs }: { card: LaneCard; nowMs: number }) {
       {Object.keys(card.runs).length > 0 && <p className="text-xs text-text-muted">Runs: {runCounts(card.runs)}</p>}
       {card.errors.map((e) => <SectionErrorNote key={e} what="Part of this card" error={e} />)}
       {card.retry_policy && <RetryPolicyEditor card={card} />}
-      {card.campaign && <CampaignLimitsEditor card={card} nowMs={nowMs} />}
+      {card.campaign && (
+        <p className="text-sm">
+          Campaigns: {campaignSummary(card.campaign.limits)}{" "}
+          <a className="underline" href="#campaigns">Change on the Campaigns tab</a>
+        </p>
+      )}
       {card.lane && card.lane !== "web" && <TokenControls card={card} nowMs={nowMs} />}
       <Workers card={card} nowMs={nowMs} />
       <div className="flex flex-wrap gap-1.5">
