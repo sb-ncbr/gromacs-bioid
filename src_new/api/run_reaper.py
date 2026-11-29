@@ -83,15 +83,20 @@ HEARTBEAT_NAME = "heartbeat"
 HEARTBEAT_STALE_S = 180.0
 
 
-def read_pipeline(results_path: Path) -> dict | None:
-    """The pipeline section of a run's results.json (None if unreadable)."""
-    try:
-        with open(results_path, encoding="utf-8") as f:
-            payload = json.load(f)
-    except Exception:
-        return None
+def _pipeline_of(payload) -> dict:
     pipeline = payload.get("pipeline") if isinstance(payload, dict) else None
     return pipeline if isinstance(pipeline, dict) else {}
+
+
+def read_pipeline(results_path: Path) -> dict | None:
+    """The pipeline section of a run's results.json (None if unreadable).
+    2026-11-29: a very large file is parsed in a child process
+    (large_json.py)."""
+    from .large_json import load
+    try:
+        return load(results_path, _pipeline_of)
+    except Exception:
+        return None
 
 
 def read_run_status(results_path: Path) -> str | None:
@@ -223,8 +228,10 @@ def _requeue_if_due(run_dir: Path, summary: dict) -> None:
     """Start the next attempt of a run waiting for an automatic retry."""
     from .. import retries
     try:
-        data = json.loads((run_dir / "results.json").read_text(encoding="utf-8"))
-        if retries.due(data.get("pipeline") or {}) and retries.requeue(run_dir):
+        pipeline = read_pipeline(run_dir / "results.json")
+        if pipeline is None:
+            raise ValueError("results.json unreadable")
+        if retries.due(pipeline) and retries.requeue(run_dir):
             summary.setdefault("requeued", []).append(run_dir.name)
             logger.info("run_reaper: run %s re-queued for its next attempt", run_dir.name)
     except Exception as exc:
@@ -370,7 +377,9 @@ def sweep(runs_dir: Path, live_task_ids: set[str], misses: dict[str, int]) -> di
             continue
         summary["scanned"] += 1
         run_id = run_dir.name
-        status = read_run_status(results_path)
+        # 2026-11-29: the status from the start of the file when it is there
+        # (it was a full parse of every results.json, up to 382 MB)
+        status = _quick_status(results_path)
         if status is None:
             summary["errors"] += 1
             continue

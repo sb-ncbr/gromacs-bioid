@@ -35,6 +35,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterable, Optional
 
+from . import large_json
 from .security import valid_run_id
 
 log = logging.getLogger(__name__)
@@ -176,6 +177,15 @@ def protected_run_ids(runs_dir: Path) -> set[str]:
     return ids
 
 
+def _expiry_fields(data: Any) -> Optional[dict[str, Any]]:
+    """What expires_at and candidates read (a small extract: large_json.py)."""
+    if not isinstance(data, dict):
+        return None
+    pipeline = data.get("pipeline")
+    return {"pipeline": pipeline if isinstance(pipeline, dict) else {},
+            "created_at": data.get("created_at"), "updated_at": data.get("updated_at")}
+
+
 def candidates(runs_dir: Path, now: Optional[datetime] = None,
                protected: Optional[Iterable[str]] = None) -> list[dict[str, Any]]:
     """Runs whose retention has passed and that pass every safety rule."""
@@ -207,7 +217,7 @@ def candidates(runs_dir: Path, now: Optional[datetime] = None,
         try:
             if time.time() - results.stat().st_mtime < FRESH_WRITE_S:
                 continue
-            data = json.loads(results.read_text(encoding="utf-8"))
+            data = large_json.load(results, _expiry_fields)
         except (OSError, ValueError):
             continue
         if not isinstance(data, dict):
