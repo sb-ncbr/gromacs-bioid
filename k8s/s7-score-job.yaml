@@ -1,0 +1,77 @@
+# S7 agreement scoring for the g1 vs g2 comparison (journal/g2/RUNBOOK.md step 3),
+# in-cluster so nothing depends on a workstation. Indexed Job: pod k scores
+# shard k/8 of the four passes, in order
+#   g2 verified, g2 full, g1 verified, g1 full
+# with SIM_REVALIDATE_ZEROS=1 in every pass (cached 0.0 similarities are
+# recomputed as read; back up sim_cache/pairs.jsonl first - done 2026-11-30 as
+# pairs.jsonl.pre-g2-score). Row dumps land in /data/validation/rerun-<arm>/s7/
+# (s7v_<arm>_<k>.jsonl / s7f_<arm>_<k>.jsonl); merge afterwards with
+#   ARM=g2 VERIFIED=1 N=8 scripts/s7_score.sh merge journal/draft/data/s7_full_g2_verified.json
+#   ARM=g1 VERIFIED=1 N=8 scripts/s7_score.sh merge journal/draft/data/s7_full_g1_healed_verified.json
+# Database: libpq fills user/password/db from PG* env (secretKeyRef), so no
+# credential is ever written into a URL, a manifest or a log.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: bioid-s7-score
+  namespace: ceitec-biodata-ns
+  labels:
+    app: bioid-s7-score
+spec:
+  completionMode: Indexed
+  completions: 8
+  parallelism: 8
+  backoffLimit: 16
+  template:
+    metadata:
+      labels:
+        app: bioid-s7-score
+    spec:
+      restartPolicy: OnFailure
+      containers:
+      - name: score
+        image: cerit.io/tomsko/bat3-validation-api@sha256:c4e8506938ac1daa8b1a646d562630067bd19602f568b12e87ccbaee6dcef20a
+        workingDir: /app/scripts
+        command: ["bash", "-c"]
+        args:
+        - |
+          set -eu
+          k=$JOB_COMPLETION_INDEX
+          for spec in "g2 1 s7v" "g2 0 s7f" "g1 1 s7v" "g1 0 s7f"; do
+            set -- $spec
+            T=/data/validation/rerun-$1/s7; mkdir -p "$T"
+            if grep -qs 'JSON written' "$T/$3_$1_$k.log"; then echo "skip $3_$1_$k (done)"; continue; fi
+            echo "$(date '+%F %T') $3_$1 shard $k/8"
+            S7_VERIFIED_ONLY=$2 SIM_REVALIDATE_ZEROS=1 S7_SHARD=$k/8 S7_DUMP=$T/$3_$1_$k.jsonl \
+              python3 campaign_stats.py --full --sim --pattern results-$1.json --threads 4 \
+              --sim-budget 100000000 --json-out $T/$3_$1_$k.json > $T/$3_$1_$k.log 2>&1
+            tail -1 $T/$3_$1_$k.log
+          done
+        env:
+        - {name: DATABASE_URL, value: "postgresql://validation-postgres:5432"}
+        - name: PGUSER
+          valueFrom: {secretKeyRef: {name: validation-postgres-secret, key: POSTGRES_USER}}
+        - name: PGPASSWORD
+          valueFrom: {secretKeyRef: {name: validation-postgres-secret, key: POSTGRES_PASSWORD}}
+        - name: PGDATABASE
+          valueFrom: {secretKeyRef: {name: validation-postgres-secret, key: POSTGRES_DB}}
+        - {name: VALIDATION_DATA_ROOT, value: /data/validation}
+        - {name: TZ, value: Europe/Prague}
+        resources:
+          requests: {cpu: "2", memory: 4Gi}
+          limits: {cpu: "4", memory: 12Gi}
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities: {drop: [ALL]}
+          runAsUser: 1000
+        volumeMounts:
+        - {mountPath: /data/validation, name: validation-data}
+        - {mountPath: /app/databases, name: databases-data, readOnly: true}
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      volumes:
+      - name: validation-data
+        persistentVolumeClaim: {claimName: validation-data-ceitec}
+      - name: databases-data
+        persistentVolumeClaim: {claimName: bat3-databases-data-ceitec}
