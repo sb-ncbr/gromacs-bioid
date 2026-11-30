@@ -53,7 +53,84 @@ _SLOTS = threading.BoundedSemaphore(
     max(1, int(os.environ.get("BAT3_RCSB_MAX_CONCURRENT", "1") or 1)))
 
 
+def _malformed_pdb_record(ln: str) -> bool:
+    """An ATOM/HETATM line whose fixed columns overflowed: a five-character
+    atom name (HD111) spills into altLoc, a five- or six-digit residue
+    number (S100000) into iCode and the coordinates."""
+    if ln[16:17].isdigit() or ln[26:27].isdigit():
+        return True
+    try:
+        int(ln[22:26])
+        float(ln[30:38]), float(ln[38:46]), float(ln[46:54])
+    except ValueError:
+        return True
+    return False
+
+
+def _clean_pdb_columns(content: bytes) -> bytes:
+    """2026-11-30 (dm2 b91 follow-up): RCSB answers HTTP 500 for a query PDB
+    whose columns overflowed (zenodo 3604139/7013022/7973838/7974633,
+    figshare 21737069: residue numbers past 9999, five-character hydrogen
+    names; the same structures with clean columns returned 968 and 2454
+    hits). Such a file is rewritten from its whitespace-separated fields:
+    residues numbered 1..9999 per chain, hydrogens left out (they carry no
+    fold), standard columns. A file without an overflowed record, or one
+    whose fields cannot be read back, is returned unchanged."""
+    import re
+    try:
+        lines = content.decode("utf-8").splitlines()
+    except UnicodeDecodeError:
+        return content
+    atoms = [ln for ln in lines if ln.startswith(("ATOM  ", "HETATM"))]
+    if not any(_malformed_pdb_record(ln) for ln in atoms):
+        return content
+    out = ["HEADER    export"]
+    number: dict = {}
+    last = None
+    serial = 0
+    for ln in atoms:
+        t = ln[6:].split()
+        try:
+            name, resname, rest = t[1], t[2], t[3:]
+            elem = rest.pop() if rest and re.fullmatch(r"[A-Za-z]{1,2}", rest[-1]) else ""
+            x, y, z = (float(v) for v in rest[-5:-2])
+            head = rest[:-5]
+            if len(head) == 1 and re.fullmatch(r"[A-Za-z]-?\d+", head[0]):
+                chain, resseq = head[0][0], head[0][1:]
+            elif len(head) == 2:
+                chain, resseq = head
+            else:
+                return content
+        except (IndexError, ValueError):
+            return content
+        if (elem or name[:1]).upper() == "H":
+            continue
+        key = (chain, resseq, resname)
+        if key != last:
+            number[chain] = number.get(chain, 0) % 9999 + 1
+            last = key
+        serial += 1
+        out.append("{:6s}{:5d} {:^4s} {:3s} {:1s}{:4d}    {:8.3f}{:8.3f}{:8.3f}{:6.2f}{:6.2f}          {:>2s}".format(
+            ln[:6].strip(), serial % 100000, name[:4], resname[:3], chain[:1], number[chain],
+            x, y, z, 1.0, 0.0, elem[:2]))
+    if serial == 0:
+        return content
+    out.append("END")
+    return ("\n".join(out) + "\n").encode("utf-8")
+
+
 def rcsb_query_content(content: bytes, suffix: str) -> bytes:
+    """The structure staged for RCSB structure search: without lone ions and
+    virtual-site dummy masses (_without_ions_and_dummies), then, for a PDB
+    whose columns still overflow, rewritten cleanly (_clean_pdb_columns).
+    A query that needs neither is staged byte-identical."""
+    out = _without_ions_and_dummies(content, suffix)
+    if suffix.lower().lstrip(".") == "pdb":
+        out = _clean_pdb_columns(out)
+    return out
+
+
+def _without_ions_and_dummies(content: bytes, suffix: str) -> bytes:
     """The query structure without single-atom non-polymer residues (ions)
     and virtual-site dummy masses.
 

@@ -40,9 +40,10 @@ def test_ca_only_residues_are_kept():
     assert rcsb_query_content(raw, ".pdb") is raw
 
 
-def test_an_ion_only_file_is_left_alone():
-    raw = (NA + "END\n").encode()
-    assert rcsb_query_content(raw, ".pdb") is raw
+def test_an_ion_only_file_keeps_its_ion():
+    # nothing else to search with; only its overflowed columns are repaired
+    out = rcsb_query_content((NA + "END\n").encode(), ".pdb").decode()
+    assert " NA  NA  S   1 " in out
 
 
 CIF_HEAD = ("data_mock\n\nloop_\n" + "".join(f"_atom_site.{c}\n" for c in (
@@ -101,3 +102,32 @@ def test_dummy_masses_dropped_from_cif():
             _cif_row(3, "MN2", "LYS", 1, "B"), _cif_row(4, "NZ", "LYS", 1, "N")]
     out = rcsb_query_content((CIF_HEAD + "".join(rows) + "#\n").encode(), ".cif").decode()
     assert out == CIF_HEAD + rows[0] + rows[3] + "#\n"
+
+
+# Overflowed PDB columns (dm2 zenodo 7013022, figshare 21737069): RCSB 500
+OVER_RES = "ATOM   4344  N   MET S100000     124.430  67.670  48.800  1.00  0.00          N   \n"
+OVER_RES_CA = "ATOM   4348  CA  MET S100000     123.280  67.720  49.780  1.00  0.00          C   \n"
+OVER_NAME = "ATOM    343 HD111 LEU A  19      -9.487  -1.644  69.156  1.00  0.00          H   \n"
+
+
+def test_overflowed_columns_are_rewritten_cleanly():
+    from src_new.identification.resolvers._rcsb_search import _malformed_pdb_record
+    raw = ("HEADER export\n" + "".join(GLY) + OVER_RES + OVER_RES_CA + OVER_NAME + "END\n").encode()
+    out = rcsb_query_content(raw, ".pdb").decode().splitlines()
+    atoms = [ln for ln in out if ln.startswith("ATOM")]
+    assert not any(_malformed_pdb_record(ln) for ln in atoms)
+    assert [ln[12:16].strip() for ln in atoms] == ["N", "CA", "C", "O", "N", "CA"]  # hydrogen left out
+    assert [int(ln[22:26]) for ln in atoms] == [1, 1, 1, 1, 2, 2]  # per chain: S35 -> 1, S100000 -> 2
+    assert [ln[21] for ln in atoms] == ["S", "S", "S", "S", "S", "S"]
+    assert atoms[4][30:54] == " 124.430  67.670  48.800"
+
+
+def test_clean_columns_are_left_alone():
+    raw = ("HEADER export\n" + "".join(GLY + LYS[:1]) + "END\n").encode()
+    assert rcsb_query_content(raw, ".pdb") is raw
+
+
+def test_four_digit_residue_numbers_are_not_overflow():
+    line = _pdb_atom(1, "CA", "ALA", "A", 9999, 1.0, "C")
+    from src_new.identification.resolvers._rcsb_search import _malformed_pdb_record
+    assert not _malformed_pdb_record(line)
