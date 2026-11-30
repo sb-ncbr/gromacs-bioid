@@ -5,7 +5,8 @@ export const TABS = ["downloads", "technical", "diagnostics"] as const;
 
 export type TabKey = (typeof TABS)[number];
 
-export const DEFAULT_TAB: TabKey = "downloads";
+/** Opens first; the tab order stays Downloads · Technical details · Run diagnostics. */
+export const DEFAULT_TAB: TabKey = "technical";
 export const DEFAULT_SEGMENT = "SYSTEM";
 
 export interface RunQuery {
