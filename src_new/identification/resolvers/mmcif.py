@@ -518,7 +518,8 @@ class MmCifResolver(IdentifierResolver):
             from pathlib import Path
             root = Path(adhoc_dir)
             root.mkdir(parents=True, exist_ok=True)
-            content = Path(file_path).read_bytes()
+            from ._rcsb_search import without_lone_ions
+            content = without_lone_ions(Path(file_path).read_bytes(), suffix)
             sha = hashlib.sha256(content).hexdigest()
             target = root / f"{sha}{suffix}"
             if not target.exists():
