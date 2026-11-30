@@ -53,8 +53,9 @@ _SLOTS = threading.BoundedSemaphore(
     max(1, int(os.environ.get("BAT3_RCSB_MAX_CONCURRENT", "1") or 1)))
 
 
-def without_lone_ions(content: bytes, suffix: str) -> bytes:
-    """The query structure without single-atom non-polymer residues (ions).
+def rcsb_query_content(content: bytes, suffix: str) -> bytes:
+    """The query structure without single-atom non-polymer residues (ions)
+    and virtual-site dummy masses.
 
     RCSB structure search answers HTTP 500 for any uploaded file holding a
     lone ion atom (probed 2026-11-30 on dm2 osf/9yzjf: the same protein
@@ -64,7 +65,14 @@ def without_lone_ions(content: bytes, suffix: str) -> bytes:
     nothing to a fold search. Residues are runs of consecutive atom records;
     a one-atom residue named like an amino acid or nucleotide (CA-only and
     coarse-grained models) is kept. Unchanged bytes when nothing is dropped
-    or when everything would be."""
+    or when everything would be.
+
+    GROMACS virtual-site dummy masses (pdb2gmx -vsite: MN1/MN2 on NH3+,
+    MCB1, MCG1, MCD1 .. on CH3 groups, 7.5-8.5 u) go too: they sit inside
+    amino-acid residues, take boron from their mass and RCSB answers 500
+    for them as well (g2 entry 2371, 2026-11-30: 496 of them; without them
+    the same protein returned 68 hits). No standard polymer atom name
+    starts with M."""
     from ...constants import KNOWN_NUCLEIC_ACIDS_CODES, KNOWN_RESIDUE_CODES
     polymer = {k.upper() for k in KNOWN_RESIDUE_CODES} | {k.upper() for k in KNOWN_NUCLEIC_ACIDS_CODES}
     try:
@@ -72,10 +80,15 @@ def without_lone_ions(content: bytes, suffix: str) -> bytes:
     except UnicodeDecodeError:
         return content
     keyed: list = [None] * len(lines)  # (residue key, resname) per atom record
+    dummies: set = set()
     if suffix.lower().lstrip(".") == "pdb":
         for i, ln in enumerate(lines):
             if ln.startswith(("ATOM  ", "HETATM")):
                 keyed[i] = (ln[17:27], ln[17:20].strip().upper())
+                # a 5-character dummy name (MCG11) shifts the residue name by one column
+                toks = ln[12:].split()
+                if len(toks) > 1 and toks[0].upper().startswith("M") and toks[1].upper() in polymer:
+                    dummies.add(i)
     else:
         cols: list = []
         in_loop = False
@@ -99,7 +112,10 @@ def without_lone_ions(content: bytes, suffix: str) -> bytes:
                     "label_comp_id", "label_asym_id", "auth_asym_id", "label_seq_id",
                     "auth_seq_id", "pdbx_PDB_ins_code", "pdbx_PDB_model_num"))
                 keyed[i] = (key, comp.upper())
-    drop: set = set()
+                atom = row.get("_atom_site.label_atom_id") or row.get("_atom_site.auth_atom_id") or ""
+                if atom.strip('"').upper().startswith("M") and comp.upper() in polymer:
+                    dummies.add(i)
+    drop = set(dummies)
     i, n = 0, len(lines)
     while i < n:
         if keyed[i] is None:

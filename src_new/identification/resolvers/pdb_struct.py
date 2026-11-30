@@ -234,8 +234,8 @@ class PDBStructResolver(IdentifierResolver):
             from pathlib import Path
             root = Path(adhoc_dir)
             root.mkdir(parents=True, exist_ok=True)
-            from ._rcsb_search import without_lone_ions
-            content = without_lone_ions(Path(pdb_path).read_bytes(), ".pdb")
+            from ._rcsb_search import rcsb_query_content
+            content = rcsb_query_content(Path(pdb_path).read_bytes(), ".pdb")
             sha = hashlib.sha256(content).hexdigest()
             target = root / f"{sha}.pdb"
             if not target.exists():
