@@ -3,18 +3,18 @@ import { buildRunUrl, parseRunQuery } from "./nav";
 
 describe("run query deep-linking", () => {
   it("parses defaults when params absent", () => {
-    expect(parseRunQuery("")).toEqual({ segment: "SYSTEM", tab: "downloads" });
+    expect(parseRunQuery("")).toEqual({ segment: "SYSTEM", tab: "technical" });
   });
 
   it("parses explicit segment and tab", () => {
-    expect(parseRunQuery("?segment=A&tab=technical")).toEqual({
+    expect(parseRunQuery("?segment=A&tab=downloads")).toEqual({
       segment: "A",
-      tab: "technical",
+      tab: "downloads",
     });
   });
 
   it("rejects unknown tab, keeps segment", () => {
-    expect(parseRunQuery("?segment=B&tab=bogus")).toEqual({ segment: "B", tab: "downloads" });
+    expect(parseRunQuery("?segment=B&tab=bogus")).toEqual({ segment: "B", tab: "technical" });
   });
 
   it("round-trips build<->parse", () => {
@@ -25,6 +25,6 @@ describe("run query deep-linking", () => {
   });
 
   it("omits default values from built url", () => {
-    expect(buildRunUrl("r1", { segment: "SYSTEM", tab: "downloads" })).toBe("/runs/r1");
+    expect(buildRunUrl("r1", { segment: "SYSTEM", tab: "technical" })).toBe("/runs/r1");
   });
 });

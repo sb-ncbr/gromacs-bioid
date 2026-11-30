@@ -134,8 +134,9 @@ export function StatusStrip({ runStatus, progress, elapsedS, notes, hiddenNoteCo
 
   return (
     <section aria-label="Run progress" className="rounded-lg border border-(--vm-line) bg-(--vm-surface) px-4 py-3">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
+      {/* the notes pill has its own row under the progress: side by side, both truncated */}
+      <div className="flex flex-col gap-2">
+        <div className="min-w-0">
           {left && (
             <p
               className={cn(
@@ -186,7 +187,7 @@ export function StatusStrip({ runStatus, progress, elapsedS, notes, hiddenNoteCo
             onClick={() => setNotesOpen((v) => !v)}
             aria-expanded={notesOpen}
             className={cn(
-              "flex max-w-[55%] shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-[13px]",
+              "flex max-w-full items-center gap-1.5 self-start rounded-2xl border px-3 py-1 text-left text-sm",
               pill.needsAttention
                 ? "border-(--vm-attention-line) bg-(--vm-attention-bg) text-(--vm-attention)"
                 : "border-(--vm-line) bg-(--vm-surface-2) text-(--vm-fg-2)",
@@ -204,7 +205,7 @@ export function StatusStrip({ runStatus, progress, elapsedS, notes, hiddenNoteCo
                 </span>
               )}
             </span>
-            <span className="truncate max-[560px]:hidden">
+            <span className="min-w-0 [overflow-wrap:anywhere]">
               {pill.total} {pill.total === 1 ? "note" : "notes"}: {pill.leadTitle}
               {pill.others > 0 && ` and ${pill.others} more`}
             </span>

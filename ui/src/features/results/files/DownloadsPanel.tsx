@@ -124,9 +124,9 @@ export function DownloadsPanel({ items, loading }: { items: DownloadItem[]; load
                 <TableBody>
                   {rows.map((it) => (
                     <TableRow key={it.path}>
-                      <TableCell className="font-mono text-sm whitespace-normal [overflow-wrap:anywhere]">{it.filename}</TableCell>
-                      <TableCell className="text-sm whitespace-normal text-(--vm-fg-2)">{it.description}</TableCell>
-                      <TableCell className="text-sm text-(--vm-muted)">{it.format}</TableCell>
+                      <TableCell className="truncate font-mono text-sm" title={it.filename}>{it.filename}</TableCell>
+                      <TableCell className="truncate text-sm text-(--vm-fg-2)" title={it.description}>{it.description}</TableCell>
+                      <TableCell className="truncate text-sm text-(--vm-muted)" title={it.format}>{it.format}</TableCell>
                       <TableCell className="text-right text-sm tabular-nums text-(--vm-muted)">
                         {it.size != null ? formatSize(it.size) : "—"}
                       </TableCell>
