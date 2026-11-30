@@ -134,6 +134,26 @@ async def pageview(request: Request):
     return Response(status_code=204)
 
 
+def _redacted_results(path: str):
+    """2026-11-30: a run's results.json (and its attempts' copies) through
+    /files without PRIVATE_PIPELINE_KEYS, like /download/results.json.
+    None when the file cannot be read as JSON: the static mount answers."""
+    import json
+    from src_new.api.security import PRIVATE_PIPELINE_KEYS
+    rel = path[len("/files/"):]
+    try:
+        with open(get_runs_dir() / rel, "rb") as fh:
+            data = json.loads(fh.read())
+    except (OSError, ValueError):
+        return None
+    if isinstance(data, dict) and isinstance(data.get("pipeline"), dict):
+        for key in PRIVATE_PIPELINE_KEYS:
+            data["pipeline"].pop(key, None)
+    return JSONResponse(data, headers={
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "sandbox; default-src 'none'"})
+
+
 @app.middleware("http")
 async def harden_run_files(request, call_next):
     """/files serves what users uploaded and what runs produced from the
@@ -144,6 +164,11 @@ async def harden_run_files(request, call_next):
         return JSONResponse({"detail": "Not Found"}, status_code=404, headers={
             "X-Content-Type-Options": "nosniff",
             "Content-Security-Policy": "sandbox; default-src 'none'"})
+    if request.url.path.startswith("/files/") and request.url.path.endswith("/results.json"):
+        from starlette.concurrency import run_in_threadpool
+        redacted = await run_in_threadpool(_redacted_results, request.url.path)
+        if redacted is not None:
+            return redacted
     response = await call_next(request)
     if request.url.path.startswith("/files/"):
         response.headers["X-Content-Type-Options"] = "nosniff"
@@ -181,6 +206,8 @@ API_ADDITIONS = [
     "run_queues",              # 2026-11-18 — queue field; repository queue (X-Queue-Token)
     "automatic_retries",       # 2026-11-18 — retry/attempts while a run waits (reads "queued")
     "run_completeness",        # 2026-11-21 — completeness/partial_stages next to status (mdval audit item 7)
+    "file_sizes",              # 2026-11-30 — sizes on GET /runs/{id}/files
+    "run_config",              # 2026-11-30 — preset and effective tunable config on /status
     "capabilities",              # this endpoint
 ]
 

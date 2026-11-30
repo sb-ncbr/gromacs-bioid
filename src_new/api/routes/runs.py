@@ -949,7 +949,22 @@ async def get_run_status(run_id: RunId, since: Optional[str] = None) -> RunStatu
                   for r in pipeline_data.get("restarts") or [] if isinstance(r, dict) and "restart" in r],
         rerun_of=pipeline_data.get("rerun_of"),
         superseded_by=pipeline_data.get("superseded_by"),
+        preset=pipeline_data.get("preset"),
+        config=_run_config(run_id),
     )
+
+
+def _run_config(run_id: str) -> Optional[Dict[str, Dict[str, Any]]]:
+    """2026-11-30 (UI pass): the settings a run used, so the results page
+    can show them without the config.ini file. Only the tunable fields
+    (what the upload form may change), never paths or service URLs."""
+    from src_new.config.loader import RunConfig
+    from src_new.config.presets import tunable_config
+    path = safe_run_dir(get_runs_dir(), run_id) / "config.ini"
+    try:
+        return tunable_config(RunConfig.from_ini_path(path))
+    except Exception:  # noqa: BLE001 - no or unreadable config.ini: nothing to show
+        return None
 
 
 def _segment_progress(data: Dict[str, Any],
@@ -1245,7 +1260,8 @@ async def download_results_json(run_id: RunId):
         raise HTTPException(status_code=404, detail=f"Run '{run_id}' not found")
     data = load_results_json(run_id)
     if isinstance(data.get("pipeline"), dict):
-        for key in ("creator_ip", "creator_ip_hash", "owner_token_sha256"):
+        from ..security import PRIVATE_PIPELINE_KEYS
+        for key in PRIVATE_PIPELINE_KEYS:
             data["pipeline"].pop(key, None)
     return JSONResponse(data, headers={
         "Content-Disposition": f'attachment; filename="bioid-{run_id[:8]}-results.json"'})
@@ -1754,12 +1770,15 @@ async def get_run_files(run_id: RunId) -> RunFilesResponse:
     if not (run_dir / "results.json").is_file():
         raise HTTPException(status_code=404, detail=f"Run '{run_id}' not found")
 
-    files = []
+    sizes: Dict[str, int] = {}
     for f in run_dir.rglob('*'):
         if f.is_file() and not any(part.startswith('.') for part in f.relative_to(run_dir).parts):
-            files.append(str(f.relative_to(run_dir)))
-    
-    return RunFilesResponse(run_id=run_id, files=sorted(files))
+            try:
+                sizes[str(f.relative_to(run_dir))] = f.stat().st_size
+            except OSError:
+                continue
+
+    return RunFilesResponse(run_id=run_id, files=sorted(sizes), sizes=sizes)
 
 
 def _extract_pdb_signature(
