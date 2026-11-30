@@ -8,7 +8,7 @@ import hashlib
 from pathlib import Path
 
 from src_new.config.loader import RunConfig
-from src_new.identification.resolvers._rcsb_search import without_lone_ions
+from src_new.identification.resolvers._rcsb_search import rcsb_query_content
 from src_new.identification.resolvers.mmcif import MmCifResolver
 
 
@@ -24,25 +24,25 @@ NA = "ATOM   3719  NA  NA  S12696      72.440  19.250  29.700  1.00  0.00       
 
 
 def test_lone_ion_dropped_from_pdb():
-    out = without_lone_ions(("HEADER export\n" + "".join(GLY) + NA + "END\n").encode(), ".pdb")
+    out = rcsb_query_content(("HEADER export\n" + "".join(GLY) + NA + "END\n").encode(), ".pdb")
     assert out.decode() == "HEADER export\n" + "".join(GLY) + "END\n"
 
 
 def test_nothing_to_drop_is_byte_identical():
     raw = ("HEADER export\n" + "".join(GLY) + "END\n").encode()
-    assert without_lone_ions(raw, ".pdb") is raw
+    assert rcsb_query_content(raw, ".pdb") is raw
 
 
 def test_ca_only_residues_are_kept():
     ca = "".join(_pdb_atom(i, "CA", res, "A", i, float(i), "C")
                  for i, res in enumerate(("ALA", "GLY", "LYS"), 1))
     raw = (ca + "END\n").encode()
-    assert without_lone_ions(raw, ".pdb") is raw
+    assert rcsb_query_content(raw, ".pdb") is raw
 
 
 def test_an_ion_only_file_is_left_alone():
     raw = (NA + "END\n").encode()
-    assert without_lone_ions(raw, ".pdb") is raw
+    assert rcsb_query_content(raw, ".pdb") is raw
 
 
 CIF_HEAD = ("data_mock\n\nloop_\n" + "".join(f"_atom_site.{c}\n" for c in (
@@ -59,7 +59,7 @@ def _cif_row(i, atom, comp, seq, elem):
 def test_lone_ion_dropped_from_cif():
     rows = [_cif_row(1, "N", "GLY", 1, "N"), _cif_row(2, "CA", "GLY", 1, "C"),
             _cif_row(3, "CL", "CL", 2, "Cl")]
-    out = without_lone_ions((CIF_HEAD + "".join(rows) + "#\n").encode(), ".cif").decode()
+    out = rcsb_query_content((CIF_HEAD + "".join(rows) + "#\n").encode(), ".cif").decode()
     assert out == CIF_HEAD + "".join(rows[:2]) + "#\n"
 
 
@@ -74,3 +74,30 @@ def test_staged_mmcif_query_has_no_lone_ion(tmp_path):
     staged = Path(cfg.pdb.adhoc_files_dir) / url.rsplit("/", 1)[1]
     assert "NA  NA" not in staged.read_text()
     assert url.endswith(hashlib.sha256(staged.read_bytes()).hexdigest() + ".pdb")
+
+
+# GROMACS virtual-site dummy masses (g2 entry 2371): boron by mass, RCSB 500
+LYS = [_pdb_atom(5, "NZ", "LYS", "A", 2, 5.0, "N"), _pdb_atom(6, "MN1", "LYS", "A", 2, 6.0, "B"),
+       _pdb_atom(7, "MN2", "LYS", "A", 2, 7.0, "B"), _pdb_atom(8, "CE", "LYS", "A", 2, 8.0, "C")]
+# a five-character name pushes the residue name one column right
+MCG11 = "ATOM     41 MCG11 VAL A   5      90.350  86.500  52.100  1.00  0.00          B   \n"
+MCG21 = "ATOM     42 MCG21 VAL A   5      91.250  86.500  51.890  1.00  0.00          B   \n"
+VAL = [_pdb_atom(40, "CB", "VAL", "A", 5, 9.0, "C"), MCG11, MCG21, _pdb_atom(43, "CG1", "VAL", "A", 5, 10.0, "C")]
+
+
+def test_dummy_masses_dropped_from_pdb():
+    out = rcsb_query_content(("".join(GLY + LYS + VAL) + NA + "END\n").encode(), ".pdb").decode()
+    assert out == "".join(GLY + [LYS[0], LYS[3], VAL[0], VAL[3]]) + "END\n"
+
+
+def test_ligand_atom_named_m_is_kept():
+    lig = [_pdb_atom(9, "MG", "XYZ", "B", 1, 1.0, "Mg", "HETATM"), _pdb_atom(10, "O1", "XYZ", "B", 1, 2.0, "O", "HETATM")]
+    raw = ("".join(GLY + lig) + "END\n").encode()
+    assert rcsb_query_content(raw, ".pdb") is raw
+
+
+def test_dummy_masses_dropped_from_cif():
+    rows = [_cif_row(1, "N", "LYS", 1, "N"), _cif_row(2, "MN1", "LYS", 1, "B"),
+            _cif_row(3, "MN2", "LYS", 1, "B"), _cif_row(4, "NZ", "LYS", 1, "N")]
+    out = rcsb_query_content((CIF_HEAD + "".join(rows) + "#\n").encode(), ".cif").decode()
+    assert out == CIF_HEAD + rows[0] + rows[3] + "#\n"
