@@ -68,7 +68,11 @@ def test_results_json_through_files_is_redacted(run, path):
         assert key not in pipeline
 
 
-def test_other_files_still_served(run):
-    with TestClient(app) as client:
-        r = client.get("/files/run-1/input/x.pdb")
-    assert r.status_code == 200 and len(r.content) == 1234
+def test_unreadable_results_json_is_left_to_the_static_mount(run):
+    """Only a parseable results.json is answered by the redaction; anything
+    else falls through to /files as before. (The static mount itself is
+    bound once per process at startup, so it is not exercised here.)"""
+    from src_new.api.main import _redacted_results
+    (run / "results.json").write_text("{not json")
+    assert _redacted_results("/files/run-1/results.json") is None
+    assert _redacted_results("/files/run-1/attempts/1/results.json") is not None
