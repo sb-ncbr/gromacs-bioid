@@ -18,8 +18,6 @@ import {
   TableRow,
   Tabs,
   TabsContent,
-  TabsList,
-  TabsTrigger,
   cn,
 } from "@e-infra/design-system";
 import { ChevronDown, Copy, Download, ExternalLink } from "lucide-react";
@@ -37,6 +35,7 @@ import {
 } from "./stageModel";
 import { UnidentifiedPanel } from "./UnidentifiedPanel";
 import { HeadLabel, InfoTip } from "../../../components/InfoTip";
+import { PageTabsList, PageTabsTrigger } from "../../../components/PageTabs";
 
 export type StageTab = "matches" | "descriptor" | "notes";
 
@@ -151,13 +150,18 @@ function MatchesTab({ molecule: m }: { molecule: Molecule }) {
 
   return (
     <div className="px-5 py-4">
-      <div className="overflow-x-auto rounded-md border border-(--vm-line)">
+      <p className="mb-2 text-sm text-(--vm-muted)">
+        <span className="font-medium text-(--vm-fg-2)">Match</span>: how closely each entry matches your molecule.{" "}
+        <span className="font-medium text-(--vm-fg-2)">Confidence</span>: how much BioID trusts the identification overall.
+      </p>
+      {/* "Show all" keeps the page length: the full list scrolls inside a bounded box */}
+      <div className={cn("overflow-x-auto rounded-md border border-(--vm-line)", showAll && "max-h-[26rem] overflow-y-auto")}>
         <Table>
-          <TableHeader>
+          <TableHeader className={cn(showAll && "sticky top-0 z-10")}>
             <TableRow className="bg-(--vm-surface-2)">
               <TableHead><HeadLabel topic="entry">Entry</HeadLabel></TableHead>
               <TableHead><HeadLabel topic="whatItIs">What it is</HeadLabel></TableHead>
-              <TableHead><HeadLabel topic="matchToMolecule">Match to your molecule</HeadLabel></TableHead>
+              <TableHead><HeadLabel topic="matchToMolecule">Match</HeadLabel></TableHead>
               <TableHead className="text-right"><HeadLabel topic="confidence">Confidence</HeadLabel></TableHead>
             </TableRow>
           </TableHeader>
@@ -169,9 +173,14 @@ function MatchesTab({ molecule: m }: { molecule: Molecule }) {
         </Table>
       </div>
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        {!showAll && all.length > MATCHES_VISIBLE && (
-          <button type="button" className="text-(--vm-accent) hover:underline" onClick={() => setShowAll(true)}>
-            Show all {all.length} verified
+        {all.length > MATCHES_VISIBLE && (
+          <button
+            type="button"
+            className="text-(--vm-accent) hover:underline"
+            aria-expanded={showAll}
+            onClick={() => setShowAll((v) => !v)}
+          >
+            {showAll ? `Show the top ${MATCHES_VISIBLE} only` : `Show all ${all.length} verified`}
           </button>
         )}
         {m.more.related > 0 && <span className="text-(--vm-muted)">Related entries ({m.more.related})</span>}
@@ -218,7 +227,7 @@ function RejectedToggle({
         <InfoTip topic="rejected" />
       </span>
       {open && (
-        <ul className="mt-2 basis-full space-y-1 rounded-md bg-(--vm-surface-2) p-3 text-sm" style={inline ? { width: "100%" } : undefined}>
+        <ul className="mt-2 max-h-64 basis-full space-y-1 overflow-y-auto rounded-md bg-(--vm-surface-2) p-3 text-sm" style={inline ? { width: "100%" } : undefined}>
           {rejected.map((r, i) => (
             <li key={`${r.db}-${r.id}-${i}`} className="flex justify-between gap-4">
               <span className="min-w-0 line-clamp-2 text-(--vm-fg) [overflow-wrap:anywhere]" title={r.what}>{r.what}</span>
@@ -360,18 +369,18 @@ export function StageTabs({ molecule: m, notes, runStatus, tab, onTab }: StageTa
 
   return (
     <Tabs value={tab} onValueChange={(v) => onTab(v as StageTab)}>
-      <TabsList className="mx-5">
+      <PageTabsList className="mx-5 w-auto">
         {tabs.map((t) => (
-          <TabsTrigger key={t.key} value={t.key}>
+          <PageTabsTrigger key={t.key} value={t.key}>
             {t.label}
             {t.key === "notes" && m.note_ids.length > 0 && hasAttention && (
               <Badge variant="secondary" className="ml-1.5 bg-(--vm-attention-bg) text-(--vm-attention)">
                 {m.note_ids.length}
               </Badge>
             )}
-          </TabsTrigger>
+          </PageTabsTrigger>
         ))}
-      </TabsList>
+      </PageTabsList>
       <TabsContent value="matches">
         {pendingMatches ? (
           <p className="px-5 py-4 text-sm text-(--vm-muted)">

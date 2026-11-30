@@ -35,7 +35,7 @@ describe("InfoTip", () => {
     const button = document.querySelector("button")!;
     act(() => button.click());
     expect(button.getAttribute("aria-expanded")).toBe("true");
-    expect(document.body.textContent).toContain("How sure BioID is");
+    expect(document.body.textContent).toContain("overall trust in the identification");
     const link = document.querySelector<HTMLAnchorElement>('a[href="/documentation/#confidence"]');
     expect(link?.target).toBe("_blank");
     expect(link?.textContent).toContain("opens in a new tab");

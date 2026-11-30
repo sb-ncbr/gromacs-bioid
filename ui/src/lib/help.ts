@@ -36,7 +36,7 @@ export const HELP = {
   },
   confidence: {
     title: "Confidence",
-    body: "How sure BioID is that the entry is your molecule, 0–100. It combines how many independent searches proposed it, how closely it matches (sequence, structure or chemistry) and how complete the record is. High 80–100, Medium 50–79, Low under 50; Exact: ions matched by element.",
+    body: "BioID's overall trust in the identification, 0–100. Unlike Match (one candidate against your molecule), it combines several kinds of evidence: independent searches, agreement between databases, the structural check and record quality. High 80–100, Medium 50–79, Low under 50; Exact: ions matched by element.",
     docs: "index.md#confidence",
   },
   verified: {
@@ -55,8 +55,8 @@ export const HELP = {
     docs: "index.md#matches-table",
   },
   matchToMolecule: {
-    title: "Match to your molecule",
-    body: "What the comparison with your molecule found: sequence identity, same structure, a similar chemical skeleton (with its similarity), the same element, or the same fold (Foldseek, AlphaFind; stereochemistry not compared).",
+    title: "Match",
+    body: "How closely this one database candidate matches the molecule in your simulation, after verification: sequence identity, same structure, a similar chemical skeleton, the same element, or the same fold (Foldseek, AlphaFind; stereochemistry not compared). Confidence is the overall trust.",
     docs: "index.md#matches-table",
   },
   rejected: {
@@ -92,7 +92,7 @@ export const HELP = {
   // -- technical details ----------------------------------------------------
   technical: {
     title: "Technical details",
-    body: "Everything behind the results: how the files were read, every signature, every database search with its raw hits, and every candidate the verification checked.",
+    body: "Everything behind the results, step by step: how the files were read, every molecule description, every database hit and how verification scored it, and every message with its code.",
     docs: "index.md#technical-details",
   },
   signatures: {

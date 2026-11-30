@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import {
   Button,
   Card,
@@ -33,9 +33,12 @@ import {
 } from "./utils";
 import type { VerificationResponse } from "./hooks";
 import { HeadLabel } from "../../components/InfoTip";
+import { TablePager, pageOf } from "../../components/TablePager";
 
 interface VerificationTabProps {
   segment: string;
+  /** Readable molecule name (identified name, or "unidentified: <name>"). */
+  segmentLabel?: string;
   verification: VerificationResponse | null;
   onJumpToIdentifiers: () => void;
   segments?: string[];
@@ -49,6 +52,7 @@ function pct(v: number | null | undefined): string {
 
 const VerificationTab: React.FC<VerificationTabProps> = ({
   segment,
+  segmentLabel,
   verification,
   onJumpToIdentifiers,
   segments,
@@ -56,6 +60,11 @@ const VerificationTab: React.FC<VerificationTabProps> = ({
 }) => {
   // Fidelity-first: presentHits preserves the server's stored order (no re-sort).
   const hits: VerifiedHit[] = presentHits(verification?.hits);
+  // the page belongs to its molecule: another molecule starts at page 1
+  const [pageAt, setPageAt] = useState({ segment, page: 0 });
+  const page = pageAt.segment === segment ? pageAt.page : 0;
+  const setPage = (p: number) => setPageAt({ segment, page: p });
+  const paged = pageOf(hits, page);
   // Same molecule picker as Signatures/Identifiers tabs (segment query param).
   const options = (segments && segments.length > 0) ? segments : [segment];
 
@@ -71,7 +80,7 @@ const VerificationTab: React.FC<VerificationTabProps> = ({
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle>Verification</CardTitle>
-            <span className="text-xs text-text-muted">segment {segment}</span>
+            <span className="text-xs text-text-muted">{segmentLabel ?? `segment ${segment}`}</span>
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -98,13 +107,15 @@ const VerificationTab: React.FC<VerificationTabProps> = ({
             <Skeleton className="h-40 w-full" />
           ) : hits.length === 0 ? (
             <p className="text-sm text-text-muted">
-              No verification results recorded for segment {segment}.
+              No verification results recorded for {segmentLabel ?? `segment ${segment}`}.
             </p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="space-y-2">
+            <div className="max-h-[36rem] overflow-auto rounded-md border border-(--vm-line)">
               <Table>
-                <TableHeader>
+                <TableHeader className="sticky top-0 z-10 bg-(--vm-surface-2)">
                   <TableRow>
+                    <TableHead className="w-12 text-right">#</TableHead>
                     <TableHead className="w-28"><HeadLabel topic="verified">Verified</HeadLabel></TableHead>
                     <TableHead><HeadLabel topic="whatItIs">Name</HeadLabel></TableHead>
                     <TableHead><HeadLabel topic="entry">Identifier</HeadLabel></TableHead>
@@ -114,11 +125,13 @@ const VerificationTab: React.FC<VerificationTabProps> = ({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {hits.map((h, i) => {
+                  {paged.rows.map((h, j) => {
+                    const i = paged.offset + j;
                     const url = resolveHitUrl(h);
                     const name = h.name ?? h.identifier;
                     return (
                       <TableRow key={`${h.identifier}-${i}`}>
+                        <TableCell className="text-right tabular-nums text-(--vm-muted)">{i + 1}</TableCell>
                         <TableCell>
                           <span className="inline-flex items-center gap-1">
                             {h.is_verified ? (
@@ -172,7 +185,7 @@ const VerificationTab: React.FC<VerificationTabProps> = ({
                           <span className="inline-flex items-center gap-2">
                             <Tooltip>
                               <TooltipTrigger asChild>
-                                <span className="text-xs tabular-nums">{pct(h.final_confidence)}</span>
+                                <span className="text-sm tabular-nums">{pct(h.final_confidence)}</span>
                               </TooltipTrigger>
                               <TooltipContent>
                                 <span className="font-mono text-xs">
@@ -187,6 +200,8 @@ const VerificationTab: React.FC<VerificationTabProps> = ({
                   })}
                 </TableBody>
               </Table>
+            </div>
+            <TablePager total={hits.length} page={page} onPage={setPage} />
             </div>
           )}
 

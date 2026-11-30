@@ -43,10 +43,35 @@ function ConfBadge({ badge }: { badge: BadgeModel }) {
         ? "text-(--vm-muted)"
         : CONFIDENCE_COLOR[badge.kind as keyof typeof CONFIDENCE_COLOR];
   return (
-    <Badge variant="outline" className={cn("gap-1.5 px-3 py-1.5 text-sm whitespace-nowrap", BADGE_CLASSES[badge.kind])}>
+    <Badge variant="outline" className={cn("gap-1.5 px-3 py-1.5 text-base font-semibold whitespace-nowrap", BADGE_CLASSES[badge.kind])}>
       <Icon size={16} className={cn(colorClass, badge.kind === "status" && "motion-safe:animate-spin")} aria-hidden />
       {badge.text}
     </Badge>
+  );
+}
+
+const BAR_FILL: Record<string, string> = {
+  high: "bg-(--vm-high)",
+  medium: "bg-(--vm-medium)",
+  low: "bg-(--vm-low)",
+};
+
+/** Compact 0–100 bar under the badge; the 50 and 80 ticks are the band edges. */
+function ConfidenceBar({ value, kind }: { value: number; kind: string }) {
+  const pct = Math.max(0, Math.min(100, value));
+  return (
+    <div
+      className="relative h-1.5 w-40 rounded-full bg-(--vm-progress-track)"
+      role="meter"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(pct)}
+      aria-label="Confidence"
+    >
+      <div className={cn("h-full rounded-full", BAR_FILL[kind] ?? "bg-(--vm-low)")} style={{ width: `${pct}%` }} />
+      <span className="absolute top-0 h-full w-px bg-(--vm-surface)" style={{ left: "50%" }} aria-hidden />
+      <span className="absolute top-0 h-full w-px bg-(--vm-surface)" style={{ left: "80%" }} aria-hidden />
+    </div>
   );
 }
 
@@ -69,13 +94,13 @@ export function AnswerHeader({ molecule, molecules, runStatus, onSelect }: Answe
         {/* PubChem IUPAC names can exceed 100 characters with long unbroken
             runs: wrap anywhere, clamp to three lines, full name on hover. */}
         <h2
-          className="mt-1 line-clamp-3 text-[22px] font-bold leading-snug text-(--vm-fg) [overflow-wrap:anywhere]"
+          className="mt-1 line-clamp-3 text-2xl font-bold leading-snug sm:text-[1.75rem] text-(--vm-fg) [overflow-wrap:anywhere]"
           title={title.sub ? `${title.title} — ${title.sub}` : title.title}
         >
           {title.title}
           {title.sub && <span className="ml-2 font-normal italic text-(--vm-fg-2) text-base">{title.sub}</span>}
         </h2>
-        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-base">
           {best &&
             (best.url ? (
               <a
@@ -126,9 +151,14 @@ export function AnswerHeader({ molecule, molecules, runStatus, onSelect }: Answe
           )}
         </div>
       </div>
-      <div className="flex items-center gap-1 self-start sm:shrink-0">
+      <div className="flex flex-col items-start gap-1.5 self-start sm:shrink-0 sm:items-end">
+        <span className="flex items-center gap-1 text-xs font-medium uppercase tracking-wide text-(--vm-muted)">
+          Confidence {resolved && <InfoTip topic="confidence" side="left" />}
+        </span>
         <ConfBadge badge={badge} />
-        {resolved && <InfoTip topic="confidence" side="left" />}
+        {resolved && badge.kind in BAR_FILL && molecule.result?.confidence != null && (
+          <ConfidenceBar value={molecule.result.confidence} kind={badge.kind} />
+        )}
       </div>
     </div>
   );

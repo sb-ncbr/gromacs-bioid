@@ -236,15 +236,20 @@ function RunRow({ run }: { run: RunItem }) {
 /** Rows shown before "Show N more". */
 const VISIBLE = 8;
 
-/** IP-bound recent annotations (GET /runs?mine=1), newest first. No re-run-all. */
-export default function Recents() {
-  const [showAll, setShowAll] = useState(false);
-  const q = useQuery({
+/** This browser's network address's runs; shared by the front page layout. */
+export function useMyRuns() {
+  return useQuery({
     queryKey: ["myRuns", { mine: 1 }],
     queryFn: () => api.get<RunListResponse>(endpoints.runs, { mine: 1 }),
     retry: 0,
     refetchInterval: 20_000,
   });
+}
+
+/** IP-bound recent annotations (GET /runs?mine=1), newest first. No re-run-all. */
+export default function Recents() {
+  const [showAll, setShowAll] = useState(false);
+  const q = useMyRuns();
 
   // The API lists runs in directory order; newest first is what people expect.
   const runs = useMemo(

@@ -15,9 +15,13 @@ import {
   AlertDialogTrigger,
   Badge,
   Button,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
   cn,
 } from "@e-infra/design-system";
-import { Ban, Check, CircleAlert, CircleX, Clock, Download, FileText, Link2, Loader2, SquarePen } from "lucide-react";
+import { Ban, Check, ChevronDown, CircleAlert, CircleX, Clock, Download, FileText, Link2, Loader2, SquarePen } from "lucide-react";
 import type { RunStatus, ViewModel } from "../viewmodel";
 import { CANCEL_CONFIRM, finishedChip, headerActions, metaLine, pageName } from "./headerModel";
 
@@ -57,19 +61,23 @@ export function RunHeader({ run, runStatus, downloads, onCopyLink, onCancel, can
       : CHIP[runStatus];
   const ChipIcon = chip.icon;
   const actions = headerActions(runStatus, downloads).filter((a) => a.kind !== "cancel" || canCancel);
+  // One labelled Download menu for the run-level files (UI pass 2026-11-30);
+  // every other file is on the Downloads tab.
+  const downloadActions = actions.filter((a) => a.kind === "download");
+  const firstDownload = actions.findIndex((a) => a.kind === "download");
 
   return (
     <header className="mb-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <h1 className="truncate text-2xl font-bold text-(--vm-fg)">{pageName(run)}</h1>
+          <h1 className="truncate text-2xl font-bold text-(--vm-fg) sm:text-3xl">{pageName(run)}</h1>
           <Badge variant="outline" className={cn("gap-1.5 px-2.5 py-1 text-[13px]", chip.cls)} title={partial?.hint}>
             <ChipIcon size={14} aria-hidden className={runStatus === "running" ? "motion-safe:animate-spin" : undefined} />
             {chip.label}
           </Badge>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {actions.map((a) => {
+          {actions.map((a, i) => {
             if (a.kind === "cancel") {
               return (
                 <AlertDialog key="cancel">
@@ -97,11 +105,26 @@ export function RunHeader({ run, runStatus, downloads, onCopyLink, onCancel, can
               );
             }
             if (a.kind === "download") {
+              if (i !== firstDownload) return null;
               return (
-                <Button key={a.key} variant={a.primary ? "default" : "outline"} size="sm" onClick={() => onDownload(a.key)}>
-                  <Download size={14} className="mr-1" aria-hidden />
-                  {a.label}
-                </Button>
+                <DropdownMenu key="download">
+                  <DropdownMenuTrigger asChild>
+                    <Button size="sm">
+                      <Download size={14} className="mr-1" aria-hidden />
+                      Download
+                      <ChevronDown size={14} className="ml-1" aria-hidden />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    {downloadActions.map((d) =>
+                      d.kind === "download" ? (
+                        <DropdownMenuItem key={d.key} onSelect={() => onDownload(d.key)}>
+                          {d.label}
+                        </DropdownMenuItem>
+                      ) : null,
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               );
             }
             if (a.kind === "cite") {
