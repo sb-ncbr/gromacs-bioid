@@ -39,10 +39,10 @@ function SettingsUsed({ status }: { status: RunStatusResponse | null }) {
       <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1 text-sm">
         <dt className="text-(--vm-muted)">Preset</dt>
         <dd className="font-medium text-(--vm-fg)">{s.presetTitle}</dd>
-        <dt className="text-(--vm-muted)">Changed</dt>
+        <dt className="text-(--vm-muted)">Differs from today's {s.presetTitle}</dt>
         <dd className="text-(--vm-fg)">
           {s.changed.length === 0 ? (
-            "nothing — the preset as it is"
+            "nothing"
           ) : (
             <ul className="space-y-0.5">
               {s.changed.map((r) => (
@@ -54,6 +54,11 @@ function SettingsUsed({ status }: { status: RunStatusResponse | null }) {
           )}
         </dd>
       </dl>
+      {s.changed.length > 0 && (
+        <p className="text-xs text-(--vm-muted)">
+          Either chosen at submission or the preset changed since this run: BioID's defaults are updated over time.
+        </p>
+      )}
       <Collapsible open={open} onOpenChange={setOpen}>
         <CollapsibleTrigger className="inline-flex items-center gap-1 text-sm text-(--vm-accent) hover:underline">
           All settings

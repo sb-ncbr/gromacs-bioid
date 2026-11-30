@@ -13,7 +13,8 @@ export interface SettingRow {
 
 export interface SettingsSummary {
   presetTitle: string;
-  /** Fields that differ from the preset (or from the defaults when there was none). */
+  /** Fields that differ from the preset as it is today: chosen at submission,
+   *  or the preset changed since (the server keeps only the preset's name). */
   changed: SettingRow[];
   /** Every tunable field, by section. */
   sections: { section: string; rows: SettingRow[] }[];
