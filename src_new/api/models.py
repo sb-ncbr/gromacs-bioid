@@ -187,6 +187,9 @@ class RunStatusResponse(BaseModel):
         description="Times the run's worker restarted mid-run and the run was queued again under the same id")
     rerun_of: Optional[str] = Field(None, description="Run this one re-runs")
     superseded_by: Optional[str] = Field(None, description="Newer run of the same input, by its owner")
+    preset: Optional[str] = Field(None, description="Preset the run was submitted with (see /runs/config/options); none = server defaults")
+    config: Optional[Dict[str, Dict[str, Any]]] = Field(
+        None, description="The run's effective tunable settings, {section: {field: value}}, as in /runs/config/options")
 
 
 class LoadingAttemptInfo(BaseModel):
@@ -497,6 +500,7 @@ class RunFilesResponse(BaseModel):
 
     run_id: str = Field(..., description="The run id")
     files: List[str] = Field(default_factory=list, description="Paths to fetch from /files/{run_id}/<path>")
+    sizes: Dict[str, int] = Field(default_factory=dict, description="Size in bytes of each listed path")
 
 class MoleculeInfoResponse(BaseModel):
     """Response model for single molecule info endpoint."""

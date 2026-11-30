@@ -82,6 +82,8 @@ REGISTERED_ADDITIONS: dict[str, dict[str, set[str]]] = {
     "run_completeness": {"RunSummaryResponse": {"completeness", "partial_stages"}},
     # 2026-11-23: runs re-queued under the same id when their worker restarted
     "worker_restarts": {"RunStatusResponse": {"restarts"}},
+    # 2026-11-30 (UI pass): the settings a run used, shown on the results page
+    "run_config": {"RunStatusResponse": {"preset", "config"}},
 }
 
 _MODELS = {

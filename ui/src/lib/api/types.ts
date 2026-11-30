@@ -3111,6 +3111,13 @@ export interface components {
              * @description List of file paths relative to run directory
              */
             files?: string[];
+            /**
+             * Sizes
+             * @description Size in bytes of each listed path
+             */
+            sizes?: {
+                [key: string]: number;
+            };
         };
         /**
          * RunListItem
@@ -3296,6 +3303,20 @@ export interface components {
              * @description Newer run of the same input, by its owner
              */
             superseded_by?: string | null;
+            /**
+             * Preset
+             * @description Preset the run was submitted with (see /runs/config/options); none = server defaults
+             */
+            preset?: string | null;
+            /**
+             * Config
+             * @description The run's effective tunable settings, {section: {field: value}}, as in /runs/config/options
+             */
+            config?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            } | null;
         };
         /**
          * RunSummaryResponse

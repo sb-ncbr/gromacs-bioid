@@ -100,6 +100,11 @@ def _ip_key() -> bytes:
     return os.environ.get("BAT3_IP_HASH_KEY", "bioid-default-ip-key").encode()
 
 
+#: never served with a run's results: who submitted it and the owner's
+#: token digest (older runs stored the plain address)
+PRIVATE_PIPELINE_KEYS = ("creator_ip", "creator_ip_hash", "owner_token_sha256")
+
+
 def ip_hash(ip: Optional[str]) -> Optional[str]:
     if not ip:
         return None
