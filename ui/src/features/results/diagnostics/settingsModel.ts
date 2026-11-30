@@ -1,0 +1,52 @@
+/**
+ * "Settings used" in Run diagnostics (UI pass 2026-11-30): the one place a
+ * finished run's configuration is shown. The run's own settings come from
+ * /status (`preset`, `config`, b92); they are compared with that preset on
+ * today's server defaults, so the summary lists only what was changed.
+ */
+import { applyPreset, configDiff, fieldLabel, type ConfigOptions, type RunConfig } from "../../frontpage/config";
+
+export interface SettingRow {
+  label: string;
+  value: string;
+}
+
+export interface SettingsSummary {
+  presetTitle: string;
+  /** Fields that differ from the preset (or from the defaults when there was none). */
+  changed: SettingRow[];
+  /** Every tunable field, by section. */
+  sections: { section: string; rows: SettingRow[] }[];
+}
+
+export function showValue(v: unknown): string {
+  if (typeof v === "boolean") return v ? "on" : "off";
+  if (v == null || v === "") return "—";
+  return String(v);
+}
+
+function sectionTitle(section: string): string {
+  return section.charAt(0).toUpperCase() + section.slice(1).replace(/_/g, " ");
+}
+
+export function settingsSummary(
+  config: RunConfig | null | undefined,
+  preset: string | null | undefined,
+  options: ConfigOptions | null | undefined,
+): SettingsSummary | null {
+  if (!config) return null;
+  const p = options?.presets.find((x) => x.id === (preset ?? "balanced")) ?? null;
+  const presetTitle = p?.title ?? (preset ? preset : "Server defaults");
+  const base = options ? (p ? applyPreset(options.config, p) : options.config) : null;
+  const diff = base ? configDiff(config, base) : {};
+  const changed = Object.entries(diff).flatMap(([s, f]) =>
+    Object.entries(f).map(([k, v]) => ({ label: `${sectionTitle(s)}: ${fieldLabel(s, k)}`, value: showValue(v) })),
+  );
+  const sections = Object.entries(config)
+    .filter(([, f]) => f && Object.keys(f).length > 0)
+    .map(([s, f]) => ({
+      section: sectionTitle(s),
+      rows: Object.entries(f).map(([k, v]) => ({ label: fieldLabel(s, k), value: showValue(v) })),
+    }));
+  return { presetTitle, changed, sections };
+}

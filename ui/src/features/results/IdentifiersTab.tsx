@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import {
   Badge,
   Card,
@@ -22,6 +22,7 @@ import { cn } from "@e-infra/design-system";
 import type { components } from "../../lib/api/types";
 import { resolveHitUrl } from "./utils";
 import { HeadLabel } from "../../components/InfoTip";
+import { TablePager, pageOf } from "../../components/TablePager";
 import type { HelpKey } from "../../lib/help";
 
 type IdentifierHit = components["schemas"]["IdentifierHit"];
@@ -30,7 +31,10 @@ type ResolverErrorItem = components["schemas"]["ResolverErrorItem"];
 
 interface IdentifiersTabProps {
   segment: string;
-  onSegmentChange: (segment: string) => void;
+  /** Readable molecule name (identified name, or "unidentified: <name>"). */
+  segmentLabel?: string;
+  /** Omit to hide the picker (the Technical details tab has its own). */
+  onSegmentChange?: (segment: string) => void;
   segments: string[];
   identifiers: IdentifiersResponse | null;
 }
@@ -51,6 +55,7 @@ function formatMetric(value: number | null | undefined): string {
 
 const IdentifiersTab: React.FC<IdentifiersTabProps> = ({
   segment,
+  segmentLabel,
   onSegmentChange,
   segments,
   identifiers,
@@ -60,6 +65,11 @@ const IdentifiersTab: React.FC<IdentifiersTabProps> = ({
     () => identifiers?.hits ?? [],
     [identifiers],
   );
+  // the page belongs to its molecule: another molecule starts at page 1
+  const [pageAt, setPageAt] = useState({ segment, page: 0 });
+  const page = pageAt.segment === segment ? pageAt.page : 0;
+  const setPage = (p: number) => setPageAt({ segment, page: p });
+  const paged = pageOf(hits, page);
   const attemptedResolvers: string[] = useMemo(
     () => identifiers?.attempted_resolvers ?? [],
     [identifiers],
@@ -97,11 +107,12 @@ const IdentifiersTab: React.FC<IdentifiersTabProps> = ({
         <CardHeader>
           <div className="flex flex-wrap items-center gap-2">
             <CardTitle>Identifiers</CardTitle>
-            <Badge variant="outline">segment {segment}</Badge>
+            <Badge variant="outline">{segmentLabel ?? `segment ${segment}`}</Badge>
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
           {/* Segment select */}
+          {onSegmentChange && (
           <div className="flex flex-wrap gap-1.5" role="listbox" aria-label="Identifier segment">
             {options.map((s) => (
               <button
@@ -119,6 +130,7 @@ const IdentifiersTab: React.FC<IdentifiersTabProps> = ({
               </button>
             ))}
           </div>
+          )}
 
           {/* Failed resolvers chips */}
           {allResolverNames.length > 0 && (
@@ -171,10 +183,12 @@ const IdentifiersTab: React.FC<IdentifiersTabProps> = ({
           ) : hits.length === 0 ? (
             <p className="text-sm text-text-muted">No identifier hits found for this segment.</p>
           ) : (
-            <div className="overflow-x-auto">
+            <div className="space-y-2">
+            <div className="max-h-[36rem] overflow-auto rounded-md border border-(--vm-line)">
               <Table>
-                <TableHeader>
+                <TableHeader className="sticky top-0 z-10 bg-(--vm-surface-2)">
                   <TableRow>
+                    <TableHead className="w-12 text-right">#</TableHead>
                     <TableHead><HeadLabel topic="entry">Identifier</HeadLabel></TableHead>
                     <TableHead><HeadLabel topic="identifierType">Type</HeadLabel></TableHead>
                     <TableHead><HeadLabel topic="hitType">Hit Type</HeadLabel></TableHead>
@@ -185,10 +199,12 @@ const IdentifiersTab: React.FC<IdentifiersTabProps> = ({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {hits.map((hit, i) => {
+                  {paged.rows.map((hit, j) => {
+                    const i = paged.offset + j;
                     const url = resolveHitUrl(hit);
                     return (
                       <TableRow key={`${hit.identifier}-${i}`}>
+                        <TableCell className="text-right tabular-nums text-(--vm-muted)">{i + 1}</TableCell>
                         <TableCell>
                           {url ? (
                             <a
@@ -243,6 +259,8 @@ const IdentifiersTab: React.FC<IdentifiersTabProps> = ({
                   })}
                 </TableBody>
               </Table>
+            </div>
+            <TablePager total={hits.length} page={page} onPage={setPage} />
             </div>
           )}
         </CardContent>

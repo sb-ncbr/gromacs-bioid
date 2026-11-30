@@ -13,7 +13,6 @@ import type { MoleculeDescriptor,
   DownloadEntry,
   Molecule,
   MoleculeResult,
-  TechnicalEntry,
   ViewModel,
   RunStatus,
 } from "./types";
@@ -401,22 +400,11 @@ function errorOf(bundle: ApiBundle, status: RunStatus, shortId: string) {
 }
 
 function downloads(csvAvailable: boolean): DownloadEntry[] {
-  const json: DownloadEntry = { key: "json", label: "All results (JSON)", primary: !csvAvailable };
+  const json: DownloadEntry = { key: "json", label: "Technical details (JSON)", primary: !csvAvailable };
   return csvAvailable
-    ? [{ key: "csv", label: "Results table (CSV)", primary: true }, json]
+    ? [{ key: "csv", label: "Results (CSV)", primary: true }, json]
     : [json];
 }
-
-/** Technical-details fold entries (COPY.md §2.7, in order). */
-const TECHNICAL: TechnicalEntry[] = [
-  { key: "input", title: "Your files and how they were read", desc: "Input files, loader, strategies" },
-  { key: "timings", title: "Step timings", desc: "Start, end and duration of every step" },
-  { key: "signatures", title: "Molecule descriptions", desc: "Signatures used for the search" },
-  { key: "searches", title: "Database searches", desc: "Every resolver and its raw hits" },
-  { key: "candidates", title: "All candidates with scores", desc: "Verified and rejected, with reasons" },
-  { key: "messages", title: "All messages with codes", desc: "Raw warnings and errors" },
-  { key: "logs", title: "Logs and settings used", desc: "Run configuration and logs" },
-];
 
 /* ------------------------------------------------------------------ */
 /* The adapter                                                          */
@@ -497,7 +485,6 @@ export function adapt(bundle: ApiBundle, options: AdapterOptions = {}): ViewMode
     hidden_note_count: hidden,
     molecules,
     downloads: downloads(options.csvAvailable ?? false),
-    technical: TECHNICAL,
   };
 }
 

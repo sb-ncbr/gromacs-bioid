@@ -127,6 +127,8 @@ export const endpoints = {
   configOptions: `${API_BASE}/runs/config/options`,
   capabilities: `${API_BASE}/capabilities`,
   runResultsCsv: (runId: string) => `${API_BASE}/runs/${encodeURIComponent(runId)}/download/results.csv`,
+  /** results.json as an attachment, without the submitter's data. */
+  runResultsJson: (runId: string) => `${API_BASE}/runs/${encodeURIComponent(runId)}/download/results.json`,
   /** Static run-file mount (served by API container, stays on legacy path). */
   runFileUrl: (runId: string, file: string) =>
     `/files/${encodeURIComponent(runId)}/${file.split("/").map(encodeURIComponent).join("/")}`,

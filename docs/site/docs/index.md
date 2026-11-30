@@ -172,24 +172,43 @@ sequences and chemistry above), **Search databases**, **Check matches**
 when one is reached the run still finishes, marked *partial*. Messages with a
 code are explained under [Warnings and errors](warnings.md).
 
+### Downloads {#downloads}
+
+The *Downloads* tab below the results lists every file of the run with what
+it is, its format and its size: the results (a CSV table, one row per
+molecule, and the complete results document as JSON —
+[what is in the JSON](results-json.md)), the structure exports (the system
+and each molecule as mmCIF, with their pictures), the files you submitted,
+and diagnostics (logs, the settings file, earlier automatic attempts). Files
+of 1 GB or more, and submitted trajectories or archives, ask before they
+download. The *Download* menu in the run header has the two result files.
+
 ### Technical details {#technical-details}
 
-The *Technical details* fold below the results shows everything behind them:
+The *Technical details* tab shows what each step produced, in the order it
+ran. Molecules are named as in the results (or *unidentified: …*):
 
-- **Your files and how they were read** — the files, and each loading
-  strategy tried with its outcome.
+- **Input & parsing** — the files, and each loading strategy tried with its
+  outcome.
 - **Molecule descriptions** — every signature generated for the molecule.
-- **Database searches** — every search (*resolver*) and its raw hits:
-  *Hit type* is *identity* (the search claims an exact match) or
+- **Database candidates** — one numbered table. With *Verified candidates*
+  on (the default for an identified molecule) it lists every candidate the
+  verification checked, verified or rejected, with its similarity and
+  confidence. Off (the default when nothing verified) it lists every raw
+  search hit: *Hit type* is *identity* (the search claims an exact match) or
   *similarity* (a ranked near neighbour); *Score* is the search's own 0–100
   score; BLAST hits also carry the *E-value* (lower is better), *Bit score*,
   *Identity %* and *Coverage %* of the alignment.
-- **All candidates with scores** — every candidate the verification checked,
-  verified or rejected, with its similarity and confidence.
-- **All messages with codes** and **Logs and settings used**.
+- **Messages** — every warning and error with its code.
 
-The buttons in the run header download the identifications as CSV or the
-full results as JSON ([what is in the JSON](results-json.md)).
+The *Technical details (JSON)* button downloads the complete results
+document.
+
+### Run diagnostics {#run-diagnostics}
+
+Once a run has finished, its progress (with step timings and notes) moves to
+the *Run diagnostics* tab, next to the settings the run used — the preset and
+anything changed from it — and its logs.
 
 ## REST API
 

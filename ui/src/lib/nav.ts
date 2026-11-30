@@ -1,17 +1,11 @@
-/** Deep-linkable run-page state: segment + tab live in the URL query. */
+/** Deep-linkable run-page state: segment + tab live in the URL query.
+ *  `tab` is the tab under the results (UI pass 2026-11-30). */
 
-export const TABS = [
-  "overview",
-  "input",
-  "signatures",
-  "identifiers",
-  "verification",
-  "warnings",
-] as const;
+export const TABS = ["downloads", "technical", "diagnostics"] as const;
 
 export type TabKey = (typeof TABS)[number];
 
-export const DEFAULT_TAB: TabKey = "overview";
+export const DEFAULT_TAB: TabKey = "downloads";
 export const DEFAULT_SEGMENT = "SYSTEM";
 
 export interface RunQuery {

@@ -130,12 +130,6 @@ export interface DownloadEntry {
   primary: boolean;
 }
 
-export interface TechnicalEntry {
-  key: string;
-  title: string;
-  desc: string;
-}
-
 export interface ViewModel {
   run: {
     id: string;
@@ -173,5 +167,4 @@ export interface ViewModel {
   /** File order. */
   molecules: Molecule[];
   downloads: DownloadEntry[];
-  technical: TechnicalEntry[];
 }

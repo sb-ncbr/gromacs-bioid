@@ -15,6 +15,9 @@ import {
   CardContent,
   CardDescription,
   CardHeader,
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
   Dialog,
   DialogContent,
   DialogDescription,
@@ -23,8 +26,9 @@ import {
   DialogTitle,
   Input,
   Label,
+  cn,
 } from "@e-infra/design-system";
-import { Loader2, Settings2 } from "lucide-react";
+import { ChevronDown, Loader2, Settings2 } from "lucide-react";
 import Dropzone from "./Dropzone";
 import ConfigEditor from "./ConfigEditor";
 import PresetPicker from "./PresetPicker";
@@ -64,6 +68,7 @@ export default function UploadForm() {
   const [retention, setRetention] = useState<Retention>("");
   const [retentionSnapshot, setRetentionSnapshot] = useState<Retention>("");
   const [configOpen, setConfigOpen] = useState(false);
+  const [formatsOpen, setFormatsOpen] = useState(false);
 
   // The tunable fields with the server defaults, and the presets.
   const optionsQuery = useQuery({
@@ -135,21 +140,35 @@ export default function UploadForm() {
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
         {/* Hero / plain-language intro */}
-        <p className="text-sm text-text-muted">
+        <p className="text-base text-text-muted">
           BioID reads your simulation files and reports which proteins, DNA,
           lipids, and other molecules are in your structure, with database
           matches and confidence scores. It is fully automatic — just drop your
           files and start the run.
         </p>
-        <ul className="list-disc space-y-1 pl-5 text-sm text-text-muted">
-          <li><strong>GROMACS</strong>: <code className="text-text">.tpr</code>, or <code className="text-text">.top</code> + its <code className="text-text">.itp</code> includes, plus <code className="text-text">.gro</code> coordinates</li>
-          <li><strong>AMBER</strong>: <code className="text-text">.prmtop</code>/<code className="text-text">.parm7</code> + <code className="text-text">.rst7</code>/<code className="text-text">.inpcrd</code>/<code className="text-text">.nc</code>/<code className="text-text">.mdcrd</code> coordinates</li>
-          <li><strong>CHARMM / NAMD</strong>: <code className="text-text">.psf</code> + <code className="text-text">.pdb</code>/<code className="text-text">.crd</code>/<code className="text-text">.coor</code> coordinates (or the first frame of a <code className="text-text">.dcd</code>)</li>
-          <li><strong>Desmond</strong>: a <code className="text-text">.cms</code> system file</li>
-          <li><strong>LAMMPS</strong>: a single <code className="text-text">.data</code> file</li>
-          <li><strong>Structures</strong>: <code className="text-text">.pdb</code> / <code className="text-text">.cif</code>, or a <code className="text-text">.gro</code> alone</li>
-          <li><strong>Bundles</strong>: <code className="text-text">.zip</code> / <code className="text-text">.tar</code> / <code className="text-text">.tar.gz</code></li>
-        </ul>
+        <Collapsible open={formatsOpen} onOpenChange={setFormatsOpen}>
+          <p className="flex flex-wrap items-center gap-x-2 text-sm text-text-muted">
+            <span>
+              Supports common biomolecular simulation formats: GROMACS, AMBER,
+              CHARMM/NAMD, Desmond, LAMMPS, PDB/mmCIF and archives of them.
+            </span>
+            <CollapsibleTrigger className="inline-flex items-center gap-1 text-primary underline-offset-2 hover:underline">
+              {formatsOpen ? "Hide the file list" : "Which files?"}
+              <ChevronDown className={cn("h-4 w-4 transition-transform", formatsOpen && "rotate-180")} aria-hidden />
+            </CollapsibleTrigger>
+          </p>
+          <CollapsibleContent>
+            <ul className="mt-2 list-disc space-y-1 rounded-md bg-base-100 py-2 pr-3 pl-8 text-sm text-text-muted">
+              <li><strong>GROMACS</strong>: <code className="text-text">.tpr</code>, or <code className="text-text">.top</code> + its <code className="text-text">.itp</code> includes, plus <code className="text-text">.gro</code> coordinates</li>
+              <li><strong>AMBER</strong>: <code className="text-text">.prmtop</code>/<code className="text-text">.parm7</code> + <code className="text-text">.rst7</code>/<code className="text-text">.inpcrd</code>/<code className="text-text">.nc</code>/<code className="text-text">.mdcrd</code> coordinates</li>
+              <li><strong>CHARMM / NAMD</strong>: <code className="text-text">.psf</code> + <code className="text-text">.pdb</code>/<code className="text-text">.crd</code>/<code className="text-text">.coor</code> coordinates (or the first frame of a <code className="text-text">.dcd</code>)</li>
+              <li><strong>Desmond</strong>: a <code className="text-text">.cms</code> system file</li>
+              <li><strong>LAMMPS</strong>: a single <code className="text-text">.data</code> file</li>
+              <li><strong>Structures</strong>: <code className="text-text">.pdb</code> / <code className="text-text">.cif</code>, or a <code className="text-text">.gro</code> alone</li>
+              <li><strong>Bundles</strong>: <code className="text-text">.zip</code> / <code className="text-text">.tar</code> / <code className="text-text">.tar.gz</code></li>
+            </ul>
+          </CollapsibleContent>
+        </Collapsible>
 
         <Dropzone
           files={files}
@@ -169,6 +188,15 @@ export default function UploadForm() {
             onChange={(e) => setRunName(e.target.value)}
           />
         </div>
+
+        {/* Presets: the one choice most people make */}
+        {base && presets.length > 0 && (
+          <PresetPicker
+            presets={presets}
+            active={presetId}
+            onPick={(p) => setConfig(applyPreset(base, p))}
+          />
+        )}
 
         {/* Advanced configuration */}
         <div className="flex items-center justify-between gap-3">
@@ -243,20 +271,11 @@ export default function UploadForm() {
           <DialogHeader>
             <DialogTitle>Advanced configuration</DialogTitle>
             <DialogDescription>
-              Start from a preset, then fine-tune if you need to. Leave it on
-              Balanced if you are not sure.
+              Fine-tune the chosen preset ({presetTitle}) and how long the
+              results are kept. Most runs need none of this.
             </DialogDescription>
           </DialogHeader>
-          {base && displayConfig && (
-            <>
-              <PresetPicker
-                presets={presets}
-                active={presetId}
-                onPick={(p) => setConfig(applyPreset(base, p))}
-              />
-              <ConfigEditor config={displayConfig} onChange={setConfig} />
-            </>
-          )}
+          {base && displayConfig && <ConfigEditor config={displayConfig} onChange={setConfig} />}
           <div className="border-t border-base-200 pt-4">
             <RetentionPicker value={retention} onChange={setRetention} />
           </div>

@@ -26,7 +26,10 @@ import SignatureDialog from "./SignatureDialog";
 
 interface SignaturesTabProps {
   segment: string;
-  onSegmentChange: (segment: string) => void;
+  /** Readable molecule name (identified name, or "unidentified: <name>"). */
+  segmentLabel?: string;
+  /** Omit to hide the picker (the Technical details tab has its own). */
+  onSegmentChange?: (segment: string) => void;
   segments: string[];
   signatures: SignaturesResponse | null;
 }
@@ -54,6 +57,7 @@ function toText(v: unknown): string {
 
 const SignaturesTab: React.FC<SignaturesTabProps> = ({
   segment,
+  segmentLabel,
   onSegmentChange,
   segments,
   signatures,
@@ -96,11 +100,12 @@ const SignaturesTab: React.FC<SignaturesTabProps> = ({
         <CardHeader>
           <div className="flex flex-wrap items-center gap-2">
             <CardTitle>Signatures</CardTitle>
-            <Badge variant="outline">segment {segment}</Badge>
+            <Badge variant="outline">{segmentLabel ?? `segment ${segment}`}</Badge>
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
           {/* segment select */}
+          {onSegmentChange && (
           <div className="flex flex-wrap gap-1.5" role="listbox" aria-label="Signature segment">
             {options.map((s) => (
               <button
@@ -118,12 +123,13 @@ const SignaturesTab: React.FC<SignaturesTabProps> = ({
               </button>
             ))}
           </div>
+          )}
 
           {signatures === null ? (
             <Skeleton className="h-24 w-full" />
           ) : segSignatures.length === 0 && missing.length === 0 ? (
             <p className="text-sm text-text-muted">
-              No signatures were generated for segment {segment}.
+              No signatures were generated for {segmentLabel ?? `segment ${segment}`}.
             </p>
           ) : (
             groups.map((g) => (

@@ -79,7 +79,9 @@ html[data-theme="custom"] {
   /* Run-results redesign semantic tokens (bioid_ui_handoff/tokens.json) */
   /* Light values here; dark below. Referenced as e.g. text-(--vm-high). */
   /* ------------------------------------------------------------------ */
+  --vm-surface: #ffffff;
   --vm-surface-2: #f8f9fa;
+  --vm-accent-bg: #e8f2e9;
   --vm-line: #dde1e6;
   --vm-line-2: #eef0f3;
   --vm-fg: #1a1d21;
@@ -108,7 +110,9 @@ html[data-theme="custom"] {
 }
 
 html[data-theme="custom"].dark {
+  --vm-surface: #1a1d21;
   --vm-surface-2: #22262b;
+  --vm-accent-bg: #1f3322;
   --vm-line: #2f343a;
   --vm-line-2: #272b30;
   --vm-fg: #e7eaee;

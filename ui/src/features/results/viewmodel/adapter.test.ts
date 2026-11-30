@@ -91,7 +91,7 @@ describe("adapt · running run (G2 fallback)", () => {
   });
 
   it("ships JSON-only downloads until gap G6 lands", () => {
-    expect(vm.downloads).toEqual([{ key: "json", label: "All results (JSON)", primary: true }]);
+    expect(vm.downloads).toEqual([{ key: "json", label: "Technical details (JSON)", primary: true }]);
   });
 
   it("fills the descriptor from signatures", () => {
@@ -218,7 +218,7 @@ describe("adapt · failed run", () => {
 describe("adapt · gap switches", () => {
   it("adds the CSV download when gap G6 lands", () => {
     const vm = adapt(baseBundle(), { csvAvailable: true });
-    expect(vm.downloads[0]).toEqual({ key: "csv", label: "Results table (CSV)", primary: true });
+    expect(vm.downloads[0]).toEqual({ key: "csv", label: "Results (CSV)", primary: true });
   });
   it("uses G2 progress when the backend sends it", () => {
     const bundle = baseBundle();

@@ -1,18 +1,21 @@
 /**
- * /runs/:id — the redesigned run-results page (bioid_ui_handoff SPEC §2–3),
- * replaced in place. Layout: run header → error banner → status strip →
- * molecule list | stage → technical details fold → citation/retention.
+ * /runs/:id — the run-results page. Layout (UI pass 2026-11-30): run header
+ * (Download menu) → notices and errors → progress while the run is live →
+ * molecules: list | stage → tabs Downloads · Technical details · Run
+ * diagnostics (the progress moves there once the run has finished) →
+ * citation.
  * Selection lives in the `?segment=` URL param so links/deep-selects work
  * and polling never resets it.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Alert, AlertDescription, AlertTitle, Skeleton } from "@e-infra/design-system";
+import { Alert, AlertDescription, AlertTitle, Button, Skeleton, Tabs, TabsContent } from "@e-infra/design-system";
+import { Download } from "lucide-react";
 import { toast } from "sonner";
 import { api, apiErrorMessage, endpoints, retryUnless404 } from "../lib/api/client";
 import { ownerHeaders, rememberOwnerToken } from "../lib/ownerTokens";
-import { parseRunQuery } from "../lib/nav";
+import { DEFAULT_TAB, parseRunQuery, type TabKey } from "../lib/nav";
 import {
   useRunStatus,
   useRunSummary,
@@ -44,7 +47,14 @@ import { StatusStrip } from "../features/results/status";
 import { RunHeader } from "../features/results/header/RunHeader";
 import { ErrorBanner } from "../features/results/header/ErrorBanner";
 import { bugReport, pageName, pageTitle } from "../features/results/header/headerModel";
-import { TechnicalFold, type TechnicalFoldHandle } from "../features/results/TechnicalFold";
+import { TechnicalDetails } from "../features/results/technical/TechnicalDetails";
+import { moleculeLabels } from "../features/results/technical/technicalModel";
+import { DownloadsPanel, startDownload } from "../features/results/downloads/DownloadsPanel";
+import { downloadItems } from "../features/results/downloads/downloadsModel";
+import { RunDiagnostics } from "../features/results/diagnostics/RunDiagnostics";
+import { PageTabsList, PageTabsTrigger } from "../components/PageTabs";
+import { InfoTip } from "../components/InfoTip";
+
 
 /** Placeholder until the paper is out (SPEC §3.7). */
 const CITATION = "MD BioID (manuscript in preparation)";
@@ -67,16 +77,20 @@ export default function RunResultsPage() {
   const { runId = "" } = useParams<{ runId: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const queryClient = useQueryClient();
-  const { segment } = parseRunQuery(searchParams.toString());
+  const { segment, tab: bottomTab } = parseRunQuery(searchParams.toString());
 
   const patchQuery = useCallback(
-    (patch: Partial<{ segment: string | null }>) => {
+    (patch: Partial<{ segment: string | null; tab: TabKey }>) => {
       setSearchParams(
         (prev) => {
           const next = new URLSearchParams(prev);
           if (patch.segment !== undefined) {
             if (patch.segment == null) next.delete("segment");
             else next.set("segment", patch.segment);
+          }
+          if (patch.tab !== undefined) {
+            if (patch.tab === DEFAULT_TAB) next.delete("tab");
+            else next.set("tab", patch.tab);
           }
           return next;
         },
@@ -225,14 +239,37 @@ export default function RunResultsPage() {
 
   const onDownload = useCallback(
     (key: "csv" | "json") => {
-      const url = key === "csv" ? endpoints.runResultsCsv(runId) : endpoints.runFileUrl(runId, "results.json");
-      window.open(url, "_blank", "noopener");
+      // the API downloads: attachment names, and results.json without the submitter's data
+      if (key === "csv") startDownload(endpoints.runResultsCsv(runId), `bioid-${runId.slice(0, 8)}-results.csv`);
+      else startDownload(endpoints.runResultsJson(runId), `bioid-${runId.slice(0, 8)}-results.json`);
     },
     [runId],
   );
 
-  const onOpenTechnical = useCallback(() => foldRef.current?.open(), []);
-  const foldRef = useRef<TechnicalFoldHandle>(null);
+  const setBottomTab = useCallback((tab: TabKey) => patchQuery({ tab }), [patchQuery]);
+  const bottomRef = useRef<HTMLDivElement>(null);
+  const openBottom = useCallback((tab: TabKey) => {
+    setBottomTab(tab);
+    setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  }, [setBottomTab]);
+  const onOpenTechnical = useCallback(() => openBottom("technical"), [openBottom]);
+
+  const finished = vm?.run.status === "finished";
+  const labels = useMemo(() => moleculeLabels(vm?.molecules ?? [], finished), [vm?.molecules, finished]);
+  const files = filesQ.data?.files;
+  const sizes = (filesQ.data as { sizes?: Record<string, number> } | undefined)?.sizes;
+  const downloads = useMemo(
+    () =>
+      downloadItems(
+        runId,
+        files ?? [],
+        sizes,
+        endpoints.runFileUrl,
+        { csv: finished && csvAvailable ? endpoints.runResultsCsv(runId) : null, json: endpoints.runResultsJson(runId) },
+        labels,
+      ),
+    [runId, files, sizes, finished, csvAvailable, labels],
+  );
 
   /* ---------- Early states -------------------------------------------- */
   if (statusQ.isPending) {
@@ -272,7 +309,19 @@ export default function RunResultsPage() {
     );
   }
 
-  const segments = molecules.map((m) => m.id);
+  const progressStrip = (
+    <StatusStrip
+      runStatus={vm.run.status}
+      progress={vm.progress}
+      elapsedS={live ? elapsed(vm.run.status, vm.run.started_at, vm.run.finished_at, now) : vm.run.elapsed_s}
+      notes={vm.notes}
+      hiddenNoteCount={vm.hidden_note_count}
+      molecules={molecules}
+      onSelect={onSelect}
+      onCopyLink={copyLink}
+      onOpenTechnical={onOpenTechnical}
+    />
+  );
 
   return (
     <div className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6">
@@ -293,20 +342,32 @@ export default function RunResultsPage() {
 
       {vm.run.status === "failed" && vm.error && <ErrorBanner run={vm.run} error={vm.error} />}
 
-      <StatusStrip
-        runStatus={vm.run.status}
-        progress={vm.progress}
-        elapsedS={live ? elapsed(vm.run.status, vm.run.started_at, vm.run.finished_at, now) : vm.run.elapsed_s}
-        notes={vm.notes}
-        hiddenNoteCount={vm.hidden_note_count}
-        molecules={molecules}
-        onSelect={onSelect}
-        onCopyLink={copyLink}
-        onOpenTechnical={onOpenTechnical}
-      />
+      {/* While the run is live (or failed) its progress is the news; once it
+          has finished it moves to Run diagnostics. */}
+      {!finished && progressStrip}
+      {finished && vm.notes.length > 0 && (
+        <p className="mt-3 text-sm text-(--vm-attention)">
+          {vm.notes.length === 1 ? "1 note" : `${vm.notes.length} notes`} about how this run went.{" "}
+          <button type="button" className="font-medium underline underline-offset-2" onClick={() => openBottom("diagnostics")}>
+            Read them in Run diagnostics
+          </button>
+        </p>
+      )}
 
+      <section className="mt-6" aria-labelledby="molecules-heading">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+          <h2 id="molecules-heading" className="flex items-center gap-1 text-xl font-semibold text-(--vm-fg)">
+            What is in this simulation <InfoTip topic="molecules" />
+          </h2>
+          {finished && csvAvailable && (
+            <Button variant="outline" size="sm" onClick={() => onDownload("csv")}>
+              <Download size={14} className="mr-1" aria-hidden />
+              Results (CSV)
+            </Button>
+          )}
+        </div>
       {/* List | stage */}
-      <div className="mt-4 grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(340px,380px)_1fr]">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(340px,380px)_1fr]">
         <MoleculeList
           molecules={molecules}
           runStatus={vm.run.status}
@@ -360,22 +421,38 @@ export default function RunResultsPage() {
           </section>
         )}
       </div>
+      </section>
 
-      <TechnicalFold
-        ref={foldRef}
-        entries={vm.technical}
-        runId={runId}
-        segment={selectedId ?? ""}
-        segments={segments}
-        onSegmentChange={onSelect}
-        status={statusQ.data ?? null}
-        summary={summaryQ.data ?? null}
-        loading={loadingQ.data ?? null}
-        files={filesQ.data?.files ?? []}
-        signatures={signaturesAllQ.data ?? null}
-        identifiers={identifiersQ.data ?? null}
-        verification={verificationQ.data ?? null}
-      />
+      <div ref={bottomRef} className="mt-8 scroll-mt-4">
+        <Tabs value={bottomTab} onValueChange={(v) => setBottomTab(v as TabKey)}>
+          <PageTabsList aria-label="More about this run">
+            <PageTabsTrigger value="downloads">Downloads</PageTabsTrigger>
+            <PageTabsTrigger value="technical">Technical details</PageTabsTrigger>
+            <PageTabsTrigger value="diagnostics">Run diagnostics</PageTabsTrigger>
+          </PageTabsList>
+          <TabsContent value="downloads" className="mt-4">
+            <DownloadsPanel items={downloads} loading={filesQ.isPending} />
+          </TabsContent>
+          <TabsContent value="technical" className="mt-4">
+            <TechnicalDetails
+              molecules={molecules}
+              finished={finished}
+              segment={selectedId ?? ""}
+              onSegmentChange={onSelect}
+              status={statusQ.data ?? null}
+              loading={loadingQ.data ?? null}
+              files={filesQ.data?.files ?? []}
+              signatures={signaturesAllQ.data ?? null}
+              identifiers={identifiersQ.data ?? null}
+              verification={verificationQ.data ?? null}
+              onDownloadJson={() => onDownload("json")}
+            />
+          </TabsContent>
+          <TabsContent value="diagnostics" className="mt-4">
+            <RunDiagnostics runId={runId} status={statusQ.data ?? null} progress={finished ? progressStrip : null} />
+          </TabsContent>
+        </Tabs>
+      </div>
 
       {/* Citation + retention (SPEC §3.7) */}
       <footer className="mt-4 space-y-1 text-sm text-(--vm-muted)">
