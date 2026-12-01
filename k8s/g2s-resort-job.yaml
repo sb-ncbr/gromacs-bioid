@@ -1,0 +1,62 @@
+# Re-sort the stored g2 results with the released molecule-coverage ranking
+# (journal/g2/uniprot_audit/resort_g2.py, copied to rerun-g2s/): writes
+# <entry>/results-g2s.json (a copy when changed, else a symlink to
+# results-g2.json); results-g2.json is never written. Log rerun-g2s/resort/.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: bioid-g2s-resort
+  namespace: ceitec-biodata-ns
+  labels:
+    app: bioid-g2s-resort
+spec:
+  completionMode: Indexed
+  completions: 96
+  parallelism: 96
+  backoffLimit: 96
+  template:
+    metadata:
+      labels:
+        app: bioid-g2s-resort
+    spec:
+      restartPolicy: OnFailure
+      containers:
+      - name: score
+        image: cerit.io/tomsko/bat3-validation-api@sha256:c4e8506938ac1daa8b1a646d562630067bd19602f568b12e87ccbaee6dcef20a
+        workingDir: /app/scripts
+        command: ["bash", "-c"]
+        args:
+        - |
+          set -eu
+          k=$JOB_COMPLETION_INDEX
+          O=/data/validation/rerun-g2s/resort; mkdir -p $O
+          RESORT_SHARD=$k/96 python3 /data/validation/rerun-g2s/resort_g2.py $O > $O/resort_$k.log 2>&1
+          tail -1 $O/resort_$k.log
+        env:
+        - {name: DATABASE_URL, value: "postgresql://validation-postgres:5432"}
+        - name: PGUSER
+          valueFrom: {secretKeyRef: {name: validation-postgres-secret, key: POSTGRES_USER}}
+        - name: PGPASSWORD
+          valueFrom: {secretKeyRef: {name: validation-postgres-secret, key: POSTGRES_PASSWORD}}
+        - name: PGDATABASE
+          valueFrom: {secretKeyRef: {name: validation-postgres-secret, key: POSTGRES_DB}}
+        - {name: VALIDATION_DATA_ROOT, value: /data/validation}
+        - {name: TZ, value: Europe/Prague}
+        resources:
+          requests: {cpu: "1", memory: 3Gi}
+          limits: {cpu: "2", memory: 8Gi}
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities: {drop: [ALL]}
+          runAsUser: 1000
+        volumeMounts:
+        - {mountPath: /data/validation, name: validation-data}
+        - {mountPath: /app/databases, name: databases-data, readOnly: true}
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      volumes:
+      - name: validation-data
+        persistentVolumeClaim: {claimName: validation-data-ceitec}
+      - name: databases-data
+        persistentVolumeClaim: {claimName: bat3-databases-data-ceitec}

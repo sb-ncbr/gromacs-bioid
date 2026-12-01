@@ -1336,6 +1336,37 @@ class VerificationManager:
             # F16: fidelity-first presentation order (stored order = display
             # order; ordering-only, deterministic tie-break chain).
             verified_hits = _fidelity_order_hits(verified_hits)
+            # 2026-12-01 (g2 UniProt @1 audit): a molecule of several chains
+            # ranks its verified hits by the share of the molecule they
+            # explain (a single chain's record no longer heads a complex),
+            # and hits only derived sources reported rank after primary
+            # ones (molecule_coverage.py). Ordering-only and fail-safe: an
+            # unmeasured hit keeps its group, a failure keeps the order.
+            try:
+                from .fetchers.sequence_fetcher import SequenceSignatureFetcher
+                from .molecule_coverage import chain_sequences, order_by_molecule
+                _sources = {(str(nid), it): set((m or {}).get("source_resolvers") or [])
+                            for (nid, it), m in top_groups}
+                try:
+                    _generated = results.get_data(f"signatures/{segment}/generated") or {}
+                except Exception:
+                    _generated = {}
+                _chains = chain_sequences(_generated if isinstance(_generated, dict) else {})
+                _fetcher = SequenceSignatureFetcher()
+
+                def _record_sequences(identifier, ident_type):
+                    if ident_type == "PDB_ID":
+                        return _fetcher._fetch_pdb_entities(str(identifier))
+                    seq = _fetcher.fetch(str(identifier), ident_type)
+                    return [seq] if seq else []
+
+                _left = _remaining_budget_s()
+                _span = 60.0 if _left is None else max(0.0, min(60.0, (_left - 60.0) * 0.25))
+                verified_hits = order_by_molecule(
+                    verified_hits, _sources, _chains, _record_sequences,
+                    deadline=_time.monotonic() + _span)
+            except Exception as exc:
+                logger.warning(f"molecule-coverage ordering skipped for {segment}: {exc}")
             # UI pass 2026-11-07/09: PDB hits are named after the matched
             # polymer entity (pdbx_description), not the entry's paper title.
             # Display-only and fail-safe: short uncached requests without

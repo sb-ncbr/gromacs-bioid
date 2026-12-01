@@ -1,0 +1,70 @@
+# UniProt @1 audit (journal/g2/uniprot_audit/, 2026-11-30): S7 verified-only
+# scoring of g2 with each segment's verified hits re-ordered by candidate
+# rules (s7_rerank.py, copied to /data/validation/rerun-g2/audit/). Indexed
+# Job like bioid-s7-score: pod k scores shard k/8 for every rule. Cached
+# similarities only for the stored pairs; a re-ordering that brings a new
+# pair to the top computes it (budget below). Results in rerun-g2/audit/.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: bioid-s7-rerank2
+  namespace: ceitec-biodata-ns
+  labels:
+    app: bioid-s7-rerank
+spec:
+  completionMode: Indexed
+  completions: 16
+  parallelism: 16
+  backoffLimit: 16
+  template:
+    metadata:
+      labels:
+        app: bioid-s7-rerank
+    spec:
+      restartPolicy: OnFailure
+      containers:
+      - name: score
+        image: cerit.io/tomsko/bat3-validation-api@sha256:4d2600af2520f5409548de176152cfca5b7c9ea0a67be1b518e0f2f93fd3d605
+        workingDir: /app/scripts
+        command: ["bash", "-c"]
+        args:
+        - |
+          set -eu
+          k=$JOB_COMPLETION_INDEX
+          T=/data/validation/rerun-g2/audit
+          # RERANK_RULE=all: one NFS read of each results file, every rule
+          # scored from it (the read is ~5 h per shard; a pass per rule was 30 h).
+          # 2026-12-01: rerank2 = provenance matching fixed (s7_rerank._ident), 16 shards.
+          O=$T/${OUT_DIR:-fixed}; mkdir -p $O
+          RERANK_RULE=all S7_VERIFIED_ONLY=1 S7_SHARD=$k/${SHARDS:-16} RERANK_OUT="$O/{rule}_$k" \
+            python3 $T/s7_rerank.py --pattern results-g2.json --threads 4 --sim-budget 50000 \
+            > $O/all_$k.err 2>&1
+          tail -3 $O/all_$k.err
+        env:
+        - {name: DATABASE_URL, value: "postgresql://validation-postgres:5432"}
+        - name: PGUSER
+          valueFrom: {secretKeyRef: {name: validation-postgres-secret, key: POSTGRES_USER}}
+        - name: PGPASSWORD
+          valueFrom: {secretKeyRef: {name: validation-postgres-secret, key: POSTGRES_PASSWORD}}
+        - name: PGDATABASE
+          valueFrom: {secretKeyRef: {name: validation-postgres-secret, key: POSTGRES_DB}}
+        - {name: VALIDATION_DATA_ROOT, value: /data/validation}
+        - {name: TZ, value: Europe/Prague}
+        resources:
+          requests: {cpu: "2", memory: 4Gi}
+          limits: {cpu: "4", memory: 12Gi}
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities: {drop: [ALL]}
+          runAsUser: 1000
+        volumeMounts:
+        - {mountPath: /data/validation, name: validation-data}
+        - {mountPath: /app/databases, name: databases-data, readOnly: true}
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      volumes:
+      - name: validation-data
+        persistentVolumeClaim: {claimName: validation-data-ceitec}
+      - name: databases-data
+        persistentVolumeClaim: {claimName: bat3-databases-data-ceitec}
