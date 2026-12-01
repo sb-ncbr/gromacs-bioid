@@ -68,7 +68,11 @@ def disconnect_metals(mol: "Chem.Mol") -> "Chem.Mol":
         return mol
     try:
         from rdkit.Chem.MolStandardize import rdMolStandardize
-        return rdMolStandardize.MetalDisconnector().Disconnect(Chem.Mol(mol))
+        work = Chem.Mol(mol)
+        # the disconnector reads valences; a molecule built from a topology
+        # (unsanitized) has none computed yet: "Pre-condition Violation"
+        work.UpdatePropertyCache(strict=False)
+        return rdMolStandardize.MetalDisconnector().Disconnect(work)
     except Exception as exc:  # never poison the pipeline on structure quirks
         logger.warning("skeletize: metal disconnection failed: %s", exc)
         return mol
