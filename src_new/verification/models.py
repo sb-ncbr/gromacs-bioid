@@ -133,6 +133,10 @@ class VerifiedHit:
     # above degenerate similarity instead of sinking S=None rows below
     # measured near-zero rows. None on hits emitted before batch 4.
     hit_type: str | None = None
+    # 2026-12-01: for a molecule of several chains, the share of its residues
+    # this record matches identically (0-1; molecule_coverage.py). None for
+    # single-chain molecules, non-sequence records and unknown sequences.
+    explained_share: float | None = None
     # Element ground truth (user ruling 2026-10-11): for a monoatomic segment,
     # an ELEMENT identity hit IS the ground truth — there is no fetchable
     # annotation evidence for a bare element by construction, so the weighted

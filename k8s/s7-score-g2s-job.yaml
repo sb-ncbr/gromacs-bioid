@@ -1,0 +1,73 @@
+# S7 rescoring after the molecule-coverage ranking (2026-12-01, journal/g2/uniprot_audit):
+# results-g2s.json = g2 with each molecule's verified hits re-sorted by the
+# released code (resort_g2.py), against results-g2.json scored again in the
+# same pass so both use the same similarity cache. All dumps land in
+# /data/validation/rerun-g2s/s7/ (the published rerun-g2/s7 is not touched):
+#   s7v_g2s / s7f_g2s   re-sorted, verified-only / full
+#   s7v_g2b / s7f_g2b   g2 as stored, verified-only / full
+# merge: SHARDS=96; scripts/s7_merge.py OUT rerun-g2s/s7/<tag>_*.jsonl
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: bioid-s7-score-g2s
+  namespace: ceitec-biodata-ns
+  labels:
+    app: bioid-s7-score-g2s
+spec:
+  completionMode: Indexed
+  completions: 96
+  parallelism: 96
+  backoffLimit: 96
+  template:
+    metadata:
+      labels:
+        app: bioid-s7-score-g2s
+    spec:
+      restartPolicy: OnFailure
+      containers:
+      - name: score
+        image: cerit.io/tomsko/bat3-validation-api@sha256:c4e8506938ac1daa8b1a646d562630067bd19602f568b12e87ccbaee6dcef20a
+        workingDir: /app/scripts
+        command: ["bash", "-c"]
+        args:
+        - |
+          set -eu
+          k=$JOB_COMPLETION_INDEX
+          for spec in "results-g2s.json 1 s7v_g2s" "results-g2.json 1 s7v_g2b" "results-g2s.json 0 s7f_g2s" "results-g2.json 0 s7f_g2b"; do
+            set -- $spec
+            T=/data/validation/rerun-g2s/s7; mkdir -p "$T"
+            if grep -qs 'JSON written' "$T/$3_$k.log"; then echo "skip $3_$k (done)"; continue; fi
+            echo "$(date '+%F %T') $3 shard $k/96"
+            S7_VERIFIED_ONLY=$2 SIM_REVALIDATE_ZEROS=1 S7_SHARD=$k/96 S7_DUMP=$T/$3_$k.jsonl \
+              python3 campaign_stats.py --full --sim --pattern $1 --threads 4 \
+              --sim-budget 100000000 --json-out $T/$3_$k.json > $T/$3_$k.log 2>&1
+            tail -1 $T/$3_$k.log
+          done
+        env:
+        - {name: DATABASE_URL, value: "postgresql://validation-postgres:5432"}
+        - name: PGUSER
+          valueFrom: {secretKeyRef: {name: validation-postgres-secret, key: POSTGRES_USER}}
+        - name: PGPASSWORD
+          valueFrom: {secretKeyRef: {name: validation-postgres-secret, key: POSTGRES_PASSWORD}}
+        - name: PGDATABASE
+          valueFrom: {secretKeyRef: {name: validation-postgres-secret, key: POSTGRES_DB}}
+        - {name: VALIDATION_DATA_ROOT, value: /data/validation}
+        - {name: TZ, value: Europe/Prague}
+        resources:
+          requests: {cpu: "1", memory: 3Gi}
+          limits: {cpu: "2", memory: 8Gi}
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities: {drop: [ALL]}
+          runAsUser: 1000
+        volumeMounts:
+        - {mountPath: /data/validation, name: validation-data}
+        - {mountPath: /app/databases, name: databases-data, readOnly: true}
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      volumes:
+      - name: validation-data
+        persistentVolumeClaim: {claimName: validation-data-ceitec}
+      - name: databases-data
+        persistentVolumeClaim: {claimName: bat3-databases-data-ceitec}
