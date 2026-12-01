@@ -133,3 +133,11 @@ def test_locate_with_a_real_database(monkeypatch):
     assert loc["country"] == "CZ" and round(loc["lat"]) == 49
     assert traffic.locate("10.0.0.1") == {"country": "internal"}
     assert traffic.locate("not an ip") == {}
+
+
+def test_referrers_from_any_bioid_hostname_are_internal(monkeypatch):
+    from src_new.api.traffic import referrer_site
+    monkeypatch.delenv("BAT3_PUBLIC_HOST", raising=False)
+    for host in ("bioid.ceitec.cz", "bioid.cerit-sc.cz", "bioid-ceitec.dyn.cloud.e-infra.cz"):
+        assert referrer_site(f"https://{host}/runs/x") is None
+    assert referrer_site("https://www.google.com/search") == "www.google.com"
