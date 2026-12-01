@@ -89,6 +89,16 @@ def test_heme_with_inferred_fe_n_bonds_matches_the_ionic_record():
     assert tanimoto(skeleton_fp(_md(HEME_MD)), skeleton_fp(from_smiles(HEME_PUBCHEM))) == 1.0
 
 
+def test_a_molecule_without_computed_valences_is_disconnected_too():
+    """The generator's molecule (unsanitized, no property cache) made the
+    disconnector raise "Pre-condition Violation" and the old skeleton was
+    used (first live rerun of the heme, 2026-12-01)."""
+    from rdkit import Chem
+    from src_new.signatures.skeletize import from_smiles, skeleton_fp, tanimoto
+    raw = Chem.MolFromSmiles(HEME_MD, sanitize=False)  # no UpdatePropertyCache
+    assert tanimoto(skeleton_fp(raw), skeleton_fp(from_smiles(HEME_PUBCHEM))) == 1.0
+
+
 def test_metal_chelates_compare_with_their_ionic_drawings():
     from src_new.signatures.skeletize import from_smiles, skeleton_fp, tanimoto
     pairs = [
