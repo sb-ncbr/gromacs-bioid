@@ -96,7 +96,7 @@ function MatchRow({ entry }: { entry: MatchEntry & { exact?: boolean } }) {
   );
 }
 
-function MatchesTab({ molecule: m }: { molecule: Molecule }) {
+function MatchesTab({ molecule: m, onOpenCandidates }: { molecule: Molecule; onOpenCandidates?: () => void }) {
   const [showAll, setShowAll] = useState(false);
   const [showRejected, setShowRejected] = useState(false);
   const [showExplainer, setShowExplainer] = useState(false);
@@ -183,7 +183,12 @@ function MatchesTab({ molecule: m }: { molecule: Molecule }) {
             {showAll ? `Show the top ${MATCHES_VISIBLE} only` : `Show all ${all.length} verified`}
           </button>
         )}
-        {m.more.related > 0 && <span className="text-(--vm-muted)">Related entries ({m.more.related})</span>}
+        {/* every candidate, sortable, in Technical details (the related entries are among them) */}
+        {m.more.related > 0 && onOpenCandidates && (
+          <button type="button" className="text-(--vm-accent) underline-offset-2 hover:underline" onClick={onOpenCandidates}>
+            Related entries ({m.more.related})
+          </button>
+        )}
         {rejected.length > 0 && (
           <RejectedToggle n={rejected.length} open={showRejected} onToggle={() => setShowRejected((v) => !v)} rejected={rejected} inline />
         )}
@@ -358,9 +363,10 @@ export interface StageTabsProps {
   runStatus: RunStatus;
   tab: StageTab;
   onTab: (tab: StageTab) => void;
+  onOpenCandidates?: () => void;
 }
 
-export function StageTabs({ molecule: m, notes, runStatus, tab, onTab }: StageTabsProps) {
+export function StageTabs({ molecule: m, notes, runStatus, tab, onTab, onOpenCandidates }: StageTabsProps) {
   const tabs = tabsFor(m);
   const mine = moleculeNotes(m, notes);
   const hasAttention = mine.some((n) => n.severity === "attention");
@@ -391,7 +397,7 @@ export function StageTabs({ molecule: m, notes, runStatus, tab, onTab }: StageTa
             This molecule was not searched because the run stopped. Rerun to get results.
           </p>
         ) : (
-          <MatchesTab molecule={m} />
+          <MatchesTab molecule={m} onOpenCandidates={onOpenCandidates} />
         )}
       </TabsContent>
       <TabsContent value="descriptor">

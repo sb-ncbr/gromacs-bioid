@@ -5,6 +5,7 @@
  * first. No "download all" (deferred: inputs can be many GB).
  */
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -65,8 +66,21 @@ function ConfirmDownload({ item, onClose }: { item: DownloadItem | null; onClose
   );
 }
 
-export function DownloadsPanel({ items, loading }: { items: DownloadItem[]; loading: boolean }) {
+export function DownloadsPanel({ items: listed, loading }: { items: DownloadItem[]; loading: boolean }) {
   const [asking, setAsking] = useState<DownloadItem | null>(null);
+  // The CSV is made by the API on request, so the file list has no size for
+  // it; it is one row per molecule (a few kB), so fetch it once and measure.
+  const csv = listed.find((i) => i.path === "results.csv" && i.size == null);
+  const csvSize = useQuery({
+    queryKey: ["csvSize", csv?.url],
+    queryFn: async () => (await (await fetch(csv!.url)).blob()).size,
+    enabled: !!csv,
+    staleTime: 5 * 60_000,
+    retry: 0,
+  });
+  const items = csv && csvSize.data != null
+    ? listed.map((i) => (i === csv ? { ...i, size: csvSize.data } : i))
+    : listed;
   if (loading && items.length === 0) return <Skeleton className="h-40 w-full" />;
 
   const get = (it: DownloadItem) => (it.confirm ? setAsking(it) : startDownload(it.url, it.filename));
@@ -89,7 +103,6 @@ export function DownloadsPanel({ items, loading }: { items: DownloadItem[]; load
                 {total.unknown > 0 && total.bytes > 0 && " + size unknown"}
               </span>
             </div>
-            <p className="mb-2 text-sm text-(--vm-muted)">{g.desc}</p>
             {/* phones: one stacked entry per file; the table needs ~44rem */}
             <ul className="divide-y divide-(--vm-line) rounded-md border border-(--vm-line) sm:hidden">
               {rows.map((it) => (

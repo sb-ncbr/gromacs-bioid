@@ -17,9 +17,11 @@ export interface StageProps {
   onSelect: (id: string) => void;
   /** The Mol* canvas (StageCanvas), injected so layout/test stay light. */
   canvas: ReactNode;
+  /** Opens Technical details > Database candidates for this molecule. */
+  onOpenCandidates?: () => void;
 }
 
-export function Stage({ molecule: m, molecules, notes, runStatus, onSelect, canvas }: StageProps) {
+export function Stage({ molecule: m, molecules, notes, runStatus, onSelect, canvas, onOpenCandidates }: StageProps) {
   const [tab, setTab] = useState<StageTab>("matches");
 
   // Remember the tab across selections when the new molecule has it;
@@ -35,7 +37,7 @@ export function Stage({ molecule: m, molecules, notes, runStatus, onSelect, canv
         <AnswerHeader molecule={m} molecules={molecules} runStatus={runStatus} onSelect={onSelect} />
         <div className="px-5 pb-3">{canvas}</div>
         <div className="pb-4">
-          <StageTabs molecule={m} notes={notes} runStatus={runStatus} tab={validTab} onTab={setTab} />
+          <StageTabs molecule={m} notes={notes} runStatus={runStatus} tab={validTab} onTab={setTab} onOpenCandidates={onOpenCandidates} />
         </div>
       </Card>
     </section>

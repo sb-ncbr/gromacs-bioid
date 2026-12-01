@@ -7,7 +7,7 @@
  * Selection lives in the `?segment=` URL param so links/deep-selects work
  * and polling never resets it.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { cloneElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, AlertDescription, AlertTitle, Button, Skeleton, Tabs, TabsContent } from "@e-infra/design-system";
@@ -37,7 +37,8 @@ import {
   type VerificationResponse,
 } from "../features/results/hooks";
 import { adapt, elapsed, type ApiBundle, type ViewModel } from "../features/results/viewmodel";
-import { MoleculeList, defaultSelection } from "../features/results/list";
+import { MoleculeList, defaultSelection, type GroupBy } from "../features/results/list";
+import type { Bucket } from "../features/results/list/moleculeList";
 import { Stage } from "../features/results/stage";
 import { SystemStage, SYSTEM_SELECTION } from "../features/results/stage/SystemStage";
 import { RetentionLine } from "../features/results/header/RetentionLine";
@@ -111,6 +112,10 @@ export default function RunResultsPage() {
   // when data changes, so without a tick it froze between polls ("0 s
   // elapsed" 40 s into a run). Only the elapsed value ticks, not the model.
   const [now, setNow] = useState(() => Date.now());
+  // Molecule list: grouping and confidence filter (2026-12-01: both were
+  // wired to no-op handlers, so the menu and the bar did nothing)
+  const [groupBy, setGroupBy] = useState<GroupBy>("identification");
+  const [listFilter, setListFilter] = useState<Bucket | null>(null);
   useEffect(() => {
     if (!live) return;
     const t = window.setInterval(() => setNow(Date.now()), 1000);
@@ -373,10 +378,10 @@ export default function RunResultsPage() {
           runStatus={vm.run.status}
           selectedId={systemView ? SYSTEM_SELECTION : selectedId}
           onSelect={onSelect}
-          groupBy={vm.run.status === "finished" ? "identification" : "kind"}
-          onGroupByChange={() => {}}
-          filter={null}
-          onFilterChange={() => {}}
+          groupBy={groupBy}
+          onGroupByChange={setGroupBy}
+          filter={listFilter}
+          onFilterChange={setListFilter}
           storageKey={runId}
         />
         {selected ? (
@@ -386,6 +391,7 @@ export default function RunResultsPage() {
             notes={vm.notes}
             runStatus={vm.run.status}
             onSelect={onSelect}
+            onOpenCandidates={onOpenTechnical}
             canvas={
               <StageCanvas
                 runId={runId}
@@ -449,7 +455,11 @@ export default function RunResultsPage() {
             />
           </TabsContent>
           <TabsContent value="diagnostics" className="mt-4">
-            <RunDiagnostics runId={runId} status={statusQ.data ?? null} progress={finished ? progressStrip : null} />
+            <RunDiagnostics
+              runId={runId}
+              status={statusQ.data ?? null}
+              progress={finished ? cloneElement(progressStrip, { bare: true }) : null}
+            />
           </TabsContent>
         </Tabs>
       </div>
