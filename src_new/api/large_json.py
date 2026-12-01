@@ -14,9 +14,11 @@ functools.partial of one) and its result small.
 """
 from __future__ import annotations
 
+import fcntl
 import json
 import multiprocessing
 import os
+import tempfile
 import threading
 from concurrent.futures import ProcessPoolExecutor
 from concurrent.futures.process import BrokenProcessPool
@@ -28,6 +30,11 @@ T = TypeVar("T")
 INLINE_MAX_BYTES = int(os.environ.get("BAT3_INLINE_JSON_MAX_MB", "32")) * 2**20
 CHILD_TIMEOUT_S = 900
 _child_lock = threading.Lock()
+#: 2026-12-01: one child parse at a time in the whole container, not per
+#: worker process. A running mdval run rewrote a 272 MB results.json; the
+#: API's four workers each parsed it in a child at once (several GB each)
+#: and the pod was OOM-killed eight times in two hours.
+_CHILD_LOCK_PATH = os.path.join(tempfile.gettempdir(), "bat3-large-json.lock")
 
 
 def _parse_and_extract(path: str, extract: Callable[[Any], T]) -> T:
@@ -43,7 +50,8 @@ def load(path: Path, extract: Callable[[Any], T]) -> T:
     that dies, e.g. out of memory, or runs out of time raises ValueError)."""
     if path.stat().st_size <= INLINE_MAX_BYTES:
         return _parse_and_extract(str(path), extract)
-    with _child_lock:
+    with _child_lock, open(_CHILD_LOCK_PATH, "a") as lock_fh:
+        fcntl.flock(lock_fh, fcntl.LOCK_EX)
         with ProcessPoolExecutor(1, mp_context=multiprocessing.get_context("spawn")) as pool:
             try:
                 return pool.submit(_in_child, str(path), extract).result(timeout=CHILD_TIMEOUT_S)

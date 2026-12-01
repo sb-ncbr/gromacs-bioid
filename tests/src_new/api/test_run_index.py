@@ -70,3 +70,25 @@ def test_a_fresh_process_reads_the_index_not_the_results(tmp_path, monkeypatch):
     shutil.rmtree(runs / "run-5")
     assert "run-5" not in by_id(runs) and not (runs / "_index" / "run-5.json").exists()
     assert "_index" not in by_id(runs)
+
+
+def test_a_large_file_still_being_written_keeps_its_summary(tmp_path, monkeypatch):
+    """2026-12-01: a running mdval run rewrote a 272 MB results.json every few
+    minutes; every listing parsed it again (and the API ran out of memory)."""
+    import os
+    import time
+    from src_new.api import large_json
+    runs = tmp_path / "runs"
+    write(runs, "mdval", status="running", name="first")
+    assert by_id(runs)["mdval"]["run_name"] == "first"
+    monkeypatch.setattr(large_json, "INLINE_MAX_BYTES", 10)  # "large" from here on
+    reads = []
+    real = run_index._read
+    monkeypatch.setattr(run_index, "_read", lambda n, p: reads.append(n) or real(n, p))
+    write(runs, "mdval", status="running", name="second")
+    assert by_id(runs)["mdval"]["run_name"] == "first" and reads == []
+    run_index._cache.clear()  # a fresh process: the index file serves it too
+    assert by_id(runs)["mdval"]["run_name"] == "first" and reads == []
+    old = time.time() - 3600  # the file stopped changing: read once
+    os.utime(runs / "mdval" / "results.json", (old, old))
+    assert by_id(runs)["mdval"]["run_name"] == "second" and reads == ["mdval"]
