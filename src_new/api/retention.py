@@ -51,6 +51,13 @@ MAX_PER_SWEEP = int(os.environ.get("BAT3_RETENTION_MAX_PER_SWEEP", "50"))
 FRESH_WRITE_S = 3600
 
 
+def owner_changes_allowed() -> bool:
+    """2026-12-01: may a run's owner change how long it is kept (results
+    page)? An admin setting (_settings/limits.json), on unless turned off."""
+    from . import security
+    return bool(security.current_limits().get("owner_retention_changes", True))
+
+
 def default_days() -> int:
     return int(os.environ.get("BAT3_RETENTION_DAYS", "30"))
 

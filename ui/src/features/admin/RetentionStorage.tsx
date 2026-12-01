@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Input, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@e-infra/design-system";
+import { Button, Input, Switch, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@e-infra/design-system";
 import { Archive, Gauge, HardDrive, Undo2 } from "lucide-react";
 import {
   adminApi,
@@ -35,6 +35,10 @@ export function RetentionSection({
     success: (_, id) => `${id} restored (kept indefinitely)`,
     failure: "Could not restore the run.",
   });
+  const ownerChanges = useAdminAction((token, on: boolean) => adminApi.setOwnerRetention(token, on), {
+    success: (r) => (r.owner_changes ? "Owners can change how long their runs are kept" : "Owners can no longer change how long runs are kept"),
+    failure: "Could not change the setting.",
+  });
   // Examples are never expired (retention.protected_run_ids) though they carry a date.
   const expiring: RunsSection["expiring_soon"] | null = isSectionError(runs)
     ? null
@@ -55,6 +59,14 @@ export function RetentionSection({
               </ToneBadge>
             )}
           </div>
+          <label className="flex items-center gap-2 text-sm text-(--vm-fg)">
+            <Switch
+              checked={ownerChanges.isPending ? !!ownerChanges.variables : (retention.owner_changes ?? true)}
+              disabled={ownerChanges.isPending}
+              onCheckedChange={(on) => ownerChanges.mutate(on)}
+            />
+            Owners may change how long their results are kept (on the results page: 30, 90, 180 days or 1 year from then)
+          </label>
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <Stat label="Default" value={`${retention.default_days} d`} />
             <Stat label="Trash grace" value={`${retention.grace_days} d`} />

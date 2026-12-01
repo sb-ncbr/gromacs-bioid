@@ -200,6 +200,28 @@ def test_retention_api(runs, monkeypatch):
     c.__exit__(None, None, None)
 
 
+def test_admin_can_turn_owner_changes_off(runs, monkeypatch):
+    """2026-12-01: the admin setting hides the choices and refuses the change."""
+    import hashlib
+    from fastapi.testclient import TestClient
+    from src_new.api import security
+    from src_new.api.main import app
+    c = TestClient(app).__enter__()
+    monkeypatch.setenv("BAT3_RUNS_DIR", str(runs))
+    monkeypatch.setattr("src_new.api.routes.runs._example_ids_cache", (0.0, None))
+    mk(runs, "owned", finished=datetime.now(timezone.utc).isoformat(),
+       owner_token_sha256=hashlib.sha256(b"tok").hexdigest())
+    security.save_limits(owner_retention_changes=False)
+    try:
+        assert c.get("/api/v1/runs/owned/status").json()["retention"]["owner_choices"] == []
+        r = c.post("/api/v1/runs/owned/retention", json={"days": 90}, headers={"X-Owner-Token": "tok"})
+        assert r.status_code == 403 and "turned off" in r.json()["detail"]
+        security.save_limits(owner_retention_changes=True)
+        assert c.get("/api/v1/runs/owned/status").json()["retention"]["owner_choices"] == [30, 90, 180, 365]
+    finally:
+        c.__exit__(None, None, None)
+
+
 def test_request_paths_never_scan_for_examples(monkeypatch, tmp_path):
     """Finding served examples reads every run (a minute on slow NFS): never inside a request
     when the examples are configured (2026-11-17 outage)."""

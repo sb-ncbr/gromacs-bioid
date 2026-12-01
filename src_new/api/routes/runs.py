@@ -748,7 +748,8 @@ def _retention_info(run_id: str, data: Dict[str, Any]) -> RetentionInfo:
     info = retention.describe(data)
     status = (data.get("pipeline") or {}).get("status")
     choices = (list(retention.OWNER_CHOICES)
-               if info["expires_at"] and status in retention.TERMINAL else [])
+               if info["expires_at"] and status in retention.TERMINAL
+               and retention.owner_changes_allowed() else [])
     return RetentionInfo(**info, owner_choices=choices)
 
 
@@ -778,12 +779,15 @@ async def keep_run_longer(
 ) -> RetentionInfo:
     """Keep a finished run longer: 30, 90, 180 or 365 days from now (owner only).
 
-    403 without the owner token; 409 when the run is not finished, is kept
-    permanently, or already expires later than the choice.
+    403 without the owner token or when the admin turned owner changes off;
+    409 when the run is not finished, is kept permanently, or already
+    expires later than the choice.
     """
     from .. import retention
     data = load_results_json(run_id)
     require_owner(data.get("pipeline", {}), owner_token, "kept longer")
+    if not retention.owner_changes_allowed():
+        raise HTTPException(status_code=403, detail="Changing how long results are kept is turned off.")
     if retention.is_example(get_runs_dir(), run_id):
         raise HTTPException(status_code=409, detail="Examples are kept permanently.")
     try:

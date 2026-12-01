@@ -159,6 +159,8 @@ def current_limits() -> dict:
         "submit_per_hour": int(data.get("submit_per_hour", SUBMIT_LIMIT_PER_HOUR)),
         "queue_cap": int(data.get("queue_cap", QUEUE_CAP)),
         "exceptions": dict(data.get("exceptions") or {}),
+        # 2026-12-01: owners may change how long their runs are kept (retention.py)
+        "owner_retention_changes": bool(data.get("owner_retention_changes", True)),
         "defaults": {"submit_per_hour": SUBMIT_LIMIT_PER_HOUR, "queue_cap": QUEUE_CAP},
     }
 

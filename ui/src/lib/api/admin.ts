@@ -147,6 +147,8 @@ export interface RetentionSweep {
 export interface RetentionSection {
   enforce: boolean;
   default_days: number;
+  /** Owners may change how long their runs are kept (results page). */
+  owner_changes?: boolean;
   grace_days: number;
   last_sweep: RetentionSweep | null;
   expired: { run_id: string; expired_at: string | null; purge_at: string | null }[];
@@ -569,6 +571,11 @@ export const adminApi = {
     }),
   restoreRun: (token: string, runId: string) => post<{ run_id: string }>(`/expired/${seg(runId)}/restore`, token),
 
+  setOwnerRetention: (token: string, ownerChanges: boolean) =>
+    request<{ owner_changes: boolean }>("/settings/retention", token, {
+      method: "PUT",
+      body: JSON.stringify({ owner_changes: ownerChanges }),
+    }),
   setLimits: (token: string, limits: { submit_per_hour?: number; queue_cap?: number }) =>
     request<LimitSettings>("/settings/limits", token, { method: "PUT", body: JSON.stringify(limits) }),
   setLimitException: (token: string, address: string, label: string, perHour: number) =>

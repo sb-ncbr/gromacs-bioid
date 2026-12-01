@@ -355,6 +355,7 @@ def _retention_status() -> dict[str, Any]:
         except Exception:
             last = None
     return {"enforce": retention.enforcing(), "default_days": retention.default_days(),
+            "owner_changes": retention.owner_changes_allowed(),
             "grace_days": retention.grace_days(), "last_sweep": last,
             "expired": retention.expired_listing(_runs_dir())}
 
@@ -682,6 +683,16 @@ async def put_limits(body: dict = Body(...)) -> dict:
                                queue_cap=_limit_value(body, "queue_cap"))
     _drop_cache()
     return out
+
+
+@router.put("/settings/retention", dependencies=[Depends(require_admin)])
+async def put_retention_settings(body: dict = Body(...)) -> dict:
+    """{owner_changes: bool}: may owners change how long their runs are kept."""
+    if not isinstance(body.get("owner_changes"), bool):
+        raise HTTPException(status_code=422, detail="owner_changes must be true or false")
+    security.save_limits(owner_retention_changes=body["owner_changes"])
+    _drop_cache("retention")
+    return {"owner_changes": retention.owner_changes_allowed()}
 
 
 @router.put("/settings/limits/exceptions", dependencies=[Depends(require_admin)])
