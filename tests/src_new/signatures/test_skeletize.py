@@ -65,3 +65,48 @@ def test_robustness_on_none():
     assert heavy_formula(None) == ""
     assert from_smiles("") is None
     assert tanimoto_hex("", "") == 0.0
+
+
+# 2026-12-01: metal-ligand bonds are broken by the standard rules
+# (rdMolStandardize.MetalDisconnector) before the skeleton is taken, so an MD
+# structure with distance-inferred metal bonds compares with database records
+# that draw the metal as a separate ion.
+HEME_MD = ("[CH2][CH][C]1[C](C)[C]2[CH][C]3[C](C)[C](CC[C]([O])[O])[C]4[CH][C]5[C](CC[C]([O])[O])"
+           "[C](C)[C]6[CH][C]7[C]([CH][CH2])[C](C)[C]8[CH][C]1[N]2[Fe@SP3]([N]87)([N]34)[N]65")
+HEME_PUBCHEM = ("CC1=C(CCC(=O)O)C2=CC3=C(C)C(C=C)=C([N-]3)C=C3C(C)=C(C=C)C(=N3)C=C3C(C)="
+                "C(CCC(=O)O)C(=N3)C=C1[N-]2.[Fe+2]")
+
+
+def _md(smiles):
+    from rdkit import Chem
+    m = Chem.MolFromSmiles(smiles, sanitize=False)
+    m.UpdatePropertyCache(strict=False)
+    return m
+
+
+def test_heme_with_inferred_fe_n_bonds_matches_the_ionic_record():
+    from src_new.signatures.skeletize import from_smiles, skeleton_fp, tanimoto
+    assert tanimoto(skeleton_fp(_md(HEME_MD)), skeleton_fp(from_smiles(HEME_PUBCHEM))) == 1.0
+
+
+def test_metal_chelates_compare_with_their_ionic_drawings():
+    from src_new.signatures.skeletize import from_smiles, skeleton_fp, tanimoto
+    pairs = [
+        ("Nc1ncnc2c1ncn2C1OC(COP(=O)(O)OP(=O)(O)OP(=O)(O)O[Mg])C(O)C1O",
+         "Nc1ncnc2c1ncn2C1OC(COP(=O)(O)OP(=O)(O)OP(=O)(O)O)C(O)C1O.[Mg+2]"),
+        ("[cH-]1cccc1.[cH-]1cccc1.[Fe+2]", "C1=CC=C[CH]1[Fe][CH]1C=CC=C1"),
+    ]
+    for a, b in pairs:
+        assert tanimoto(skeleton_fp(from_smiles(a)), skeleton_fp(from_smiles(b))) == 1.0
+
+
+def test_molecules_without_a_metal_fingerprint_as_before():
+    """No metal (metalloids included): the same bits as without disconnection."""
+    from rdkit.Chem import AllChem
+    from src_new.signatures.skeletize import (SKELFP_BITS, SKELFP_RADIUS, from_smiles,
+                                              skeleton_fp, skeletize_mol)
+    for smi in ("CC(=O)Oc1ccccc1C(=O)O", "OB(O)c1ccccc1", "C[Si](C)(C)O[Si](C)(C)C",
+                "C[Se]CCC(N)C(=O)O", "C[As+](C)(C)CC(=O)[O-]", "C[Ge](C)(C)C"):
+        m = from_smiles(smi)
+        plain = AllChem.GetMorganFingerprintAsBitVect(skeletize_mol(m), SKELFP_RADIUS, nBits=SKELFP_BITS)
+        assert skeleton_fp(m) == plain, smi
