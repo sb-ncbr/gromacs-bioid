@@ -104,6 +104,35 @@ def _ip_key() -> bytes:
 #: token digest (older runs stored the plain address)
 PRIVATE_PIPELINE_KEYS = ("creator_ip", "creator_ip_hash", "owner_token_sha256")
 
+_PRIVATE_VALUE = re.compile(
+    rb'("(?:' + b"|".join(k.encode() for k in PRIVATE_PIPELINE_KEYS) + rb')"\s*:\s*)("(?:[^"\\]|\\.)*"|null)')
+_REDACT_OVERLAP = 512
+
+
+def stream_redacted(path, chunk_size: int = 1 << 20):
+    """2026-12-01: a large results.json streamed with PRIVATE_PIPELINE_KEYS'
+    values set to null, without parsing it (a 272 MB file parsed per request
+    took the API pod down). Chunks overlap so a key/value pair across a
+    chunk boundary is still found; the document stays valid JSON."""
+    def sub(b: bytes) -> bytes:
+        return _PRIVATE_VALUE.sub(rb"\1null", b)
+    carry = b""
+    with open(path, "rb") as fh:
+        while True:
+            block = fh.read(chunk_size)
+            if not block:
+                break
+            buf = carry + block
+            cut = max(0, len(buf) - _REDACT_OVERLAP)
+            for m in _PRIVATE_VALUE.finditer(buf):
+                if m.start() < cut < m.end():
+                    cut = m.start()
+                    break
+            yield sub(buf[:cut])
+            carry = buf[cut:]
+    if carry:
+        yield sub(carry)
+
 
 def ip_hash(ip: Optional[str]) -> Optional[str]:
     if not ip:
