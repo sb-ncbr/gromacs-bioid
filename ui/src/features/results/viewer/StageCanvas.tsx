@@ -359,8 +359,9 @@ export function StageCanvas({ runId, runStatus, molecules, selectedId, onSelect,
         </div>
       )}
       {mode === "static" && (
-        <div className="absolute inset-0">
-          {pngUrl && <img src={pngUrl} alt="Static molecular rendering" className="h-full w-full object-contain" />}
+        <div className="absolute inset-0 overflow-hidden bg-[radial-gradient(ellipse_at_center,var(--color-base-100)_0%,var(--surface-raised)_100%)]">
+          {/* the same picture style as the example cards on the front page */}
+          {pngUrl && <img src={pngUrl} alt="Static molecular rendering" className="h-full w-full scale-110 object-contain" />}
           {overGate && !forceInteractive && (
             <div className="absolute inset-0 flex items-center justify-center">
               <button

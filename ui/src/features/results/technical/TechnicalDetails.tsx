@@ -121,7 +121,7 @@ export function TechnicalDetails({
                       className={cn(
                         "rounded px-3 py-1 text-sm transition-colors",
                         verifiedOn === o.on
-                          ? "bg-(--vm-accent-bg) font-medium text-(--vm-fg)"
+                          ? "bg-(--vm-accent)/15 font-semibold text-(--vm-accent)"
                           : "text-(--vm-muted) hover:text-(--vm-fg)",
                       )}
                     >
