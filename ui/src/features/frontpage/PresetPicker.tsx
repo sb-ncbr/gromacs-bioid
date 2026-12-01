@@ -40,7 +40,7 @@ export default function PresetPicker({
           })),
           {
             id: "custom", title: "Custom",
-            description: current ? "Your own settings: every option, and how long results are kept." : "Your own settings.",
+            description: current ? "Your own settings: every database and option." : "Your own settings.",
             details: undefined, Icon: SlidersHorizontal, selected: !current, pick: onCustom,
           },
         ].map(({ id, title, description, details, Icon, selected, pick }) => (

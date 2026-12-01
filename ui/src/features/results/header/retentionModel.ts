@@ -1,7 +1,7 @@
 /**
  * The run's expiry line (2026-11-17): when the run is deleted, and which
- * "keep longer" choices its owner has. Pure, for tests; RetentionLine.tsx
- * renders it.
+ * "keep longer" choices its owner has (none when the admin turned owner
+ * changes off, 2026-12-01). Pure, for tests; RetentionLine.tsx renders it.
  */
 
 export interface RetentionInfo {
@@ -38,7 +38,7 @@ export function retentionView(r: RetentionInfo | null | undefined, now: number =
   const daysLeft = Math.max(0, Math.ceil((expires - now) / DAY_MS));
   const when = daysLeft === 0 ? "today" : daysLeft === 1 ? "tomorrow" : `in ${daysLeft} days`;
   return {
-    text: `Kept until ${formatDate(r.expires_at)} (${when}), then deleted. Download results.json to keep a copy.`,
+    text: `Kept until ${formatDate(r.expires_at)} (${when}), then deleted.`,
     soon: daysLeft <= 7,
     choices: (r.owner_choices ?? []).filter((d) => now + d * DAY_MS > expires),
   };

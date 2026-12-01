@@ -32,7 +32,6 @@ import { ChevronDown, Loader2 } from "lucide-react";
 import Dropzone from "./Dropzone";
 import ConfigEditor from "./ConfigEditor";
 import PresetPicker from "./PresetPicker";
-import RetentionPicker, { retentionValid, type Retention } from "./RetentionPicker";
 import {
   activePresetId,
   applyPreset,
@@ -64,8 +63,6 @@ export default function UploadForm() {
   // taken when the dialog opened, restored by Cancel.
   const [config, setConfig] = useState<RunConfig | null>(null);
   const [snapshot, setSnapshot] = useState<RunConfig | null>(null);
-  const [retention, setRetention] = useState<Retention>("");
-  const [retentionSnapshot, setRetentionSnapshot] = useState<Retention>("");
   const [configOpen, setConfigOpen] = useState(false);
   const [formatsOpen, setFormatsOpen] = useState(false);
 
@@ -102,13 +99,11 @@ export default function UploadForm() {
 
   function openConfig() {
     setSnapshot(config);
-    setRetentionSnapshot(retention);
     setConfigOpen(true);
   }
 
   function cancelConfig() {
     setConfig(snapshot);
-    setRetention(retentionSnapshot);
     setConfigOpen(false);
   }
 
@@ -116,7 +111,9 @@ export default function UploadForm() {
 
   const submit = useMutation({
     mutationFn: async () => {
-      const form = buildRunFormData(files, runName, configToPost, presetId, retention);
+      // how long results are kept is the server default; the owner changes it
+      // on the results page, when the admin allows it (2026-12-01)
+      const form = buildRunFormData(files, runName, configToPost, presetId);
       return api.postForm<RunCreateResponse>(endpoints.runs, form);
     },
     onSuccess: (res) => {
@@ -126,7 +123,7 @@ export default function UploadForm() {
     },
   });
 
-  const canSubmit = files.length > 0 && !submit.isPending && retentionValid(retention);
+  const canSubmit = files.length > 0 && !submit.isPending;
 
   return (
     <Card className="w-full">
@@ -248,24 +245,18 @@ export default function UploadForm() {
           <DialogHeader>
             <DialogTitle>Advanced configuration</DialogTitle>
             <DialogDescription>
-              Fine-tune the chosen preset ({presetTitle}) and how long the
-              results are kept. Most runs need none of this.
+              Fine-tune the chosen preset ({presetTitle}). Most runs need none
+              of this.
             </DialogDescription>
           </DialogHeader>
           {base && displayConfig && <ConfigEditor config={displayConfig} onChange={setConfig} />}
-          <div className="border-t border-base-200 pt-4">
-            <RetentionPicker value={retention} onChange={setRetention} />
-          </div>
           {/* floats at the bottom of the dialog while the settings scroll */}
           <DialogFooter className="sticky bottom-0 -mx-6 border-t border-base-200 bg-background px-6 py-4">
             <Button
               type="button"
               variant="ghost"
               className="sm:mr-auto"
-              onClick={() => {
-                setConfig(base ? cloneConfig(base) : null);
-                setRetention("");
-              }}
+              onClick={() => setConfig(base ? cloneConfig(base) : null)}
             >
               Reset to defaults
             </Button>

@@ -9,7 +9,7 @@ describe("retentionView", () => {
       { policy: "default", days: 30, expires_at: "2026-12-17T12:00:00Z", owner_choices: [30, 90, 180, 365] },
       NOW,
     );
-    expect(v?.text).toBe("Kept until 17 Dec 2026 (in 30 days), then deleted. Download results.json to keep a copy.");
+    expect(v?.text).toBe("Kept until 17 Dec 2026 (in 30 days), then deleted.");
     expect(v?.soon).toBe(false);
     expect(v?.choices).toEqual([90, 180, 365]);
   });
