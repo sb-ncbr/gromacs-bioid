@@ -4,7 +4,7 @@ Everything the web application does is available over HTTP, without an
 account or API key:
 
 ```text
-https://bioid-ceitec.dyn.cloud.e-infra.cz/api/v1
+https://bioid.cerit-sc.cz/api/v1
 ```
 
 This page explains how a session goes and what the answers mean, with real
@@ -17,7 +17,7 @@ below works as written). Every endpoint, parameter and error is in the
 ## Quick start
 
 ```bash
-BIOID=https://bioid-ceitec.dyn.cloud.e-infra.cz/api/v1
+BIOID=https://bioid.cerit-sc.cz/api/v1
 
 # 1. submit: keep the answer, its owner_token is shown only once
 curl -s -F files=@topol.tpr -F files=@conf.gro -F run_name="lysozyme in water" \
@@ -40,7 +40,7 @@ handled:
 import time
 import requests
 
-BIOID = "https://bioid-ceitec.dyn.cloud.e-infra.cz/api/v1"
+BIOID = "https://bioid.cerit-sc.cz/api/v1"
 
 def submit(paths, **form):
     while True:
@@ -103,7 +103,7 @@ The answer comes at once:
 **Keep the `owner_token`.** It is shown only here; cancelling, deleting and
 keeping the run longer need it, sent as the `X-Owner-Token` header. (The web
 application keeps it in your browser.) The results page in the web
-application is `https://bioid-ceitec.dyn.cloud.e-infra.cz/runs/<run_id>`.
+application is `https://bioid.cerit-sc.cz/runs/<run_id>`.
 
 ### Presets and settings
 

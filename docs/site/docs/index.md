@@ -4,7 +4,7 @@ BioID reads the files of a molecular dynamics simulation and reports which
 molecules it contains — proteins, nucleic acids, ligands, ions, lipids,
 glycans — with matching database entries and a confidence for each match.
 The public instance is
-[bioid-ceitec.dyn.cloud.e-infra.cz](https://bioid-ceitec.dyn.cloud.e-infra.cz/).
+[bioid.cerit-sc.cz](https://bioid.cerit-sc.cz/).
 
 There are three ways to use it:
 
@@ -218,7 +218,7 @@ results, settings, limits and error codes; the [API reference](api-reference.md)
 lists every endpoint with real examples, and lets you try them.
 
 ```bash
-BIOID=https://bioid-ceitec.dyn.cloud.e-infra.cz/api/v1
+BIOID=https://bioid.cerit-sc.cz/api/v1
 
 # submit (optional: run_name, preset, config_json)
 curl -F files=@topol.tpr -F files=@conf.gro -F preset=quick "$BIOID/runs"

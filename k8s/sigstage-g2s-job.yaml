@@ -1,0 +1,75 @@
+# Fig. 2c/d chain on the re-sorted g2 (results-g2s.json, 2026-12-01): the
+# signature-stage probe does not depend on ranking, so the g2 probe shards
+# (sigstage/run_g2) are reused; only the verified-only audit (one shard per
+# pod, 50) and the molecule export run again (tag g2s_verified).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: bioid-sigstage-g2s
+  namespace: ceitec-biodata-ns
+  labels:
+    app: bioid-sigstage-g2s
+spec:
+  completionMode: Indexed
+  completions: 50
+  parallelism: 50
+  backoffLimit: 20
+  template:
+    metadata:
+      labels:
+        app: bioid-sigstage-g2s
+    spec:
+      restartPolicy: OnFailure
+      containers:
+      - name: score
+        image: cerit.io/tomsko/bat3-validation-api@sha256:7df17e7edc7e2873b6aa89906bf8f9eae7ba7fd9917b74700d24b744744cb6d1
+        workingDir: /app/scripts
+        command: ["bash", "-c"]
+        args:
+        - |
+          set -u
+          k=$JOB_COMPLETION_INDEX
+          S=/data/validation/sigstage; KD=$S/g2_kit; LOG=$S/g2s_logs; mkdir -p $LOG
+          export CAMPAIGN_STATS_PY=/app/scripts/campaign_stats.py SIM_VSIM_PY=/app/scripts/validation_similarity.py
+          export PYTHONPATH=/app/scripts:/data/validation
+          cd /tmp
+          i=$k
+          if ! grep -qs "^audit $i exit=0" $LOG/audit_done_$i.txt; then
+            S7_VERIFIED_ONLY=1 python3 $KD/sigstage_audit.py --pattern results-g2s.json --s0-shards $S/run_g2/shards \
+              --shard $i/50 --threads 4 --budget 100000000 --out-dir $S/audit_g2s_verified > $LOG/audit_$i.log 2>&1
+            echo "audit $i exit=$?" > $LOG/audit_done_$i.txt
+          fi
+          [ "$k" = 0 ] || exit 0
+          until [ "$(cat $LOG/audit_done_*.txt 2>/dev/null | grep -c 'exit=0')" -ge 50 ]; do sleep 30; done
+          python3 $KD/sigstage_audit.py --out-dir $S/audit_g2s_verified --summarize-tag g2s_verified > $LOG/summarize.log 2>&1
+          python3 $KD/molecule_export.py --shards-dir $S/audit_g2s_verified/shards --tag g2s_verified > $LOG/export.log 2>&1
+          tail -3 $LOG/export.log
+        env:
+        - {name: DATABASE_URL, value: "postgresql://validation-postgres:5432"}
+        - name: PGUSER
+          valueFrom: {secretKeyRef: {name: validation-postgres-secret, key: POSTGRES_USER}}
+        - name: PGPASSWORD
+          valueFrom: {secretKeyRef: {name: validation-postgres-secret, key: POSTGRES_PASSWORD}}
+        - name: PGDATABASE
+          valueFrom: {secretKeyRef: {name: validation-postgres-secret, key: POSTGRES_DB}}
+        - {name: VALIDATION_DATA_ROOT, value: /data/validation}
+        - {name: TZ, value: Europe/Prague}
+        - {name: SIM_REVALIDATE_ZEROS, value: "1"}
+        resources:
+          requests: {cpu: "1", memory: 3Gi}
+          limits: {cpu: "2", memory: 8Gi}
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities: {drop: [ALL]}
+          runAsUser: 1000
+        volumeMounts:
+        - {mountPath: /data/validation, name: validation-data}
+        - {mountPath: /app/databases, name: databases-data, readOnly: true}
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      volumes:
+      - name: validation-data
+        persistentVolumeClaim: {claimName: validation-data-ceitec}
+      - name: databases-data
+        persistentVolumeClaim: {claimName: bat3-databases-data-ceitec}

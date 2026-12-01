@@ -64,7 +64,7 @@ simulation files; BioID splits the system into molecules, describes each one
 verifies the candidates. Every call the web application makes is available
 here, without an account or API key.
 
-**Base URL:** `https://bioid-ceitec.dyn.cloud.e-infra.cz/api/v1`
+**Base URL:** `https://bioid.cerit-sc.cz/api/v1`
 
 **Try it out:** every endpoint below is pre-filled with the trypsin example
 run (`{EXAMPLE_RUN}`, PDB 3PTB: trypsin, benzamidine, a calcium ion and
@@ -74,7 +74,7 @@ shortened where lists are long.
 ### A session in four calls
 
 ```bash
-BIOID=https://bioid-ceitec.dyn.cloud.e-infra.cz/api/v1
+BIOID=https://bioid.cerit-sc.cz/api/v1
 curl -F files=@topol.tpr -F files=@conf.gro -F run_name="lysozyme in water" "$BIOID/runs"
 #   -> {{"run_id": "…", "owner_token": "…", "status": "queued", …}}   keep the owner_token
 curl "$BIOID/runs/$RUN_ID/status"            # poll about once a minute until pipeline.status is
@@ -203,7 +203,7 @@ cancel, delete or keep the run longer.
 
 ```bash
 curl -F files=@3PTB.pdb -F run_name="trypsin" -F preset=quick \\
-     https://bioid-ceitec.dyn.cloud.e-infra.cz/api/v1/runs
+     https://bioid.cerit-sc.cz/api/v1/runs
 ```""",
         example=CREATED,
         returns="The run is queued",

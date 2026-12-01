@@ -36,7 +36,7 @@ spec:
               value: http://bat3-ceitec-bat3-api:8000
             # Public host used for links in tool output.
             - name: BIOID_PUBLIC_URL
-              value: https://bioid-ceitec.dyn.cloud.e-infra.cz
+              value: https://bioid.cerit-sc.cz
             - name: BIOID_MCP_MAX_UPLOAD_MB
               value: "50"
           securityContext:

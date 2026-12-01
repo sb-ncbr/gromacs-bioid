@@ -73,7 +73,7 @@ deployment must serve the files its workers search with:
 
 - Resolvers publish URLs of the form `<deployment_file_url>/files/...`.
   `DEPLOYMENT_FILE_URL` (set on all workers to
-  `https://bioid-ceitec.dyn.cloud.e-infra.cz`) overrides `[pdb]
+  `https://bioid.cerit-sc.cz`) overrides `[pdb]
   deployment_file_url`.
 - Query structures are staged in `BAT3_ADHOC_DIR` (`/app/runs/_adhoc`) and
   served by `/files/adhoc/<name>`; files are kept `BAT3_ADHOC_RETENTION_DAYS`
