@@ -13,7 +13,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, AlertDescription, AlertTitle, Button, Skeleton, Tabs, TabsContent } from "@e-infra/design-system";
 import { Download } from "lucide-react";
 import { toast } from "sonner";
-import { api, apiErrorMessage, endpoints, retryUnless404 } from "../lib/api/client";
+import { ApiError, api, apiErrorMessage, endpoints, retryUnless404 } from "../lib/api/client";
 import { ownerHeaders, rememberOwnerToken } from "../lib/ownerTokens";
 import { DEFAULT_TAB, parseRunQuery, type TabKey } from "../lib/nav";
 import {
@@ -293,6 +293,28 @@ export default function RunResultsPage() {
   // A failed refetch keeps the data TanStack already has (isError is set
   // with data present); only a run that never loaded is "not found". Live
   // 2026-11-09: a finishing 3PTB run flipped to "Run not found" for good.
+  // 2026-12-01: a results document too large for the browser (413) is not
+  // "not found": say so and offer the download (streamed by the API)
+  const tooLarge = statusQ.error instanceof ApiError && statusQ.error.status === 413;
+  if (tooLarge && !statusQ.data) {
+    return (
+      <div className="mx-auto max-w-4xl p-6">
+        <Alert variant="warning">
+          <AlertTitle>
+            <h1>These results are too large to show here</h1>
+          </AlertTitle>
+          <AlertDescription>
+            <p>
+              The results document of run <code className="font-mono text-sm">{runId.slice(0, 8)}</code> is too
+              large for the results page.{" "}
+              <a className="font-medium underline" href={endpoints.runResultsJson(runId)}>Download results.json</a>{" "}
+              to read it.
+            </p>
+          </AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
   if ((statusQ.isError && !statusQ.data) || !vm) {
     return (
       <div className="mx-auto max-w-4xl p-6">
@@ -430,7 +452,9 @@ export default function RunResultsPage() {
       </section>
 
       <div ref={bottomRef} className="mt-8 scroll-mt-4">
-        <Tabs value={bottomTab} onValueChange={(v) => setBottomTab(v as TabKey)}>
+        {/* at least a screen tall: a shorter tab must not shrink the page under
+            the reader and make it jump (2026-12-01) */}
+        <Tabs value={bottomTab} onValueChange={(v) => setBottomTab(v as TabKey)} className="min-h-screen">
           <PageTabsList aria-label="More about this run">
             <PageTabsTrigger value="downloads">Downloads</PageTabsTrigger>
             <PageTabsTrigger value="technical">Technical details</PageTabsTrigger>

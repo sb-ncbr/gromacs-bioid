@@ -18,7 +18,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   Input,
-  ScrollArea,
   cn,
 } from "@e-infra/design-system";
 import { Boxes, ChevronDown, ChevronRight, Search } from "lucide-react";
@@ -327,11 +326,11 @@ export function MoleculeList({
             aria-label="Find a molecule"
           />
         </div>
-        {/* Radix wraps the content in a display:table div that grows to the
-            widest row, so `truncate` never applied and scores were clipped
-            off the right edge; block keeps rows at the viewport width. */}
-        <ScrollArea
-          className="min-h-[240px] flex-1 [&_[data-radix-scroll-area-viewport]>div]:!block"
+        {/* 2026-12-01: a plain scroller. The design system's ScrollArea sizes
+            its viewport to 100% of a root that only has a max-height, so with
+            dozens of molecules the list grew past the card instead of scrolling. */}
+        <div
+          className="min-h-[240px] flex-1 overflow-y-auto overscroll-contain"
           style={{ maxHeight: "calc(100vh - 230px)" }}
         >
           <div ref={listRef} role="group" aria-label="Molecules" onKeyDown={onKeyDown} data-collapsed-prefix={COLLAPSED_STORAGE_PREFIX}>
@@ -392,7 +391,7 @@ export function MoleculeList({
                 );
               })}
           </div>
-        </ScrollArea>
+        </div>
         {molecules.length > 0 && (
           <button
             type="button"

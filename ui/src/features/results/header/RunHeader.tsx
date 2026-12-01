@@ -21,7 +21,7 @@ import {
   DropdownMenuTrigger,
   cn,
 } from "@e-infra/design-system";
-import { Ban, Check, ChevronDown, CircleAlert, CircleX, Clock, Download, FileText, Link2, Loader2, SquarePen } from "lucide-react";
+import { Ban, Check, ChevronDown, CircleAlert, CircleX, Clock, Download, FileText, Link2, Loader2, SquarePen, RefreshCw } from "lucide-react";
 import type { RunStatus, ViewModel } from "../viewmodel";
 import { CANCEL_CONFIRM, finishedChip, headerActions, metaLine, pageName } from "./headerModel";
 
@@ -145,6 +145,7 @@ export function RunHeader({ run, runStatus, downloads, onCopyLink, onCancel, can
             }
             return (
               <Button key="rerun" variant={a.primary ? "default" : "outline"} size="sm" onClick={onRerun}>
+                <RefreshCw size={14} className="mr-1" aria-hidden />
                 {a.label}
               </Button>
             );

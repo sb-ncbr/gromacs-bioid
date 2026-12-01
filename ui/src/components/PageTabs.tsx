@@ -10,7 +10,9 @@ export function PageTabsList({ className, ...props }: ComponentProps<typeof Tabs
   return (
     <TabsList
       className={cn(
-        "h-auto w-full justify-start gap-0 overflow-x-auto rounded-none border-b border-(--vm-line) bg-transparent p-0",
+        "h-auto w-full justify-start gap-0 overflow-x-auto overflow-y-hidden rounded-none border-b border-(--vm-line) bg-transparent p-0",
+        // scrolls on a narrow screen, without a visible scrollbar
+        "[scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
         className,
       )}
       {...props}
