@@ -6,11 +6,11 @@ import type { Molecule } from "../viewmodel";
 
 export type TechnicalSection = "input" | "signatures" | "candidates" | "messages";
 
-export const TECHNICAL_SECTIONS: { key: TechnicalSection; label: string; desc: string }[] = [
-  { key: "input", label: "Input & parsing", desc: "The files BioID read and how it read them" },
-  { key: "signatures", label: "Molecule descriptions", desc: "Sequences, formulas and structures used for the searches" },
-  { key: "candidates", label: "Database candidates", desc: "Every database hit, and how verification scored it" },
-  { key: "messages", label: "Messages", desc: "Warnings and errors with their codes" },
+export const TECHNICAL_SECTIONS: { key: TechnicalSection; label: string }[] = [
+  { key: "input", label: "Input & parsing" },
+  { key: "signatures", label: "Molecule descriptions" },
+  { key: "candidates", label: "Database candidates" },
+  { key: "messages", label: "Messages" },
 ];
 
 function identified(m: Molecule): boolean {

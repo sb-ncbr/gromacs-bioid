@@ -3,8 +3,6 @@ import {
   Button,
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
   Skeleton,
   Table,
   TableBody,
@@ -77,12 +75,6 @@ const VerificationTab: React.FC<VerificationTabProps> = ({
   return (
     <TooltipProvider delayDuration={150}>
       <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle>Verification</CardTitle>
-            <span className="text-xs text-text-muted">{segmentLabel ?? `segment ${segment}`}</span>
-          </div>
-        </CardHeader>
         <CardContent className="space-y-4">
           {onSegmentChange && (
             <div className="flex flex-wrap gap-1.5" role="listbox" aria-label="Verification segment">

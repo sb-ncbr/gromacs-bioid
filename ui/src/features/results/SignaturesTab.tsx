@@ -1,10 +1,7 @@
 import React, { useMemo, useState } from "react";
 import {
-  Badge,
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
   Skeleton,
   Tooltip,
   TooltipContent,
@@ -97,12 +94,6 @@ const SignaturesTab: React.FC<SignaturesTabProps> = ({
   return (
     <TooltipProvider delayDuration={150}>
       <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-center gap-2">
-            <CardTitle>Signatures</CardTitle>
-            <Badge variant="outline">{segmentLabel ?? `segment ${segment}`}</Badge>
-          </div>
-        </CardHeader>
         <CardContent className="space-y-4">
           {/* segment select */}
           {onSegmentChange && (

@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from "react";
 import {
-  Badge,
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
   Skeleton,
   Table,
   TableBody,
@@ -17,7 +17,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@e-infra/design-system";
-import { Info } from "lucide-react";
+import { ChevronDown, Info } from "lucide-react";
 import { cn } from "@e-infra/design-system";
 import type { components } from "../../lib/api/types";
 import { resolveHitUrl } from "./utils";
@@ -55,7 +55,6 @@ function formatMetric(value: number | null | undefined): string {
 
 const IdentifiersTab: React.FC<IdentifiersTabProps> = ({
   segment,
-  segmentLabel,
   onSegmentChange,
   segments,
   identifiers,
@@ -67,6 +66,7 @@ const IdentifiersTab: React.FC<IdentifiersTabProps> = ({
   );
   // the page belongs to its molecule: another molecule starts at page 1
   const [pageAt, setPageAt] = useState({ segment, page: 0 });
+  const [resolversOpen, setResolversOpen] = useState(false);
   const page = pageAt.segment === segment ? pageAt.page : 0;
   const setPage = (p: number) => setPageAt({ segment, page: p });
   const paged = pageOf(hits, page);
@@ -104,12 +104,6 @@ const IdentifiersTab: React.FC<IdentifiersTabProps> = ({
   return (
     <TooltipProvider delayDuration={150}>
       <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-center gap-2">
-            <CardTitle>Identifiers</CardTitle>
-            <Badge variant="outline">{segmentLabel ?? `segment ${segment}`}</Badge>
-          </div>
-        </CardHeader>
         <CardContent className="space-y-4">
           {/* Segment select */}
           {onSegmentChange && (
@@ -132,13 +126,15 @@ const IdentifiersTab: React.FC<IdentifiersTabProps> = ({
           </div>
           )}
 
-          {/* Failed resolvers chips */}
+          {/* Databases searched (folded; failed ones counted in the summary) */}
           {allResolverNames.length > 0 && (
-            <div>
-              <h4 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-text-muted">
-                Resolvers
-              </h4>
-              <div className="flex flex-wrap gap-1.5">
+            <Collapsible open={resolversOpen} onOpenChange={setResolversOpen}>
+              <CollapsibleTrigger className="inline-flex items-center gap-1 text-sm text-text-muted hover:text-text">
+                <ChevronDown size={14} aria-hidden className={cn("transition-transform", resolversOpen && "rotate-180")} />
+                {allResolverNames.length} searches
+                {failedMap.size > 0 && <span className="text-red-700">{`, ${failedMap.size} failed`}</span>}
+              </CollapsibleTrigger>
+              <CollapsibleContent className="mt-2 flex flex-wrap gap-1.5">
                 {allResolverNames.map((name) => {
                   const failures = failedMap.get(name);
                   const isFailed = failures !== undefined && failures.length > 0;
@@ -173,15 +169,15 @@ const IdentifiersTab: React.FC<IdentifiersTabProps> = ({
                     <span key={name}>{chip}</span>
                   );
                 })}
-              </div>
-            </div>
+              </CollapsibleContent>
+            </Collapsible>
           )}
 
           {/* Hits table */}
           {identifiers === null ? (
             <Skeleton className="h-32 w-full" />
           ) : hits.length === 0 ? (
-            <p className="text-sm text-text-muted">No identifier hits found for this segment.</p>
+            <p className="text-sm text-text-muted">No search hits for this molecule.</p>
           ) : (
             <div className="space-y-2">
             <div className="max-h-[36rem] overflow-auto rounded-md border border-(--vm-line)">
