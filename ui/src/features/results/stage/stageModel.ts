@@ -19,10 +19,12 @@ export function eyebrow(m: Molecule): string {
   if (isPolymer && m.residues_per_copy != null) {
     parts.push(`${m.residues_per_copy.toLocaleString()} residues`);
   } else if (!isPolymer && m.atoms_per_copy > 0) {
-    parts.push(`${m.atoms_per_copy.toLocaleString()} atoms per copy`);
+    parts.push(m.atoms_per_copy === 1 ? "1 atom" : `${m.atoms_per_copy.toLocaleString()} atoms per copy`);
   }
-  if (!isPolymer && m.residue_names.length > 0) {
-    parts.push(`residue ${m.residue_names[0]}`);
+  // the residue name, unless it is already the molecule's name ("CA · ion · ... · residue CA")
+  const resname = m.residue_names[0];
+  if (!isPolymer && resname && resname.toLowerCase() !== m.display_name.toLowerCase()) {
+    parts.push(`residue ${resname}`);
   }
   return parts.join(" · ");
 }

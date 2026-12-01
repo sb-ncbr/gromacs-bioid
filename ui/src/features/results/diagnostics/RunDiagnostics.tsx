@@ -1,8 +1,8 @@
 /**
  * Run diagnostics (UI pass 2026-11-30): how the run went, once it is over.
  * The progress strip (with its step timings and notes) moves here from the
- * top of the page when the run finishes; then the settings the run used —
- * the one configuration summary of a finished run — and the logs.
+ * top of the page when the run finishes, without a box of its own; then the
+ * settings the run used (the preset, every setting folded) and the logs.
  */
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -35,30 +35,13 @@ function SettingsUsed({ status }: { status: RunStatusResponse | null }) {
     return <p className="text-sm text-(--vm-muted)">This run's settings are not available.</p>;
   }
   return (
-    <div className="space-y-2">
-      <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-1 text-sm">
-        <dt className="text-(--vm-muted)">Preset</dt>
-        <dd className="font-medium text-(--vm-fg)">{s.presetTitle}</dd>
-        <dt className="text-(--vm-muted)">Differs from today's {s.presetTitle}</dt>
-        <dd className="text-(--vm-fg)">
-          {s.changed.length === 0 ? (
-            "nothing"
-          ) : (
-            <ul className="space-y-0.5">
-              {s.changed.map((r) => (
-                <li key={r.label}>
-                  {r.label}: <span className="font-medium">{r.value}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </dd>
-      </dl>
-      {s.changed.length > 0 && (
-        <p className="text-xs text-(--vm-muted)">
-          Either chosen at submission or the preset changed since this run: BioID's defaults are updated over time.
-        </p>
-      )}
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <span className="rounded-md border border-(--vm-line) px-3 py-1.5 text-sm">
+          <span className="text-(--vm-muted)">Preset </span>
+          <span className="font-medium text-(--vm-fg)">{s.presetTitle}</span>
+        </span>
+      </div>
       <Collapsible open={open} onOpenChange={setOpen}>
         <CollapsibleTrigger className="inline-flex items-center gap-1 text-sm text-(--vm-accent) hover:underline">
           All settings

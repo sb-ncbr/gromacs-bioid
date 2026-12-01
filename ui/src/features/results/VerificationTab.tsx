@@ -32,6 +32,7 @@ import {
 import type { VerificationResponse } from "./hooks";
 import { HeadLabel } from "../../components/InfoTip";
 import { TablePager, pageOf } from "../../components/TablePager";
+import { SortableHead, useSort, type SortColumn } from "../../components/SortableHead";
 
 interface VerificationTabProps {
   segment: string;
@@ -42,6 +43,15 @@ interface VerificationTabProps {
   segments?: string[];
   onSegmentChange?: (segment: string) => void;
 }
+
+const SORT_COLUMNS: Record<string, SortColumn<VerifiedHit>> = {
+  verified: { value: (h) => (h.is_verified ? 1 : 0) },
+  name: { value: (h) => h.name ?? h.identifier, firstDir: "asc" },
+  identifier: { value: (h) => h.identifier, firstDir: "asc" },
+  type: { value: (h) => h.ident_type, firstDir: "asc" },
+  similarity: { value: (h) => h.similarity_score },
+  confidence: { value: (h) => h.final_confidence },
+};
 
 function pct(v: number | null | undefined): string {
   if (v == null || Number.isNaN(v)) return "\u2014";
@@ -62,7 +72,9 @@ const VerificationTab: React.FC<VerificationTabProps> = ({
   const [pageAt, setPageAt] = useState({ segment, page: 0 });
   const page = pageAt.segment === segment ? pageAt.page : 0;
   const setPage = (p: number) => setPageAt({ segment, page: p });
-  const paged = pageOf(hits, page);
+  const { sorted, sort, toggle } = useSort(hits, SORT_COLUMNS, segment);
+  const onSort = (key: string) => { toggle(key); setPage(0); };
+  const paged = pageOf(sorted, page);
   // Same molecule picker as Signatures/Identifiers tabs (segment query param).
   const options = (segments && segments.length > 0) ? segments : [segment];
 
@@ -108,22 +120,21 @@ const VerificationTab: React.FC<VerificationTabProps> = ({
                 <TableHeader className="sticky top-0 z-10 bg-(--vm-surface-2)">
                   <TableRow>
                     <TableHead className="w-12 text-right">#</TableHead>
-                    <TableHead className="w-28"><HeadLabel topic="verified">Verified</HeadLabel></TableHead>
-                    <TableHead><HeadLabel topic="whatItIs">Name</HeadLabel></TableHead>
-                    <TableHead><HeadLabel topic="entry">Identifier</HeadLabel></TableHead>
-                    <TableHead><HeadLabel topic="identifierType">Type</HeadLabel></TableHead>
-                    <TableHead><HeadLabel topic="similarity">Similarity</HeadLabel></TableHead>
-                    <TableHead className="w-40"><HeadLabel topic="confidence">Confidence</HeadLabel></TableHead>
+                    <SortableHead column="verified" sort={sort} onSort={onSort} className="w-32"><HeadLabel topic="verified">Verified</HeadLabel></SortableHead>
+                    <SortableHead column="name" sort={sort} onSort={onSort}><HeadLabel topic="whatItIs">Name</HeadLabel></SortableHead>
+                    <SortableHead column="identifier" sort={sort} onSort={onSort}><HeadLabel topic="entry">Identifier</HeadLabel></SortableHead>
+                    <SortableHead column="type" sort={sort} onSort={onSort}><HeadLabel topic="identifierType">Type</HeadLabel></SortableHead>
+                    <SortableHead column="similarity" sort={sort} onSort={onSort}><HeadLabel topic="similarity">Similarity</HeadLabel></SortableHead>
+                    <SortableHead column="confidence" sort={sort} onSort={onSort} className="w-40"><HeadLabel topic="confidence">Confidence</HeadLabel></SortableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {paged.rows.map((h, j) => {
-                    const i = paged.offset + j;
+                  {paged.rows.map(({ row: h, rank }) => {
                     const url = resolveHitUrl(h);
                     const name = h.name ?? h.identifier;
                     return (
-                      <TableRow key={`${h.identifier}-${i}`}>
-                        <TableCell className="text-right tabular-nums text-(--vm-muted)">{i + 1}</TableCell>
+                      <TableRow key={`${h.identifier}-${rank}`}>
+                        <TableCell className="text-right tabular-nums text-(--vm-muted)">{rank}</TableCell>
                         <TableCell>
                           <span className="inline-flex items-center gap-1">
                             {h.is_verified ? (

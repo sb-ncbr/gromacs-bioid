@@ -23,6 +23,7 @@ import type { components } from "../../lib/api/types";
 import { resolveHitUrl } from "./utils";
 import { HeadLabel } from "../../components/InfoTip";
 import { TablePager, pageOf } from "../../components/TablePager";
+import { SortableHead, useSort, type SortColumn } from "../../components/SortableHead";
 import type { HelpKey } from "../../lib/help";
 
 type IdentifierHit = components["schemas"]["IdentifierHit"];
@@ -38,6 +39,19 @@ interface IdentifiersTabProps {
   segments: string[];
   identifiers: IdentifiersResponse | null;
 }
+
+/** Sortable columns: scores best-first high, the e-value best-first low. */
+const SORT_COLUMNS: Record<string, SortColumn<IdentifierHit>> = {
+  identifier: { value: (h) => h.identifier, firstDir: "asc" },
+  type: { value: (h) => h.ident_type, firstDir: "asc" },
+  hitType: { value: (h) => h.hit_type, firstDir: "asc" },
+  resolver: { value: (h) => h.resolver_name, firstDir: "asc" },
+  score: { value: (h) => h.score },
+  evalue: { value: (h) => h.evalue, firstDir: "asc" },
+  bit_score: { value: (h) => h.bit_score },
+  identity_percent: { value: (h) => h.identity_percent },
+  coverage_percent: { value: (h) => h.coverage_percent },
+};
 
 const METRIC_KEYS: { key: keyof IdentifierHit; label: string; help: HelpKey }[] = [
   { key: "score", label: "Score", help: "score" },
@@ -69,7 +83,9 @@ const IdentifiersTab: React.FC<IdentifiersTabProps> = ({
   const [resolversOpen, setResolversOpen] = useState(false);
   const page = pageAt.segment === segment ? pageAt.page : 0;
   const setPage = (p: number) => setPageAt({ segment, page: p });
-  const paged = pageOf(hits, page);
+  const { sorted, sort, toggle } = useSort(hits, SORT_COLUMNS, segment);
+  const onSort = (key: string) => { toggle(key); setPage(0); };
+  const paged = pageOf(sorted, page);
   const attemptedResolvers: string[] = useMemo(
     () => identifiers?.attempted_resolvers ?? [],
     [identifiers],
@@ -185,22 +201,23 @@ const IdentifiersTab: React.FC<IdentifiersTabProps> = ({
                 <TableHeader className="sticky top-0 z-10 bg-(--vm-surface-2)">
                   <TableRow>
                     <TableHead className="w-12 text-right">#</TableHead>
-                    <TableHead><HeadLabel topic="entry">Identifier</HeadLabel></TableHead>
-                    <TableHead><HeadLabel topic="identifierType">Type</HeadLabel></TableHead>
-                    <TableHead><HeadLabel topic="hitType">Hit Type</HeadLabel></TableHead>
-                    <TableHead><HeadLabel topic="resolver">Resolver</HeadLabel></TableHead>
+                    <SortableHead column="identifier" sort={sort} onSort={onSort}><HeadLabel topic="entry">Identifier</HeadLabel></SortableHead>
+                    <SortableHead column="type" sort={sort} onSort={onSort}><HeadLabel topic="identifierType">Type</HeadLabel></SortableHead>
+                    <SortableHead column="hitType" sort={sort} onSort={onSort}><HeadLabel topic="hitType">Hit Type</HeadLabel></SortableHead>
+                    <SortableHead column="resolver" sort={sort} onSort={onSort}><HeadLabel topic="resolver">Resolver</HeadLabel></SortableHead>
                     {visibleMetrics.map((m) => (
-                      <TableHead key={m.key as string}><HeadLabel topic={m.help}>{m.label}</HeadLabel></TableHead>
+                      <SortableHead key={m.key as string} column={m.key as string} sort={sort} onSort={onSort}>
+                        <HeadLabel topic={m.help}>{m.label}</HeadLabel>
+                      </SortableHead>
                     ))}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {paged.rows.map((hit, j) => {
-                    const i = paged.offset + j;
+                  {paged.rows.map(({ row: hit, rank }) => {
                     const url = resolveHitUrl(hit);
                     return (
-                      <TableRow key={`${hit.identifier}-${i}`}>
-                        <TableCell className="text-right tabular-nums text-(--vm-muted)">{i + 1}</TableCell>
+                      <TableRow key={`${hit.identifier}-${rank}`}>
+                        <TableCell className="text-right tabular-nums text-(--vm-muted)">{rank}</TableCell>
                         <TableCell>
                           {url ? (
                             <a

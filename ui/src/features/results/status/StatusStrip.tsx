@@ -120,10 +120,12 @@ export interface StatusStripProps {
   onCopyLink?: () => void;
   /** Opens the Technical-details fold (footer link, SPEC §3.3). */
   onOpenTechnical?: () => void;
+  /** Inside Run diagnostics: no box of its own, step timings shown open. */
+  bare?: boolean;
 }
 
-export function StatusStrip({ runStatus, progress, elapsedS, notes, hiddenNoteCount, molecules, onSelect, onCopyLink, onOpenTechnical }: StatusStripProps) {
-  const [timingsOpen, setTimingsOpen] = useState(false);
+export function StatusStrip({ runStatus, progress, elapsedS, notes, hiddenNoteCount, molecules, onSelect, onCopyLink, onOpenTechnical, bare }: StatusStripProps) {
+  const [timingsOpen, setTimingsOpen] = useState(!!bare);
   const [notesOpen, setNotesOpen] = useState(false);
   const left = leftLine(runStatus, progress);
   const timings = timingsLine(progress.stages);
@@ -133,7 +135,10 @@ export function StatusStrip({ runStatus, progress, elapsedS, notes, hiddenNoteCo
   const finished = runStatus === "finished";
 
   return (
-    <section aria-label="Run progress" className="rounded-lg border border-(--vm-line) bg-(--vm-surface) px-4 py-3">
+    <section
+      aria-label="Run progress"
+      className={bare ? undefined : "rounded-lg border border-(--vm-line) bg-(--vm-surface) px-4 py-3"}
+    >
       {/* the notes pill has its own row under the progress: side by side, both truncated */}
       <div className="flex flex-col gap-2">
         <div className="min-w-0">

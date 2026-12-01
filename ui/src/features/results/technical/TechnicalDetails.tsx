@@ -156,7 +156,7 @@ export function TechnicalDetails({
                 <IdentifiersTab segment={segment} segmentLabel={label} segments={[]} identifiers={identifiers as never} />
               ))}
             {s.key === "messages" && (
-              <WarningsPanel warnings={status?.warnings ?? []} criticalErrors={status?.critical_errors ?? []} />
+              <WarningsPanel warnings={status?.warnings ?? []} criticalErrors={status?.critical_errors ?? []} moleculeLabels={labels} />
             )}
           </TabsContent>
         ))}

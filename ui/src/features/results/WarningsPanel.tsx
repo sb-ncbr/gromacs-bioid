@@ -1,138 +1,158 @@
+/**
+ * Messages (UI pass 2026-12-01): compact lines instead of alert boxes, in two
+ * parts: what affects the whole run, and what concerns one molecule (a
+ * message whose details name a segment), under the molecule's name as the
+ * picker shows it. The same message repeated for one molecule and the same
+ * database is one line with a count; its texts are in the details.
+ */
 import React, { useMemo } from "react";
-import { Alert, AlertDescription, AlertTitle } from "@e-infra/design-system";
+import { cn } from "@e-infra/design-system";
+import { CircleAlert, Info, TriangleAlert } from "lucide-react";
 import type { components } from "../../lib/api/types";
-import { CATALOG_STAGES, stageDisplay, stageForCode } from "./error-catalog";
 import { buildIssueCopy } from "./utils/issue-copy";
 
 type WarningItem = components["schemas"]["WarningItem"];
 type ErrorItem = components["schemas"]["ErrorItem"];
 
-interface NormalizedIssue {
+interface Issue {
   code: string;
   message: string;
-  stepId?: string | null;
   details?: Record<string, unknown> | null;
   critical: boolean;
 }
 
-function IssueAlert({ item }: { item: NormalizedIssue }) {
-  const copy = buildIssueCopy(item.code, item.message, item.details, item.critical);
-  const variant =
-    copy.severity === "critical"
-      ? "error"
-      : copy.severity === "warning"
-        ? "warning"
-        : "default";
+interface Line {
+  key: string;
+  issue: Issue;
+  count: number;
+  messages: string[];
+  severity: "critical" | "warning" | "info";
+}
+
+const ICON = {
+  critical: { Icon: CircleAlert, cls: "text-red-600" },
+  warning: { Icon: TriangleAlert, cls: "text-amber-600" },
+  info: { Icon: Info, cls: "text-(--vm-muted)" },
+} as const;
+
+const RANK = { critical: 0, warning: 1, info: 2 } as const;
+
+function lines(issues: Issue[]): Line[] {
+  const byKey = new Map<string, Line>();
+  for (const it of issues) {
+    // one line per message and database (a failed search names its service)
+    const service = typeof it.details?.service === "string" ? it.details.service : "";
+    const key = `${it.critical ? "!" : ""}${it.code}|${service}`;
+    const line = byKey.get(key);
+    if (line) {
+      line.count += 1;
+      if (it.message && !line.messages.includes(it.message)) line.messages.push(it.message);
+      continue;
+    }
+    const severity = buildIssueCopy(it.code, it.message, it.details, it.critical).severity;
+    byKey.set(key, { key, issue: it, count: 1, messages: it.message ? [it.message] : [], severity });
+  }
+  return [...byKey.values()].sort((a, b) => RANK[a.severity] - RANK[b.severity]);
+}
+
+function MessageLine({ line }: { line: Line }) {
+  const { issue } = line;
+  const copy = buildIssueCopy(issue.code, issue.message, issue.details, issue.critical);
+  const { Icon, cls } = ICON[line.severity];
+  const more = [copy.action, copy.detailsLine].filter(Boolean) as string[];
+  const technical = line.count > 1 ? line.messages.join("\n") : copy.technical;
   return (
-    <Alert variant={variant}>
-      <AlertTitle className="font-semibold">{copy.title}</AlertTitle>
-      <AlertDescription className="space-y-1">
-        <p>{copy.what}</p>
-        {copy.action && <p>{copy.action}</p>}
-        {copy.detailsLine && <p className="text-xs text-text-muted">{copy.detailsLine}</p>}
-        {copy.technical && (
-          <details className="text-xs">
-            <summary className="cursor-pointer text-text-muted underline underline-offset-2">
-              Technical detail
-            </summary>
-            <pre className="mt-1 whitespace-pre-wrap rounded bg-black/5 p-2 font-mono">
-              {copy.technical}
-            </pre>
+    <li className="flex items-start gap-2 py-1.5">
+      <Icon size={15} className={cn("mt-0.5 shrink-0", cls)} aria-label={line.severity} />
+      <div className="min-w-0 flex-1 text-sm">
+        <p className="text-(--vm-fg)">
+          <span className="font-medium">{copy.title}</span>
+          {line.count > 1 && <span className="ml-1.5 text-xs text-(--vm-muted) tabular-nums">×{line.count}</span>}
+          {copy.what && <span className="text-(--vm-fg-2)"> · {copy.what}</span>}
+        </p>
+        {(more.length > 0 || technical || issue.code) && (
+          <details className="text-xs text-(--vm-muted)">
+            <summary className="cursor-pointer select-none hover:text-(--vm-fg)">details</summary>
+            <div className="mt-1 space-y-1 border-l border-(--vm-line) pl-2">
+              {more.map((m) => <p key={m}>{m}</p>)}
+              {technical && <pre className="whitespace-pre-wrap font-mono">{technical}</pre>}
+              <p className="font-mono">{issue.code || "unknown"}</p>
+            </div>
           </details>
         )}
-        <p className="font-mono text-xs text-text-muted/70">{item.code || "unknown"}</p>
-      </AlertDescription>
-    </Alert>
+      </div>
+    </li>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-1">
+      <h4 className="text-xs font-semibold uppercase tracking-wide text-(--vm-muted)">{title}</h4>
+      {children}
+    </section>
   );
 }
 
 const WarningsPanel: React.FC<{
   warnings?: WarningItem[] | null;
   criticalErrors?: ErrorItem[] | null;
-}> = ({ warnings, criticalErrors }) => {
-  const { attentionGroups, infoItems } = useMemo(() => {
-    const warningsArr: WarningItem[] = Array.isArray(warnings) ? warnings : [];
-    const errorsArr: ErrorItem[] = Array.isArray(criticalErrors) ? criticalErrors : [];
-
-    const all: NormalizedIssue[] = [
-      ...warningsArr.map((w) => ({
-        code: w.code,
-        message: w.message,
-        stepId: w.step_id,
-        details: w.details as Record<string, unknown> | undefined,
-        critical: false,
+  /** Molecule names as the picker shows them, by segment id. */
+  moleculeLabels?: Map<string, string>;
+}> = ({ warnings, criticalErrors, moleculeLabels }) => {
+  const { run, perMolecule } = useMemo(() => {
+    const all: Issue[] = [
+      ...(Array.isArray(warnings) ? warnings : []).map((w) => ({
+        code: w.code, message: w.message, details: w.details as Record<string, unknown> | null, critical: false,
       })),
-      ...errorsArr.map((e) => ({
-        code: e.code,
-        message: e.message,
-        stepId: e.step_id,
-        details: e.details as Record<string, unknown> | undefined,
-        critical: true,
+      ...(Array.isArray(criticalErrors) ? criticalErrors : []).map((e) => ({
+        code: e.code, message: e.message, details: e.details as Record<string, unknown> | null, critical: true,
       })),
     ];
-
-    const isInfo = (i: NormalizedIssue) =>
-      !i.critical && buildIssueCopy(i.code, i.message, i.details, i.critical).severity === "info";
-
-    const attention = all.filter((i) => !isInfo(i));
-    const info = all.filter(isInfo);
-
-    const groups = new Map<string, NormalizedIssue[]>();
-    for (const item of attention) {
-      const group = stageForCode(item.code, item.stepId);
-      const list = groups.get(group) ?? [];
-      list.push(item);
-      groups.set(group, list);
+    const bySegment = new Map<string, Issue[]>();
+    const whole: Issue[] = [];
+    for (const it of all) {
+      const seg = it.details?.segment;
+      if (typeof seg === "string" && seg) {
+        bySegment.set(seg, [...(bySegment.get(seg) ?? []), it]);
+      } else {
+        whole.push(it);
+      }
     }
-    const ordered: string[] = [];
-    for (const stage of CATALOG_STAGES) {
-      if (groups.has(stage.group)) ordered.push(stage.group);
-    }
-    for (const group of groups.keys()) {
-      if (!ordered.includes(group)) ordered.push(group);
-    }
-
     return {
-      attentionGroups: ordered.map((group) => ({ group, items: groups.get(group) ?? [] })),
-      infoItems: info,
+      run: lines(whole),
+      perMolecule: [...bySegment.entries()]
+        .map(([seg, items]) => ({ seg, label: moleculeLabels?.get(seg) ?? seg, lines: lines(items) }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
     };
-  }, [warnings, criticalErrors]);
+  }, [warnings, criticalErrors, moleculeLabels]);
 
-  if (attentionGroups.length === 0 && infoItems.length === 0) {
-    return (
-      <Alert>
-        <AlertTitle>No warnings recorded</AlertTitle>
-        <AlertDescription>This run did not report warnings or critical errors.</AlertDescription>
-      </Alert>
-    );
+  if (run.length === 0 && perMolecule.length === 0) {
+    return <p className="text-sm text-(--vm-muted)">No warnings or errors were recorded for this run.</p>;
   }
 
   return (
-    <div className="space-y-6">
-      {attentionGroups.map((g) => (
-        <section key={g.group} id={`warn-${g.group}`}>
-          <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-text-muted">
-            {stageDisplay(g.group)}
-          </h3>
+    <div className="space-y-5">
+      {run.length > 0 && (
+        <Section title="Affects the whole run">
+          <ul className="divide-y divide-(--vm-line)">
+            {run.map((l) => <MessageLine key={l.key} line={l} />)}
+          </ul>
+        </Section>
+      )}
+      {perMolecule.length > 0 && (
+        <Section title="Per molecule">
           <div className="space-y-3">
-            {g.items.map((item, idx) => (
-              <IssueAlert key={`${item.code}-${idx}`} item={item} />
+            {perMolecule.map((m) => (
+              <div key={m.seg}>
+                <p className="text-sm font-medium text-(--vm-fg)">{m.label}</p>
+                <ul className="ml-1 divide-y divide-(--vm-line)">
+                  {m.lines.map((l) => <MessageLine key={l.key} line={l} />)}
+                </ul>
+              </div>
             ))}
           </div>
-        </section>
-      ))}
-
-      {infoItems.length > 0 && (
-        <details className="rounded-lg border border-border p-3">
-          <summary className="cursor-pointer text-sm font-semibold text-text-muted">
-            Information ({infoItems.length})
-          </summary>
-          <div className="mt-3 space-y-3">
-            {infoItems.map((item, idx) => (
-              <IssueAlert key={`info-${item.code}-${idx}`} item={item} />
-            ))}
-          </div>
-        </details>
+        </Section>
       )}
     </div>
   );

@@ -37,9 +37,10 @@ describe("eyebrow (COPY.md §2.4)", () => {
     const chainA = navms.molecules[0];
     expect(eyebrow(chainA)).toBe("Chain A · protein · 1 copy · 264 residues");
   });
-  it("non-polymers show atoms per copy and the residue name", () => {
-    const p = mol({});
-    expect(eyebrow(p)).toBe("POPC · lipid · 362 copies · 134 atoms per copy · residue POPC");
+  it("non-polymers show atoms per copy; the residue name only when it differs from the name", () => {
+    expect(eyebrow(mol({}))).toBe("POPC · lipid · 362 copies · 134 atoms per copy");
+    expect(eyebrow(mol({ display_name: "Membrane" }))).toBe("Membrane · lipid · 362 copies · 134 atoms per copy · residue POPC");
+    expect(eyebrow(mol({ kind: "ion", display_name: "CA", copies: 1, atoms_per_copy: 1, residue_names: ["CA"] }))).toBe("CA · ion · 1 copy · 1 atom");
   });
   it("uses plural copies and thousand separators", () => {
     const water = mol({ kind: "water", copies: 48004, residue_names: ["SOL"] });

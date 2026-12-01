@@ -7,11 +7,11 @@
 
 export type DownloadGroup = "results" | "structures" | "inputs" | "diagnostics";
 
-export const GROUPS: { key: DownloadGroup; title: string; desc: string }[] = [
-  { key: "results", title: "Results", desc: "The identifications, as a table or as the complete results document" },
-  { key: "structures", title: "Structure exports", desc: "The system and each molecule as mmCIF, as BioID read them, and their pictures" },
-  { key: "inputs", title: "Input files", desc: "The files you submitted (for sharing the run with another group)" },
-  { key: "diagnostics", title: "Diagnostics", desc: "Logs, the settings file and earlier attempts" },
+export const GROUPS: { key: DownloadGroup; title: string }[] = [
+  { key: "results", title: "Results" },
+  { key: "structures", title: "Structure exports" },
+  { key: "inputs", title: "Input files" },
+  { key: "diagnostics", title: "Diagnostics" },
 ];
 
 export interface DownloadItem {
