@@ -141,8 +141,21 @@ def _redacted_results(path: str):
     import json
     from src_new.api.security import PRIVATE_PIPELINE_KEYS
     rel = path[len("/files/"):]
+    target = get_runs_dir() / rel
     try:
-        with open(get_runs_dir() / rel, "rb") as fh:
+        large = target.stat().st_size > 32 * 2**20
+    except OSError:
+        return None
+    if large:
+        # 2026-12-01: streamed with the private values set to null, never
+        # parsed (a 272 MB results.json parsed per request took the pod down)
+        from fastapi.responses import StreamingResponse
+        from src_new.api.security import stream_redacted
+        return StreamingResponse(stream_redacted(target), media_type="application/json", headers={
+            "X-Content-Type-Options": "nosniff",
+            "Content-Security-Policy": "sandbox; default-src 'none'"})
+    try:
+        with open(target, "rb") as fh:
             data = json.loads(fh.read())
     except (OSError, ValueError):
         return None

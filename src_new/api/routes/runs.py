@@ -10,6 +10,7 @@ import re
 import shutil
 import json
 import os
+import tempfile
 import uuid
 from datetime import datetime, timezone
 
@@ -193,13 +194,38 @@ def _link_campaign_input(src: Path, input_dir: Path) -> None:
         (input_dir / entry.name).symlink_to(entry)
 
 
+#: 2026-12-01: a results.json above this is not parsed for a request. A
+#: running mdval run's 272 MB file: the results page asks ~8 endpoints at
+#: once, each parse takes several GB, and the API pod (6 GiB) was
+#: OOM-killed; a single parse also holds the worker past uvicorn's 5 s ping.
+MAX_REQUEST_RESULTS_BYTES = int(os.environ.get("BAT3_MAX_REQUEST_RESULTS_MB", "150")) * 2**20
+#: Above this, parses wait for each other across the pod's workers.
+LARGE_RESULTS_BYTES = 32 * 2**20
+_LARGE_LOCK_PATH = os.path.join(tempfile.gettempdir(), "bat3-large-results.lock")
+
+
 def load_results_json(run_id: str) -> Dict[str, Any]:
-    """Load results.json for a given run_id."""
+    """Load results.json for a given run_id (413 when too large to parse here)."""
     results_path = safe_run_dir(get_runs_dir(), run_id) / "results.json"
     
     if not results_path.exists():
         raise HTTPException(status_code=404, detail=f"Run '{run_id}' not found")
-    
+    size = results_path.stat().st_size
+    if size > MAX_REQUEST_RESULTS_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=(f"This run's results ({size / 2**20:.0f} MB) are too large to show here. "
+                    f"Download results.json instead: /api/v1/runs/{run_id}/download/results.json"),
+        )
+    if size > LARGE_RESULTS_BYTES:
+        import fcntl
+        with open(_LARGE_LOCK_PATH, "a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            return _read_results(results_path)
+    return _read_results(results_path)
+
+
+def _read_results(results_path: Path) -> Dict[str, Any]:
     # Retry on ESTALE (stale NFS file handle) up to 3 times
     max_retries = 3
     last_exception: Optional[Exception] = None
@@ -1262,13 +1288,19 @@ async def download_results_json(run_id: RunId):
     from fastapi.responses import JSONResponse
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", run_id) or ".." in run_id:
         raise HTTPException(status_code=404, detail=f"Run '{run_id}' not found")
+    headers = {"Content-Disposition": f'attachment; filename="bioid-{run_id[:8]}-results.json"'}
+    path = safe_run_dir(get_runs_dir(), run_id) / "results.json"
+    if path.exists() and path.stat().st_size > LARGE_RESULTS_BYTES:
+        # streamed, private values set to null, never parsed (2026-12-01)
+        from fastapi.responses import StreamingResponse
+        from ..security import stream_redacted
+        return StreamingResponse(stream_redacted(path), media_type="application/json", headers=headers)
     data = load_results_json(run_id)
     if isinstance(data.get("pipeline"), dict):
         from ..security import PRIVATE_PIPELINE_KEYS
         for key in PRIVATE_PIPELINE_KEYS:
             data["pipeline"].pop(key, None)
-    return JSONResponse(data, headers={
-        "Content-Disposition": f'attachment; filename="bioid-{run_id[:8]}-results.json"'})
+    return JSONResponse(data, headers=headers)
 
 
 @router.get("/{run_id}/download/results.csv")

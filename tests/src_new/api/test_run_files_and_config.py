@@ -76,3 +76,24 @@ def test_unreadable_results_json_is_left_to_the_static_mount(run):
     (run / "results.json").write_text("{not json")
     assert _redacted_results("/files/run-1/results.json") is None
     assert _redacted_results("/files/run-1/attempts/1/results.json") is not None
+
+
+def test_a_too_large_results_json_is_refused_not_parsed(run, monkeypatch):
+    """2026-12-01: a 272 MB results.json parsed per request took the API pod down."""
+    from src_new.api.routes import runs
+    monkeypatch.setattr(runs, "MAX_REQUEST_RESULTS_BYTES", 10)
+    with TestClient(app) as client:
+        r = client.get("/api/v1/runs/run-1/status")
+    assert r.status_code == 413 and "too large" in r.json()["detail"]
+
+
+def test_a_large_results_json_downloads_streamed_and_redacted(run, monkeypatch):
+    from src_new.api.routes import runs
+    monkeypatch.setattr(runs, "LARGE_RESULTS_BYTES", 10)
+    monkeypatch.setattr(runs, "MAX_REQUEST_RESULTS_BYTES", 10)  # the API does not parse it
+    with TestClient(app) as client:
+        r = client.get("/api/v1/runs/run-1/download/results.json")
+    assert r.status_code == 200
+    pipeline = r.json()["pipeline"]
+    assert pipeline["preset"] == "fast"
+    assert all(pipeline[k] is None for k in ("creator_ip", "creator_ip_hash", "owner_token_sha256"))
