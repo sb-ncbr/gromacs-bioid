@@ -84,17 +84,21 @@ def _clean_pdb_columns(content: bytes) -> bytes:
     atoms = [ln for ln in lines if ln.startswith(("ATOM  ", "HETATM"))]
     if not any(_malformed_pdb_record(ln) for ln in atoms):
         return content
-    out = ["HEADER    export"]
-    number: dict = {}
-    last = None
-    serial = 0
+    # 2026-12-01 (b94, dm2 zenodo/3604139): a Martini box wider than 999.999 A
+    # fuses the coordinate fields (479.1901002.380), so coordinates are read
+    # as three-decimal numbers rather than whitespace-separated fields.
+    coord = re.compile(r"-?\d+\.\d{3}")
+    records = []
     for ln in atoms:
         t = ln[6:].split()
         try:
-            name, resname, rest = t[1], t[2], t[3:]
-            elem = rest.pop() if rest and re.fullmatch(r"[A-Za-z]{1,2}", rest[-1]) else ""
-            x, y, z = (float(v) for v in rest[-5:-2])
-            head = rest[:-5]
+            name, resname = t[1], t[2]
+            rest = " ".join(t[3:])
+            nums = list(coord.finditer(rest))[:3]
+            x, y, z = (float(m.group()) for m in nums)
+            head = rest[:nums[0].start()].split()
+            tail = rest[nums[2].end():].split()
+            elem = tail[-1] if tail and re.fullmatch(r"[A-Za-z]{1,2}", tail[-1]) else ""
             if len(head) == 1 and re.fullmatch(r"[A-Za-z]-?\d+", head[0]):
                 chain, resseq = head[0][0], head[0][1:]
             elif len(head) == 2:
@@ -105,16 +109,26 @@ def _clean_pdb_columns(content: bytes) -> bytes:
             return content
         if (elem or name[:1]).upper() == "H":
             continue
+        records.append((ln[:6].strip(), name, resname, chain, resseq, x, y, z, elem))
+    if not records:
+        return content
+    # coordinates the columns cannot hold side by side are moved to the
+    # centroid (structure search does not depend on where the model sits)
+    shift = (0.0, 0.0, 0.0)
+    if any(abs(v) >= 1000.0 for r in records for v in r[5:8]):
+        n = len(records)
+        shift = tuple(round(sum(r[5 + i] for r in records) / n, 3) for i in range(3))
+    out = ["HEADER    export"]
+    number: dict = {}
+    last = None
+    for serial, (rec, name, resname, chain, resseq, x, y, z, elem) in enumerate(records, 1):
         key = (chain, resseq, resname)
         if key != last:
             number[chain] = number.get(chain, 0) % 9999 + 1
             last = key
-        serial += 1
         out.append("{:6s}{:5d} {:^4s} {:3s} {:1s}{:4d}    {:8.3f}{:8.3f}{:8.3f}{:6.2f}{:6.2f}          {:>2s}".format(
-            ln[:6].strip(), serial % 100000, name[:4], resname[:3], chain[:1], number[chain],
-            x, y, z, 1.0, 0.0, elem[:2]))
-    if serial == 0:
-        return content
+            rec, serial % 100000, name[:4], resname[:3], chain[:1], number[chain],
+            x - shift[0], y - shift[1], z - shift[2], 1.0, 0.0, elem[:2]))
     out.append("END")
     return ("\n".join(out) + "\n").encode("utf-8")
 
@@ -383,7 +397,12 @@ def split_oversized_query(pdb_text: str,
     Only ATOM records are kept (CONECT serials would dangle); identical
     chain sequences are queried once. Chains still above the limits are
     not sent (2026-11-21, mdval audit item 6): [] when nothing fits, which
-    the resolvers record as not applicable (QUERY_TOO_LARGE)."""
+    the resolvers record as not applicable (QUERY_TOO_LARGE).
+
+    2026-12-01 (b94): a query whose columns overflowed is rewritten first
+    (_clean_pdb_columns); the fixed-column reads below crashed on it
+    ("could not convert string to float: '0  27.50'")."""
+    pdb_text = _clean_pdb_columns(pdb_text.encode("utf-8")).decode("utf-8")
     atoms = [ln for ln in pdb_text.splitlines() if ln.startswith("ATOM")]
     n_res = _n_residues(atoms)
     if n_res <= max_residues and len(atoms) <= max_atoms:

@@ -1,0 +1,72 @@
+# bioid.ceitec.cz (registered 2026-12-01; DNS CNAME -> kuba-lb.cloud.e-infra.cz,
+# CERIT's current load balancer: Traefik, Ingress class nginx-traefik, issuer
+# letsencrypt-gateway; class "nginx" is only on the legacy kuba-pub, and
+# letsencrypt-prod is never issued there. docs.cerit-sc.cz/en/docs/kubernetes/expose):
+# the same routes as bioid-ceitec.dyn.cloud.e-infra.cz, which keeps working
+# (RCSB fetches staged queries from it; links and MCP clients use it). Kept
+# outside the helm-managed bat3-ceitec-bat3-ingress so an upgrade cannot drop
+# the host. The first Ingress owns the certificate (cert-manager); the other
+# two reuse its secret, like deploy/bioid-ingress-extras.yaml.
+#   kubectl -n ceitec-biodata-ns apply -f deploy/bioid-ceitec-cz-ingress.yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: bioid-ceitec-cz
+  annotations:
+    kubernetes.io/ingress.class: nginx-traefik
+    cert-manager.io/cluster-issuer: letsencrypt-gateway
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+spec:
+  ingressClassName: nginx-traefik
+  tls:
+    - hosts:
+        - bioid.ceitec.cz
+      secretName: bioid-ceitec-cz-tls
+  rules:
+    - host: bioid.ceitec.cz
+      http:
+        paths:
+          - {path: /api, pathType: Prefix, backend: {service: {name: bat3-ceitec-bat3-api, port: {number: 8000}}}}
+          - {path: /files, pathType: Prefix, backend: {service: {name: bat3-ceitec-bat3-api, port: {number: 8000}}}}
+          - {path: /health, pathType: Prefix, backend: {service: {name: bat3-ceitec-bat3-api, port: {number: 8000}}}}
+          - {path: /docs, pathType: Prefix, backend: {service: {name: bat3-ceitec-bat3-api, port: {number: 8000}}}}
+          - {path: /openapi.json, pathType: Prefix, backend: {service: {name: bat3-ceitec-bat3-api, port: {number: 8000}}}}
+          - {path: /, pathType: Prefix, backend: {service: {name: bat3-ceitec-bat3-web, port: {number: 8081}}}}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: bioid-ceitec-cz-mcp
+  annotations:
+    kubernetes.io/ingress.class: nginx-traefik
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+spec:
+  ingressClassName: nginx-traefik
+  tls:
+    - hosts:
+        - bioid.ceitec.cz
+      secretName: bioid-ceitec-cz-tls
+  rules:
+    - host: bioid.ceitec.cz
+      http:
+        paths:
+          - {path: /mcp, pathType: Prefix, backend: {service: {name: bioid-mcp, port: {number: 80}}}}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: bioid-ceitec-cz-documentation
+  annotations:
+    kubernetes.io/ingress.class: nginx-traefik
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+spec:
+  ingressClassName: nginx-traefik
+  tls:
+    - hosts:
+        - bioid.ceitec.cz
+      secretName: bioid-ceitec-cz-tls
+  rules:
+    - host: bioid.ceitec.cz
+      http:
+        paths:
+          - {path: /documentation, pathType: Prefix, backend: {service: {name: validation-docs, port: {number: 80}}}}

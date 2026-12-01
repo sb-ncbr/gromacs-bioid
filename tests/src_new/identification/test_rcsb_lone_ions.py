@@ -131,3 +131,36 @@ def test_four_digit_residue_numbers_are_not_overflow():
     line = _pdb_atom(1, "CA", "ALA", "A", 9999, 1.0, "C")
     from src_new.identification.resolvers._rcsb_search import _malformed_pdb_record
     assert not _malformed_pdb_record(line)
+
+
+# Martini box wider than 999.999 A (dm2 zenodo 3604139, BtuB beads): fused
+# coordinate fields and a five-digit residue number -> RCSB 500; the clean
+# query returned 200 with 1NQG (BtuB) on top
+CG_BEADS = (
+    "ATOM    282 SC1  TRP s9785     479.1901002.380  53.770  1.00  0.00          SC  \n"
+    "ATOM    283 SC2  TRP s9785     480.1901003.380  54.770  1.00  0.00          SC  \n"
+    "ATOM   2577  BB  PHE s10798     184.770 868.940  38.810  1.00  0.00          BB  \n"
+)
+
+
+def test_fused_coordinates_are_read_and_moved_to_the_centroid():
+    from src_new.identification.resolvers._rcsb_search import _malformed_pdb_record
+    out = rcsb_query_content(("HEADER export\n" + CG_BEADS + "END\n").encode(), ".pdb").decode()
+    atoms = [ln for ln in out.splitlines() if ln.startswith("ATOM")]
+    assert len(atoms) == 3 and not any(_malformed_pdb_record(ln) for ln in atoms)
+    xyz = [tuple(float(ln[c:c + 8]) for c in (30, 38, 46)) for ln in atoms]
+    assert all(abs(v) < 1000 for p in xyz for v in p)
+    # shape kept: the two beads stay 1 A apart on every axis
+    assert all(round(b - a, 3) == 1.0 for a, b in zip(xyz[0], xyz[1]))
+    assert [int(ln[22:26]) for ln in atoms] == [1, 1, 2]
+
+
+def test_size_check_reads_an_overflowed_query():
+    """The size split read fixed columns of the overflowed text and raised
+    "could not convert string to float" (mmcif_struct, zenodo 3604139)."""
+    from src_new.identification.resolvers._rcsb_search import split_oversized_query
+    beads = "".join(
+        f"ATOM  {i:5d}  BB  ALA s{10000 + i}     {1.0 * i:7.3f}  0.000  0.000  1.00  0.00          BB  \n"
+        for i in range(1, 1600))
+    queries = split_oversized_query("HEADER export\n" + beads + "END\n", max_residues=1500)
+    assert isinstance(queries, list)
