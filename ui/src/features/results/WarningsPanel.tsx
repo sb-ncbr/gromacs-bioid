@@ -49,7 +49,8 @@ function lines(issues: Issue[]): Line[] {
       if (it.message && !line.messages.includes(it.message)) line.messages.push(it.message);
       continue;
     }
-    const severity = buildIssueCopy(it.code, it.message, it.details, it.critical).severity;
+    const sev = buildIssueCopy(it.code, it.message, it.details, it.critical).severity;
+    const severity: Line["severity"] = sev === "critical" || sev === "info" ? sev : "warning";
     byKey.set(key, { key, issue: it, count: 1, messages: it.message ? [it.message] : [], severity });
   }
   return [...byKey.values()].sort((a, b) => RANK[a.severity] - RANK[b.severity]);
