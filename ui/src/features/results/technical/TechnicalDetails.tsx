@@ -14,9 +14,9 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Switch,
   Tabs,
   TabsContent,
+  cn,
 } from "@e-infra/design-system";
 import { Download } from "lucide-react";
 import { InfoTip } from "../../../components/InfoTip";
@@ -72,24 +72,21 @@ export function TechnicalDetails({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <p className="max-w-3xl text-sm text-(--vm-muted)">
-          What each step of the analysis produced, in the order it ran. <InfoTip topic="technical" />
-        </p>
-        <Button variant="outline" size="sm" onClick={onDownloadJson}>
-          <Download size={14} className="mr-1" aria-hidden />
-          Technical details (JSON)
-        </Button>
-      </div>
-
       <Tabs value={section} onValueChange={(v) => setSection(v as TechnicalSection)}>
-        <PageTabsList aria-label="Technical detail sections">
-          {TECHNICAL_SECTIONS.map((s) => (
-            <PageTabsTrigger key={s.key} value={s.key} className="text-sm">
-              {s.label}
-            </PageTabsTrigger>
-          ))}
-        </PageTabsList>
+        {/* the JSON download sits at the right end of the tab row (below it on phones) */}
+        <div className="relative flex flex-col gap-2 sm:block">
+          <PageTabsList aria-label="Technical detail sections">
+            {TECHNICAL_SECTIONS.map((s) => (
+              <PageTabsTrigger key={s.key} value={s.key} className="text-sm">
+                {s.label}
+              </PageTabsTrigger>
+            ))}
+          </PageTabsList>
+          <Button variant="outline" size="sm" onClick={onDownloadJson} className="self-start sm:absolute sm:top-0 sm:right-0">
+            <Download size={14} className="mr-1" aria-hidden />
+            Technical details (JSON)
+          </Button>
+        </div>
 
         {perMolecule && molecules.length > 0 && (
           <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -110,14 +107,29 @@ export function TechnicalDetails({
             </Select>
             {section === "candidates" && (
               <span className="flex items-center gap-2">
-                <Switch
-                  id="tech-verified"
-                  checked={verifiedOn}
-                  onCheckedChange={(on) => setVerifiedAt({ segment, on })}
-                />
-                <label htmlFor="tech-verified" className="text-sm text-(--vm-fg-2)">
-                  {verifiedOn ? "Verified candidates" : "All search hits"}
-                </label>
+                {/* both views named, the current one highlighted */}
+                <span role="radiogroup" aria-label="Candidates shown" className="inline-flex rounded-md border border-(--vm-line) p-0.5">
+                  {[
+                    { on: true, text: "Verified candidates" },
+                    { on: false, text: "All search hits" },
+                  ].map((o) => (
+                    <button
+                      key={o.text}
+                      type="button"
+                      role="radio"
+                      aria-checked={verifiedOn === o.on}
+                      onClick={() => setVerifiedAt({ segment, on: o.on })}
+                      className={cn(
+                        "rounded px-3 py-1 text-sm transition-colors",
+                        verifiedOn === o.on
+                          ? "bg-(--vm-accent-bg) font-medium text-(--vm-fg)"
+                          : "text-(--vm-muted) hover:text-(--vm-fg)",
+                      )}
+                    >
+                      {o.text}
+                    </button>
+                  ))}
+                </span>
                 <InfoTip topic="verified" />
               </span>
             )}
@@ -126,7 +138,6 @@ export function TechnicalDetails({
 
         {TECHNICAL_SECTIONS.map((s) => (
           <TabsContent key={s.key} value={s.key} className="mt-4">
-            <p className="mb-3 text-sm text-(--vm-muted)">{s.desc}</p>
             {s.key === "input" && (
               <InputFilesTab loading={loading} inputFiles={status?.pipeline?.input_files ?? null} files={files} />
             )}

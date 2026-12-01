@@ -32,7 +32,7 @@ import { ChevronDown, Loader2, Settings2 } from "lucide-react";
 import Dropzone from "./Dropzone";
 import ConfigEditor from "./ConfigEditor";
 import PresetPicker from "./PresetPicker";
-import RetentionPicker, { retentionSummary, retentionValid, type Retention } from "./RetentionPicker";
+import RetentionPicker, { retentionValid, type Retention } from "./RetentionPicker";
 import {
   activePresetId,
   applyPreset,
@@ -195,30 +195,23 @@ export default function UploadForm() {
             presets={presets}
             active={presetId}
             onPick={(p) => setConfig(applyPreset(base, p))}
+            onCustom={openConfig}
           />
         )}
 
-        {/* Advanced configuration */}
-        <div className="flex items-center justify-between gap-3">
-          <span className="flex items-center gap-2 text-sm text-text-muted">
-            <Settings2 className="h-4 w-4" />
+        {/* Advanced configuration: the button itself opens it */}
+        <div className="flex items-center gap-1">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={openConfig}
+            disabled={optionsUnavailable}
+            className="gap-2"
+          >
+            <Settings2 className="h-4 w-4" aria-hidden />
             Advanced configuration
-            <InfoTip topic="settings" />
-          </span>
-          <div className="flex items-center gap-3">
-            <span className="text-xs text-text-muted">
-              {base ? `${presetTitle} · ` : ""}
-              {retentionSummary(retention)}
-            </span>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={openConfig}
-            >
-              Edit
-            </Button>
-          </div>
+          </Button>
+          <InfoTip topic="settings" />
         </div>
 
         {/* Submit */}
@@ -267,7 +260,7 @@ export default function UploadForm() {
 
       {/* Advanced configuration dialog */}
       <Dialog open={configOpen} onOpenChange={(open) => (open ? setConfigOpen(true) : cancelConfig())}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+        <DialogContent className="max-h-[90vh] overflow-y-auto pb-0 sm:max-w-3xl">
           <DialogHeader>
             <DialogTitle>Advanced configuration</DialogTitle>
             <DialogDescription>
@@ -279,7 +272,8 @@ export default function UploadForm() {
           <div className="border-t border-base-200 pt-4">
             <RetentionPicker value={retention} onChange={setRetention} />
           </div>
-          <DialogFooter>
+          {/* floats at the bottom of the dialog while the settings scroll */}
+          <DialogFooter className="sticky bottom-0 -mx-6 border-t border-base-200 bg-background px-6 py-4">
             <Button
               type="button"
               variant="ghost"

@@ -1,18 +1,15 @@
+/**
+ * Input & parsing (UI pass 2026-12-01): one view of what was uploaded and
+ * how it was read: the engine and outcome in one line, then each uploaded
+ * file with the part it played (technical/loadingModel.ts), then the
+ * strategies tried before the one that worked and any loading warnings.
+ */
 import React from "react";
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-  Badge,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Skeleton,
-} from "@e-infra/design-system";
-import { X } from "lucide-react";
+import { Alert, AlertDescription, Skeleton, cn } from "@e-infra/design-system";
+import { CircleCheck, CircleX, X } from "lucide-react";
 import type { LoadingInfoResponse } from "./hooks";
 import { deriveInputFiles } from "./utils/input-files";
+import { ROLE_TEXT, loadingPicture } from "./technical/loadingModel";
 
 interface InputFilesTabProps {
   loading: LoadingInfoResponse | null;
@@ -21,101 +18,83 @@ interface InputFilesTabProps {
 }
 
 const InputFilesTab: React.FC<InputFilesTabProps> = ({ loading, inputFiles, files }) => {
-  // Input file paths: prefer status.pipeline.input_files keys, else derive from files list
-  const inputPaths: string[] = inputFiles
-    ? Object.keys(inputFiles)
-    : deriveInputFiles(files);
-
-  // Attempts: only show those with a non-empty error message
+  const inputPaths: string[] = inputFiles ? Object.keys(inputFiles) : deriveInputFiles(files);
+  const pic = loadingPicture(loading, inputPaths);
   const failedAttempts = loading?.attempts?.filter((a) => a.error && a.error.trim() !== "") ?? [];
+  const warnings = Array.isArray(loading?.warnings) ? loading!.warnings : [];
+
+  if (!loading && inputPaths.length === 0) return <Skeleton className="h-24 w-full" />;
 
   return (
     <div className="space-y-4">
-      {/* Input files: what was read, and as what. Downloads live in the Downloads tab. */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Input files</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {inputPaths.length === 0 ? (
-            <p className="text-sm text-text-muted">No input files recorded.</p>
+      {loading && (
+        <p className="flex items-center gap-2 text-base">
+          {pic.ok ? (
+            <CircleCheck size={18} className="shrink-0 text-green-700" aria-label="Loaded" />
           ) : (
-            <ul className="space-y-1.5">
-              {inputPaths.map((path) => (
-                <li key={path} className="flex flex-wrap items-center gap-2 text-sm">
-                  <span className="font-mono text-xs [overflow-wrap:anywhere]">{path}</span>
-                  {inputFiles?.[path] && <Badge variant="outline">{inputFiles[path]}</Badge>}
-                </li>
+            <CircleX size={18} className="shrink-0 text-red-600" aria-label="Not loaded" />
+          )}
+          <span className="text-(--vm-fg)">
+            {pic.ok ? "Read as " : "Could not be read"}
+            {pic.ok && <span className="font-semibold">{pic.engine ?? "a simulation"}</span>}
+            {pic.strategy && (
+              <span className="ml-2 font-mono text-xs text-(--vm-muted)">{pic.strategy}</span>
+            )}
+          </span>
+        </p>
+      )}
+
+      {inputPaths.length === 0 ? (
+        <p className="text-sm text-(--vm-muted)">No input files recorded.</p>
+      ) : (
+        <table className="w-full table-fixed text-sm">
+          <thead>
+            <tr className="border-b border-(--vm-line) text-left text-xs text-(--vm-muted)">
+              <th className="py-1.5 pr-3 font-medium">Uploaded file</th>
+              <th className="w-56 py-1.5 font-medium">Used as</th>
+            </tr>
+          </thead>
+          <tbody>
+            {pic.rows.map((r) => (
+              <tr key={r.path} className="border-b border-(--vm-line) last:border-0">
+                <td className="truncate py-1.5 pr-3 font-mono text-xs" title={r.path}>
+                  {r.name}
+                </td>
+                <td className={cn("py-1.5", r.role === "not needed" ? "text-(--vm-muted)" : "text-(--vm-fg)")}>
+                  {ROLE_TEXT[r.role]}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+
+      {failedAttempts.length > 0 && (
+        <ul className="space-y-1">
+          {failedAttempts.map((a, i) => (
+            <li key={i} className="flex items-start gap-2 text-sm text-(--vm-muted)">
+              <X size={15} className="mt-0.5 shrink-0 text-red-600" aria-label="Failed" />
+              <span>
+                {pic.ok ? "Tried first" : "Tried"} <span className="font-mono text-xs">{a.strategy}</span>: {a.error}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {warnings.length > 0 && (
+        <Alert variant="warning">
+          <AlertDescription>
+            <ul className="list-disc pl-4">
+              {warnings.map((w, i) => (
+                <li key={i}>{w}</li>
               ))}
             </ul>
-          )}
-          <p className="mt-2 text-xs text-text-muted">Download the files from the Downloads tab.</p>
-        </CardContent>
-      </Card>
+          </AlertDescription>
+        </Alert>
+      )}
 
-      {/* Loading strategy card + attempts */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Loading strategy</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {loading ? (
-            <>
-              {loading.success ? (
-                <p className="text-base font-semibold text-green-700">
-                  Loaded successfully with {loading.final_strategy ?? loading.selected_strategy ?? "unknown strategy"}
-                </p>
-              ) : (
-                <div className="flex flex-wrap items-center gap-2 text-sm">
-                  <span className="font-medium text-text-heading">
-                    Strategy: {loading.final_strategy ?? loading.selected_strategy ?? "—"}
-                  </span>
-                  <Badge className="border-transparent bg-red-100 text-red-800">Load failed</Badge>
-                </div>
-              )}
-              {loading.input_kind && (
-                <Badge variant="outline">{loading.input_kind}</Badge>
-              )}
-              {loading.topology_files && loading.topology_files.length > 0 && (
-                <p className="text-xs text-text-muted">
-                  Topology files: {loading.topology_files.join(", ")}
-                </p>
-              )}
-              {failedAttempts.length > 0 && (
-                <div>
-                  <h4 className="mb-1 text-xs font-semibold uppercase tracking-wide text-text-muted">
-                    Attempts
-                  </h4>
-                  <ul className="space-y-1">
-                    {failedAttempts.map((a, i) => (
-                      <li key={i} className="flex items-start gap-2 text-sm text-text-muted">
-                        <X size={15} className="mt-0.5 shrink-0 text-red-600" aria-label="Failed" />
-                        <span>
-                          Tried <span className="font-mono text-xs">{a.strategy}</span>: {a.error}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              {Array.isArray(loading.warnings) && loading.warnings.length > 0 && (
-                <Alert variant="warning">
-                  <AlertTitle>Loading warnings</AlertTitle>
-                  <AlertDescription>
-                    <ul className="list-disc pl-4">
-                      {loading.warnings.map((w, i) => (
-                        <li key={i}>{w}</li>
-                      ))}
-                    </ul>
-                  </AlertDescription>
-                </Alert>
-              )}
-            </>
-          ) : (
-            <Skeleton className="h-16 w-full" />
-          )}
-        </CardContent>
-      </Card>
+      <p className="text-xs text-(--vm-muted)">The files themselves are in the Downloads tab.</p>
     </div>
   );
 };
