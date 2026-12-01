@@ -1,4 +1,4 @@
-# bioid.ceitec.cz (registered 2026-12-01; DNS CNAME -> kuba-lb.cloud.e-infra.cz,
+# bioid.ceitec.cz and bioid.cerit-sc.cz (2026-12-01; DNS -> kuba-lb.cloud.e-infra.cz,
 # CERIT's current load balancer: Traefik, Ingress class nginx-traefik, issuer
 # letsencrypt-gateway; class "nginx" is only on the legacy kuba-pub, and
 # letsencrypt-prod is never issued there. docs.cerit-sc.cz/en/docs/kubernetes/expose):
@@ -21,9 +21,19 @@ spec:
   tls:
     - hosts:
         - bioid.ceitec.cz
+        - bioid.cerit-sc.cz
       secretName: bioid-ceitec-cz-tls
   rules:
     - host: bioid.ceitec.cz
+      http:
+        paths:
+          - {path: /api, pathType: Prefix, backend: {service: {name: bat3-ceitec-bat3-api, port: {number: 8000}}}}
+          - {path: /files, pathType: Prefix, backend: {service: {name: bat3-ceitec-bat3-api, port: {number: 8000}}}}
+          - {path: /health, pathType: Prefix, backend: {service: {name: bat3-ceitec-bat3-api, port: {number: 8000}}}}
+          - {path: /docs, pathType: Prefix, backend: {service: {name: bat3-ceitec-bat3-api, port: {number: 8000}}}}
+          - {path: /openapi.json, pathType: Prefix, backend: {service: {name: bat3-ceitec-bat3-api, port: {number: 8000}}}}
+          - {path: /, pathType: Prefix, backend: {service: {name: bat3-ceitec-bat3-web, port: {number: 8081}}}}
+    - host: bioid.cerit-sc.cz
       http:
         paths:
           - {path: /api, pathType: Prefix, backend: {service: {name: bat3-ceitec-bat3-api, port: {number: 8000}}}}
@@ -45,9 +55,14 @@ spec:
   tls:
     - hosts:
         - bioid.ceitec.cz
+        - bioid.cerit-sc.cz
       secretName: bioid-ceitec-cz-tls
   rules:
     - host: bioid.ceitec.cz
+      http:
+        paths:
+          - {path: /mcp, pathType: Prefix, backend: {service: {name: bioid-mcp, port: {number: 80}}}}
+    - host: bioid.cerit-sc.cz
       http:
         paths:
           - {path: /mcp, pathType: Prefix, backend: {service: {name: bioid-mcp, port: {number: 80}}}}
@@ -64,9 +79,14 @@ spec:
   tls:
     - hosts:
         - bioid.ceitec.cz
+        - bioid.cerit-sc.cz
       secretName: bioid-ceitec-cz-tls
   rules:
     - host: bioid.ceitec.cz
+      http:
+        paths:
+          - {path: /documentation, pathType: Prefix, backend: {service: {name: validation-docs, port: {number: 80}}}}
+    - host: bioid.cerit-sc.cz
       http:
         paths:
           - {path: /documentation, pathType: Prefix, backend: {service: {name: validation-docs, port: {number: 80}}}}
