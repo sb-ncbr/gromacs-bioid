@@ -7,7 +7,7 @@
  * Selection lives in the `?segment=` URL param so links/deep-selects work
  * and polling never resets it.
  */
-import { cloneElement, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, AlertDescription, AlertTitle, Button, Skeleton, Tabs, TabsContent } from "@e-infra/design-system";
@@ -458,7 +458,10 @@ export default function RunResultsPage() {
             <RunDiagnostics
               runId={runId}
               status={statusQ.data ?? null}
-              progress={finished ? cloneElement(progressStrip, { bare: true }) : null}
+              stages={vm.progress.stages}
+              elapsedS={vm.run.elapsed_s}
+              partialStages={vm.run.partial_stages}
+              moleculeLabels={labels}
             />
           </TabsContent>
         </Tabs>

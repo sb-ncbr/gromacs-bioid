@@ -27,7 +27,6 @@ import InputFilesTab from "../InputFilesTab";
 import SignaturesTab from "../SignaturesTab";
 import IdentifiersTab from "../IdentifiersTab";
 import VerificationTab from "../VerificationTab";
-import WarningsPanel from "../WarningsPanel";
 import { TECHNICAL_SECTIONS, moleculeLabels, verifiedViewFirst, type TechnicalSection } from "./technicalModel";
 
 export interface TechnicalDetailsProps {
@@ -155,9 +154,6 @@ export function TechnicalDetails({
               ) : (
                 <IdentifiersTab segment={segment} segmentLabel={label} segments={[]} identifiers={identifiers as never} />
               ))}
-            {s.key === "messages" && (
-              <WarningsPanel warnings={status?.warnings ?? []} criticalErrors={status?.critical_errors ?? []} moleculeLabels={labels} />
-            )}
           </TabsContent>
         ))}
       </Tabs>

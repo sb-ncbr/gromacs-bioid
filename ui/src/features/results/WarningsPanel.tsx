@@ -41,7 +41,7 @@ function lines(issues: Issue[]): Line[] {
   const byKey = new Map<string, Line>();
   for (const it of issues) {
     // one line per message and database (a failed search names its service)
-    const service = typeof it.details?.service === "string" ? it.details.service : "";
+    const service = typeof it.details?.service === "string" ? it.details.service.replace(/@sim$/, "") : "";
     const key = `${it.critical ? "!" : ""}${it.code}|${service}`;
     const line = byKey.get(key);
     if (line) {

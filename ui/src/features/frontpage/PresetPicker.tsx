@@ -1,4 +1,4 @@
-import { Scale, SlidersHorizontal, Target, Telescope, Zap, type LucideIcon } from "lucide-react";
+import { Pencil, Scale, SlidersHorizontal, Target, Telescope, Zap, type LucideIcon } from "lucide-react";
 import { cn } from "@e-infra/design-system";
 import type { RunPreset } from "./config";
 import { InfoTip } from "../../components/InfoTip";
@@ -39,7 +39,8 @@ export default function PresetPicker({
             Icon: ICONS[p.icon] ?? SlidersHorizontal, selected: p.id === active, pick: () => onPick(p),
           })),
           {
-            id: "custom", title: "Custom", description: "Your own settings: opens the advanced configuration.",
+            id: "custom", title: "Custom",
+            description: current ? "Your own settings: every option, and how long results are kept." : "Your own settings.",
             details: undefined, Icon: SlidersHorizontal, selected: !current, pick: onCustom,
           },
         ].map(({ id, title, description, details, Icon, selected, pick }) => (
@@ -68,13 +69,19 @@ export default function PresetPicker({
             </span>
             <span className="text-sm font-semibold text-text-heading">{title}</span>
             <span className="text-xs leading-snug text-text-muted">{description}</span>
+            {/* the whole tile opens the settings; once chosen, it says so */}
+            {id === "custom" && selected && (
+              <span className="mt-auto inline-flex items-center gap-1 rounded-md border border-primary/40 px-2 py-0.5 text-xs font-medium text-primary">
+                <Pencil className="h-3 w-3" aria-hidden /> Edit
+              </span>
+            )}
           </button>
         ))}
       </div>
       <p className="text-xs text-text-muted" aria-live="polite">
         {current
           ? current.details ?? current.description
-          : "Custom: your own settings. Pick a preset to start over from it."}
+          : "Custom: your own settings (Edit to change them). Pick a preset to start over from it."}
       </p>
     </div>
   );
