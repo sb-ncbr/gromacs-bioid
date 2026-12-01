@@ -16,7 +16,7 @@ import json
 import urllib.request
 from pathlib import Path
 
-BASE = "https://bioid-ceitec.dyn.cloud.e-infra.cz"
+BASE = "https://bioid.cerit-sc.cz"
 RUN = "1c2a4d4b-94cb-48ec-81a9-d0c0924af8bd"
 OUT = Path(__file__).resolve().parent.parent / "src_new" / "api" / "openapi_examples.json"
 

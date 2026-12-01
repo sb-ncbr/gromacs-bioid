@@ -4,7 +4,7 @@ Every run writes one JSON document with everything BioID found and how it got
 there. Download it with
 
 ```bash
-curl -o results.json https://bioid-ceitec.dyn.cloud.e-infra.cz/api/v1/runs/$RUN_ID/download/results.json
+curl -o results.json https://bioid.cerit-sc.cz/api/v1/runs/$RUN_ID/download/results.json
 ```
 
 It is large (1–5 MB for a small system, more for big ones). For the answer

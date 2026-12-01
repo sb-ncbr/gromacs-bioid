@@ -14,10 +14,10 @@ and deployment names.
 
 | | |
 |---|---|
-| Web application | <https://bioid-ceitec.dyn.cloud.e-infra.cz/> |
-| Documentation | <https://bioid-ceitec.dyn.cloud.e-infra.cz/documentation/> (source in `docs/site/`) |
-| REST API reference (Swagger) | <https://bioid-ceitec.dyn.cloud.e-infra.cz/docs> |
-| MCP server for AI assistants | `https://bioid-ceitec.dyn.cloud.e-infra.cz/mcp` ([setup](https://bioid-ceitec.dyn.cloud.e-infra.cz/documentation/mcp/)) |
+| Web application | <https://bioid.cerit-sc.cz/> |
+| Documentation | <https://bioid.cerit-sc.cz/documentation/> (source in `docs/site/`) |
+| REST API reference (Swagger) | <https://bioid.cerit-sc.cz/docs> |
+| MCP server for AI assistants | `https://bioid.cerit-sc.cz/mcp` ([setup](https://bioid.cerit-sc.cz/documentation/mcp/)) |
 
 The service runs on the e-INFRA CZ / CERIT-SC Kubernetes cloud for CEITEC.
 
@@ -75,7 +75,7 @@ cd ui && npx vite                                                           # UI
 Vite serves the UI on <http://localhost:5173> and proxies `/api`, `/runs`,
 `/files` and `/health` to the API on port 8000. Database locations are set in
 `config.ini`; without the local databases only the remote searches run. See
-[Developers](https://bioid-ceitec.dyn.cloud.e-infra.cz/documentation/developers/)
+[Developers](https://bioid.cerit-sc.cz/documentation/developers/)
 for more.
 
 ## Citation

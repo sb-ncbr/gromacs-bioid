@@ -4,7 +4,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 
-DEFAULT_URL = "https://bioid-ceitec.dyn.cloud.e-infra.cz"
+DEFAULT_URL = "https://bioid.cerit-sc.cz"
 
 
 def _float(name: str, default: float) -> float:

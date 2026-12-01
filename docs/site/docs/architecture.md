@@ -7,7 +7,7 @@ Components as deployed in namespace `ceitec-biodata-ns` (cluster
 every backend role; the role is chosen by the container command.
 
 ```text
- bioid-ceitec.dyn.cloud.e-infra.cz                      bat3-validation.dyn.cloud.e-infra.cz
+ bioid.cerit-sc.cz                      bat3-validation.dyn.cloud.e-infra.cz
  ---------------------------------                      ------------------------------------
   /              -> bat3-ceitec-bat3-web  (ui/, nginx)    /      -> validation-ui (nginx)
   /api /files /health /docs /openapi.json                         proxies -> validation-api

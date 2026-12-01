@@ -11,7 +11,7 @@ Every endpoint of the BioID REST API, with its parameters, answers and errors.
 trypsin example run, and the examples are that run's real answers. For the
 workflow and the concepts behind it, read the [REST API guide](rest-api.md).
 The OpenAPI document is at
-[/openapi.json](https://bioid-ceitec.dyn.cloud.e-infra.cz/openapi.json), for
+[/openapi.json](https://bioid.cerit-sc.cz/openapi.json), for
 generating clients.
 
 <div id="swagger-ui"></div>
@@ -21,7 +21,7 @@ generating clients.
 <script>
   window.addEventListener("load", function () {
     SwaggerUIBundle({
-      url: "https://bioid-ceitec.dyn.cloud.e-infra.cz/openapi.json",
+      url: "https://bioid.cerit-sc.cz/openapi.json",
       dom_id: "#swagger-ui",
       deepLinking: true,
       docExpansion: "list",

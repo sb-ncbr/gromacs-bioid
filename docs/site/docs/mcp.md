@@ -6,7 +6,7 @@ simulations to BioID, follow the run, and read and explain the
 identifications for you.
 
 ```text
-https://bioid-ceitec.dyn.cloud.e-infra.cz/mcp
+https://bioid.cerit-sc.cz/mcp
 ```
 
 It uses the **Streamable HTTP** transport and needs no account or API key.
@@ -18,7 +18,7 @@ everything it does, you could also do in the web application.
 ### Claude Code
 
 ```bash
-claude mcp add --transport http bioid https://bioid-ceitec.dyn.cloud.e-infra.cz/mcp
+claude mcp add --transport http bioid https://bioid.cerit-sc.cz/mcp
 ```
 
 Add `--scope user` to make it available in every project. Check it with
@@ -28,7 +28,7 @@ Add `--scope user` to make it available in every project. Check it with
 
 1. Open **Settings → Connectors** and choose **Add custom connector**.
 2. Name it `BioID` and enter the URL
-   `https://bioid-ceitec.dyn.cloud.e-infra.cz/mcp`. Leave the authentication
+   `https://bioid.cerit-sc.cz/mcp`. Leave the authentication
    settings empty.
 3. In a chat, enable the connector from the tools menu.
 
@@ -46,7 +46,7 @@ them accept a JSON configuration like this one:
   "mcpServers": {
     "bioid": {
       "type": "http",
-      "url": "https://bioid-ceitec.dyn.cloud.e-infra.cz/mcp"
+      "url": "https://bioid.cerit-sc.cz/mcp"
     }
   }
 }
@@ -54,7 +54,7 @@ them accept a JSON configuration like this one:
 
 Some clients call the type `streamable-http`, or only support local
 (stdio) servers. For those, the `mcp-remote` bridge works:
-`npx mcp-remote https://bioid-ceitec.dyn.cloud.e-infra.cz/mcp`.
+`npx mcp-remote https://bioid.cerit-sc.cz/mcp`.
 
 ## Tools
 
@@ -140,7 +140,7 @@ web page or the REST API's `config_json` for that.
     anything larger, use `prepare_upload` (the files go straight to the REST
     API), give `submit_structure` a public URL of the file (for example on
     Zenodo), or upload it on the
-    [web page](https://bioid-ceitec.dyn.cloud.e-infra.cz/) and ask the
+    [web page](https://bioid.cerit-sc.cz/) and ask the
     assistant about the run's `run_id`.
 
 ## Privacy

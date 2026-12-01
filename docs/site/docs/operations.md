@@ -3,6 +3,16 @@
 Running the BioID service on the CEITEC cluster (namespace
 `ceitec-biodata-ns`). Component layout: [Architecture](architecture.md).
 
+## Addresses
+
+BioID's official address is `https://bioid.cerit-sc.cz`. `bioid.ceitec.cz`
+serves the same site, and the original
+`bioid-ceitec.dyn.cloud.e-infra.cz` keeps working for links shared before
+December 2026. The two new names run on CERIT's current load balancer (Ingress
+class `nginx-traefik`, `deploy/bioid-ceitec-cz-ingress.yaml`); alert e-mail is
+still sent from the original name, as CERIT allows no e-mail from a name on
+that load balancer.
+
 ## Images
 
 | Image | Built from | Deployed to |
@@ -34,7 +44,7 @@ and the UI worker (and optionally a new frontend tag), in one step:
 4. Wait for `kubectl rollout status` on all of them.
 5. **Verify**: each pod's `imageID` digest, the served `index-*.js` hash of
    the web application, and `code_version` in
-   `GET https://bioid-ceitec.dyn.cloud.e-infra.cz/api/v1/capabilities`.
+   `GET https://bioid.cerit-sc.cz/api/v1/capabilities`.
 
 All of this is `deploy/release.sh` (since 2026-11-17 in the repository):
 
@@ -73,7 +83,7 @@ redis-py 5.0; every worker crash-looped and the release was rolled back).
 
 ## Admin page
 
-`https://bioid-ceitec.dyn.cloud.e-infra.cz/admin` is the operations
+`https://bioid.cerit-sc.cz/admin` is the operations
 dashboard: queues (pause, resume, purge), Celery workers and their runs,
 BioID deployments and pods (scale, restart, logs), runs (cancel, delete to
 trash, change retention), retention status and trash (restore), storage,
