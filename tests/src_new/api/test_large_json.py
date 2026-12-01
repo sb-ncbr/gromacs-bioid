@@ -91,3 +91,24 @@ def test_requeue_of_a_large_run_reads_it_in_the_child(tmp_path, tiny_limit, monk
     fresh = json.loads((run / "results.json").read_text())
     assert fresh["pipeline"]["attempts"][0]["attempt"] == 1 and "data" not in fresh
     assert json.loads((run / "attempts" / "1" / "results.json").read_text()) == doc
+
+
+def test_one_child_parse_at_a_time_across_processes(tmp_path, monkeypatch):
+    """The lock is a file lock, held by the whole container's workers (2026-12-01)."""
+    import fcntl
+    from src_new.api import large_json
+    monkeypatch.setattr(large_json, "_CHILD_LOCK_PATH", str(tmp_path / "lock"))
+    monkeypatch.setattr(large_json, "INLINE_MAX_BYTES", 1)
+    big = tmp_path / "r.json"
+    big.write_text('{"a": 1}')
+    with open(tmp_path / "lock", "a") as other:  # another worker holds it
+        fcntl.flock(other, fcntl.LOCK_EX)
+        import threading
+        done = []
+        t = threading.Thread(target=lambda: done.append(large_json.load(big, dict)))
+        t.start()
+        t.join(1.0)
+        assert done == []  # waiting for the other worker
+        fcntl.flock(other, fcntl.LOCK_UN)
+    t.join(60)
+    assert done == [{"a": 1}]

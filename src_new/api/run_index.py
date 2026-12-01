@@ -85,13 +85,28 @@ def _index_path(runs_dir: Path, name: str) -> Path:
     return runs_dir / INDEX_DIR / f"{name}.json"
 
 
+#: A results.json this large that changed this recently belongs to a run still
+#: writing it: its previous summary is kept rather than parsing the file again
+#: on every listing (2026-12-01: a running mdval run, 272 MB, rewritten every
+#: few minutes). The summary catches up once the file stops changing.
+_BUSY_LARGE_S = 600
+
+
+def _busy_large(key: tuple[int, int]) -> bool:
+    import time
+    return key[0] > large_json.INLINE_MAX_BYTES and time.time() - key[1] / 1e9 < _BUSY_LARGE_S
+
+
 def _load_index(path: Path, key: tuple[int, int]):
-    """The stored summary when it was made from this exact results.json."""
+    """The stored summary when it was made from this exact results.json (or,
+    for a large file its run is still writing, from an earlier version)."""
     try:
         stored = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    if stored.get("v") != SUMMARY_VERSION or stored.get("key") != list(key):
+    if stored.get("v") != SUMMARY_VERSION:
+        return None
+    if stored.get("key") != list(key) and not _busy_large(key):
         return None
     return stored.get("summary")
 
@@ -148,7 +163,7 @@ def summaries(runs_dir: Path) -> list[dict[str, Any]]:
             key = (st.st_size, st.st_mtime_ns)
             with _lock:
                 hit = _cache.get(name)
-            if hit and hit[0] == key:
+            if hit and (hit[0] == key or _busy_large(key)):
                 found[name] = hit[1]
             else:
                 stale[name] = key
