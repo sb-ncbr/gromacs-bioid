@@ -6,6 +6,13 @@ fingerprint shared by the signature generator (F12), the verification gate
 
 Design + probe evidence: docs/CHEMISTRY_FIX_TODO.md
 (probe: neutral vs -2H dianion Tanimoto 0.889; true vs formula-mate 0.19).
+
+2026-12-01: metal-ligand bonds are broken first, by the standard rules of
+RDKit's MetalDisconnector (the ChEMBL standardizer; standard InChI does the
+same), so a structure whose Fe-N bonds were inferred from distances
+compares with database records that draw the metal as a separate ion (heme
+from an MD run vs PubChem heme: 0.455 -> 1.0). A molecule without a metal
+fingerprints exactly as before, so the label stays v1.
 """
 from __future__ import annotations
 
@@ -53,8 +60,22 @@ def skeletize_mol(mol: "Chem.Mol") -> Optional["Chem.Mol"]:
         return None
 
 
+def disconnect_metals(mol: "Chem.Mol") -> "Chem.Mol":
+    """The molecule with its metal-ligand bonds broken by the standard rules
+    (rdMolStandardize.MetalDisconnector); unchanged when it has no metal or
+    the disconnection fails."""
+    if mol is None:
+        return mol
+    try:
+        from rdkit.Chem.MolStandardize import rdMolStandardize
+        return rdMolStandardize.MetalDisconnector().Disconnect(Chem.Mol(mol))
+    except Exception as exc:  # never poison the pipeline on structure quirks
+        logger.warning("skeletize: metal disconnection failed: %s", exc)
+        return mol
+
+
 def skeleton_fp(mol: "Chem.Mol") -> Optional["DataStructs.ExplicitBitVect"]:
-    m = skeletize_mol(mol)
+    m = skeletize_mol(disconnect_metals(mol))
     if m is None:
         return None
     return AllChem.GetMorganFingerprintAsBitVect(m, SKELFP_RADIUS, nBits=SKELFP_BITS)
