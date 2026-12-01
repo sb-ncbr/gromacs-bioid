@@ -20,7 +20,7 @@ describe("settingsSummary", () => {
     expect(s.presetTitle).toBe("Fast");
     expect(s.changed).toHaveLength(1);
     expect(s.changed[0].value).toBe("60");
-    expect(s.sections.map((x) => x.section)).toEqual(["Verification", "Identifiers"]);
+    expect(s.sections.map((x) => x.section)).toEqual(["Verification", "Databases"]);
   });
 
   it("treats a run without a preset as Balanced", () => {

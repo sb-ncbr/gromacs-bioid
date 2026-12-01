@@ -28,7 +28,7 @@ import {
   Label,
   cn,
 } from "@e-infra/design-system";
-import { ChevronDown, Loader2, Settings2 } from "lucide-react";
+import { ChevronDown, Loader2 } from "lucide-react";
 import Dropzone from "./Dropzone";
 import ConfigEditor from "./ConfigEditor";
 import PresetPicker from "./PresetPicker";
@@ -44,7 +44,6 @@ import {
 } from "./config";
 import { api, apiErrorMessage, endpoints } from "../../lib/api/client";
 import { rememberOwnerToken } from "../../lib/ownerTokens";
-import { InfoTip } from "../../components/InfoTip";
 
 interface RunCreateResponse {
   run_id: string;
@@ -199,21 +198,6 @@ export default function UploadForm() {
           />
         )}
 
-        {/* Advanced configuration: the button itself opens it */}
-        <div className="flex items-center gap-1">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={openConfig}
-            disabled={optionsUnavailable}
-            className="gap-2"
-          >
-            <Settings2 className="h-4 w-4" aria-hidden />
-            Advanced configuration
-          </Button>
-          <InfoTip topic="settings" />
-        </div>
-
         {/* Submit */}
         <Button
           type="button"
@@ -249,9 +233,9 @@ export default function UploadForm() {
 
         {optionsUnavailable && (
           <Alert variant="warning">
-            <AlertTitle>Advanced configuration unavailable</AlertTitle>
+            <AlertTitle>Presets unavailable</AlertTitle>
             <AlertDescription>
-              The configuration options could not be loaded. You can still
+              The presets and settings could not be loaded. You can still
               start the annotation; it will use the recommended settings.
             </AlertDescription>
           </Alert>

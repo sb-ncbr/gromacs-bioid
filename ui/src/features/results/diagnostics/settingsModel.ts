@@ -4,7 +4,7 @@
  * /status (`preset`, `config`, b92); they are compared with that preset on
  * today's server defaults, so the summary lists only what was changed.
  */
-import { applyPreset, configDiff, fieldLabel, type ConfigOptions, type RunConfig } from "../../frontpage/config";
+import { applyPreset, configDiff, fieldLabel, humanLabel, type ConfigOptions, type RunConfig } from "../../frontpage/config";
 
 export interface SettingRow {
   label: string;
@@ -26,8 +26,9 @@ export function showValue(v: unknown): string {
   return String(v);
 }
 
+/** The section titles the configuration dialog uses (ConfigEditor). */
 function sectionTitle(section: string): string {
-  return section.charAt(0).toUpperCase() + section.slice(1).replace(/_/g, " ");
+  return section === "identifiers" ? "Databases" : humanLabel(section);
 }
 
 export function settingsSummary(

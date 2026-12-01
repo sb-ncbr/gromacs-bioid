@@ -1,16 +1,16 @@
 /**
- * Technical details (UI pass 2026-11-30): sections in pipeline order, the
+ * Technical details (UI pass 2026-11-30; Messages moved to Run diagnostics
+ * 2026-12-01): sections in pipeline order, the
  * molecule names the sections use, and which candidate view opens first.
  */
 import type { Molecule } from "../viewmodel";
 
-export type TechnicalSection = "input" | "signatures" | "candidates" | "messages";
+export type TechnicalSection = "input" | "signatures" | "candidates";
 
 export const TECHNICAL_SECTIONS: { key: TechnicalSection; label: string }[] = [
   { key: "input", label: "Input & parsing" },
   { key: "signatures", label: "Molecule descriptions" },
   { key: "candidates", label: "Database candidates" },
-  { key: "messages", label: "Messages" },
 ];
 
 function identified(m: Molecule): boolean {

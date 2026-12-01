@@ -66,8 +66,11 @@ export const RESOLVER_HUMAN_NAMES: Record<string, string> = {
  * Falls back to the raw resolver name if not in the map.
  */
 export function resolverHumanName(resolver?: string | null): string {
-  if (!resolver) return "a search";
-  return RESOLVER_HUMAN_NAMES[resolver] ?? resolver;
+  // the catalog sentence reads "The {resolver_human} did not complete"
+  if (!resolver) return "search";
+  // a similarity search ("blast_nr_protein@sim") is the same database
+  const base = resolver.replace(/@sim$/, "");
+  return RESOLVER_HUMAN_NAMES[base] ?? base;
 }
 
 /**
@@ -80,7 +83,7 @@ export function parseResolverMessage(message: string): {
   generator: string;
   error: string;
 } {
-  const m = message.match(/^\s*([\w-]+)\s*\(([^)]*)\)\s*:\s*(.*)$/s);
+  const m = message.match(/^\s*([\w@.-]+)\s*\(([^)]*)\)\s*:\s*(.*)$/s);
   if (!m) return { resolver: "", generator: "", error: message };
   return { resolver: m[1], generator: m[2], error: m[3].trim() };
 }
@@ -157,7 +160,7 @@ export const CATALOG_CODES: CatalogCode[] = [
     stage: "prepare",
     user_title: "Structure appears split across periodic boundaries",
     user_what: "Molecules look broken across the edges of the simulation box.",
-    user_action: "Re-run with 'Unwrap periodic boundaries' enabled (Advanced configuration → Loader).",
+    user_action: "Re-run with 'Unwrap periodic boundaries' enabled (Custom preset → Loader).",
     details_show: ["bond_jumps", "backbone_jumps"],
   },
   {
