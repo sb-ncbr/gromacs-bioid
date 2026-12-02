@@ -1,11 +1,12 @@
 # BioID's Kubernetes identities (GitHub #54).
 #   kubectl -n ceitec-biodata-ns apply -f deploy/bioid-rbac.yaml
-# Apply before the deployments refer to these accounts (deploy/sa-harden.sh).
+# Apply before the deployments refer to these accounts (release.sh refuses without them).
 #
 # bioid-api: the API, for the admin page only (src_new/api/admin.py). It reads
 # and patches BioID's deployments by name, lists pods and reads their logs,
 # deletes pods (the API allows only BioID's pods; a Role cannot name pods
-# that do not exist yet), and turns the BLAST NVMe copies on and off.
+# that do not exist yet), turns the BLAST NVMe copies on and off, and keeps
+# the admin password set on the admin page in bioid-admin-password.
 # bioid-workload: everything else. No token is mounted, no grants.
 #
 # The namespace `default` account and its grant-namespace-permissions binding
@@ -22,6 +23,18 @@ metadata:
   name: bioid-workload
   labels: {app: bioid}
 automountServiceAccountToken: false
+---
+# Empty until the password is changed on the admin page; re-applying this file
+# keeps the hash (it is not in the manifest). Recovery: remove the key
+#   kubectl -n ceitec-biodata-ns patch secret bioid-admin-password --type=json \
+#     -p '[{"op":"remove","path":"/data/hash"}]'
+# and BAT3_ADMIN_PASSWORD works again.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: bioid-admin-password
+  labels: {app: bioid}
+type: Opaque
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
@@ -70,6 +83,11 @@ rules:
   - apiGroups: [""]
     resources: ["persistentvolumeclaims"]
     verbs: ["create"]
+  # the password set on the admin page (a scrypt hash; PASSWORD_SECRET)
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: [bioid-admin-password]
+    verbs: ["get", "patch"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding

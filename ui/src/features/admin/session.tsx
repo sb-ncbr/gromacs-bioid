@@ -3,7 +3,7 @@ import { createContext, useContext, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { apiErrorMessage } from "../../lib/api/client";
-import { isUnauthorized } from "../../lib/api/admin";
+import { isUnauthorized, type AdminSession } from "../../lib/api/admin";
 
 export const OVERVIEW_KEY = ["admin", "overview"] as const;
 
@@ -11,6 +11,8 @@ interface AdminContext {
   token: string;
   /** Drops the token and shows the sign-in form (with `message`, if any). */
   signOut: (message?: string) => void;
+  /** Replaces the session (after a password change ended the old one). */
+  renew: (session: AdminSession) => void;
   /** Days a deleted run stays restorable (null if the retention section failed). */
   graceDays: number | null;
 }

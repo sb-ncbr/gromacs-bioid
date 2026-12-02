@@ -422,6 +422,12 @@ export interface TrafficStats {
   raw_days: number;
 }
 
+export interface PasswordInfo {
+  /** "page": changed on this page; "env": BAT3_ADMIN_PASSWORD. */
+  source: "page" | "env";
+  min_length: number;
+}
+
 export interface AdminSession {
   token: string;
   /** Unix seconds. */
@@ -542,6 +548,10 @@ export const adminApi = {
   login: (password: string) =>
     request<AdminSession>("/login", null, { method: "POST", body: JSON.stringify({ password }) }),
   overview: (token: string) => request<AdminOverview>("/overview", token),
+  passwordInfo: (token: string) => request<PasswordInfo>("/password", token),
+  /** Ends every session; the answer is a new one. */
+  changePassword: (token: string, current: string, next: string) =>
+    post<AdminSession>("/password", token, { current, new: next }),
   traffic: (token: string, window: TrafficWindow) =>
     request<TrafficStats>(`/traffic?window=${seg(window)}`, token),
   cache: (token: string) => request<CacheStats>("/cache", token),

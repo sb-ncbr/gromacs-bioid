@@ -25,7 +25,7 @@ export type TabId = (typeof TABS)[number]["id"];
 /** Tab of a URL hash ("#services"); older section anchors map to their tab. */
 export function tabFromHash(hash: string): TabId {
   const id = hash.replace(/^#/, "").replace(/-title$/, "");
-  const alias: Record<string, TabId> = { workers: "queues", reports: "checks", retention: "storage", limits: "storage" };
+  const alias: Record<string, TabId> = { workers: "queues", reports: "checks", retention: "storage", limits: "storage", password: "storage" };
   const found = TABS.find((t) => t.id === id)?.id ?? alias[id];
   return found ?? "overview";
 }
