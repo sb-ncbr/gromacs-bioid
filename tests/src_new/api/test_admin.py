@@ -349,6 +349,7 @@ def test_blast_services_report_their_health(monkeypatch):
 
     import requests
     monkeypatch.setattr(requests, "get", fake_get)
+    monkeypatch.setattr(admin, "_k8s", lambda: (_ for _ in ()).throw(RuntimeError("no cluster")))
     rows = {r["db"]: r for r in admin._blast_services()}
     assert set(rows) == {"nr", "nt", "core_nt", "uniref50"}
     assert rows["nr"]["state"] == "staging" and rows["nr"]["staging"]["files_total"] == 2
@@ -424,6 +425,22 @@ def test_nvme_copy_off_frees_the_volume_and_on_copies_from_nfs(monkeypatch):
         assert c.post("/api/v1/admin/blast/nr/nvme", json={"on": "yes"}).status_code == 422
     finally:
         app.dependency_overrides.clear()
+
+
+def test_stopped_blast_service_is_not_asked(monkeypatch):
+    """2026-12-02: scaled to 0 = stopped (searches on NFS), no health request
+    and no connection error; its volume is reported so it can be freed."""
+    import requests
+    from src_new.api import admin
+    k = _FakeK8s()
+    k.replicas["bioid-blast-nr"] = 0
+    monkeypatch.setattr(admin, "_k8s", lambda: (k, k))
+    asked = []
+    monkeypatch.setattr(requests, "get", lambda url, timeout: asked.append(url) or (_ for _ in ()).throw(ConnectionError()))
+    nr = {r["db"]: r for r in admin._blast_services()}["nr"]
+    assert nr["state"] == "stopped" and nr["error"] == "" and nr["used_by_workers"] is False
+    assert nr["nvme"] == {"on": False, "replicas": 0, "volume": "Bound", "claim": "bioid-blast-nr-nvme", "size": "900Gi"}
+    assert not any("bioid-blast-nr" in u for u in asked)
 
 
 def test_campaign_limits_set_on_the_admin_page(env, client, monkeypatch):

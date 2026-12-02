@@ -5,6 +5,8 @@
  * release the NFS symlink points to; otherwise on NFS. The NVMe copy can be
  * turned off (the service stops and its volume is deleted: NVMe is
  * expensive) and on again (a new volume; the database is copied from NFS).
+ * A service scaled to 0 by hand keeps its volume: it can be started again
+ * (no copy) or its NVMe freed.
  */
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@e-infra/design-system";
 import { HardDrive, Power, PowerOff } from "lucide-react";
@@ -24,9 +26,10 @@ function NvmeControl({ s }: { s: BlastService }) {
   const nv = s.nvme;
   if (!nv || nv.on === null) return <span className="text-xs text-(--vm-muted)">–</span>;
   if (nv.volume === "deleting") return <ToneBadge tone="muted">freeing NVMe…</ToneBadge>;
-  return nv.on ? (
+  const kept = !nv.on && nv.volume != null;
+  const turnOff = (
     <ConfirmButton
-      label="Turn off"
+      label={kept ? "Free NVMe" : "Turn off"}
       ariaLabel={`Turn off the NVMe copy of ${s.db}`}
       icon={PowerOff}
       disabled={toggle.isPending}
@@ -41,7 +44,9 @@ function NvmeControl({ s }: { s: BlastService }) {
       destructive
       onConfirm={() => toggle.mutate(false)}
     />
-  ) : (
+  );
+  if (nv.on) return turnOff;
+  const turnOn = (
     <ConfirmButton
       label="Turn on"
       ariaLabel={`Turn on the NVMe copy of ${s.db}`}
@@ -49,17 +54,34 @@ function NvmeControl({ s }: { s: BlastService }) {
       disabled={toggle.isPending}
       title={`Turn on the NVMe copy of ${s.db}?`}
       description={
-        <p>A {nv.size} NVMe volume is created and the service copies {s.db} from NFS (hours for nr and nt);
-          searches use it once the copy is complete.</p>
+        kept ? (
+          <p>The {s.db} service starts again on its NVMe volume (no copy); it needs CPU free on that node.</p>
+        ) : (
+          <p>A {nv.size} NVMe volume is created and the service copies {s.db} from NFS (hours for nr and nt);
+            searches use it once the copy is complete.</p>
+        )
       }
       confirmLabel="Turn on"
       onConfirm={() => toggle.mutate(true)}
     />
   );
+  return kept ? (
+    <div className="flex justify-end gap-2">
+      {turnOn}
+      {turnOff}
+    </div>
+  ) : (
+    turnOn
+  );
 }
 
 function StateBadge({ s }: { s: BlastService }) {
-  if (s.nvme?.on === false) return <ToneBadge tone="muted">off (NFS)</ToneBadge>;
+  if (s.nvme?.on === false)
+    return s.nvme.volume != null ? (
+      <ToneBadge tone="muted" title="stopped; the NVMe volume is kept">stopped (NFS), NVMe kept</ToneBadge>
+    ) : (
+      <ToneBadge tone="muted">off (NFS)</ToneBadge>
+    );
   if (s.used_by_workers) return <ToneBadge tone="ok">serving</ToneBadge>;
   if (s.state === "ready") return <ToneBadge tone="info" title="ready, but NFS points to another release">ready, not used</ToneBadge>;
   if (s.state === "staging") return <ToneBadge tone="muted">{s.staging?.finished ? "downloaded" : "downloading"}</ToneBadge>;

@@ -551,6 +551,10 @@ def _blast_services() -> list[dict]:
             row["nfs_release"] = release_of(db_paths[db])
         except Exception:
             row["nfs_release"] = None
+        if row["nvme"].get("replicas") == 0:  # stopped on purpose: nothing to ask
+            row.update(state="stopped", error="", used_by_workers=False)
+            out.append(row)
+            continue
         try:
             h = requests.get(f"{url}/health", timeout=2).json()
             st = h.get("staging") or {}
