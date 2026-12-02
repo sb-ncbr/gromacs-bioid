@@ -15,7 +15,7 @@ from src_new.api.main import app
 
 class FakeRedis:
     def __init__(self):
-        self.kv, self.lists, self.sets = {}, {"validation.ui.celery": 3}, {}
+        self.kv, self.lists, self.sets, self.ttls = {}, {"validation.ui.celery": 3}, {}, {}
 
     def get(self, k):
         return self.kv.get(k)
@@ -25,7 +25,10 @@ class FakeRedis:
         return self.kv[k]
 
     def expire(self, k, s):
-        pass
+        self.ttls[k] = s
+
+    def ttl(self, k):
+        return self.ttls.get(k, -1) if k in self.kv else -2
 
     def llen(self, k):
         return self.lists.get(k, 0)
@@ -96,11 +99,42 @@ def test_admin_disabled_without_password(env, client, monkeypatch):
     assert client.post("/api/v1/admin/login", json={"password": ""}).status_code == 503
 
 
-def test_failed_logins_are_throttled(env, client):
-    for _ in range(10):
-        client.post("/api/v1/admin/login", json={"password": "nope"})
-    r = client.post("/api/v1/admin/login", json={"password": "correct horse"})
-    assert r.status_code == 429
+def _login_from(client, ip, password):
+    from src_new.api.routes import runs
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(runs, "_requester_ip", lambda request: ip)
+        return client.post("/api/v1/admin/login", json={"password": password})
+
+
+def test_failed_logins_are_throttled_per_address(env, client):
+    for _ in range(11):
+        _login_from(client, "198.51.100.1", "nope")
+    wrong = _login_from(client, "198.51.100.1", "nope")
+    right = _login_from(client, "198.51.100.1", "correct horse")
+    assert wrong.status_code == right.status_code == 429
+    assert wrong.json() == right.json()  # the password is not checked
+    key = admin._login_key("198.51.100.1")
+    assert env.redis.ttls[key] == admin.LOGIN_WINDOW_S  # the bucket expires
+    del env.redis.kv[key]  # expired
+    assert _login_from(client, "198.51.100.1", "correct horse").status_code == 200
+
+
+def test_other_clients_cannot_lock_the_admin_out(env, client):
+    """GitHub #53: no IP-independent bucket gates the login."""
+    for n in range(200):
+        _login_from(client, f"203.0.113.{n % 20}", "nope")
+    assert _login_from(client, "192.0.2.10", "correct horse").status_code == 200
+    assert all(k.startswith("bioid:admin:fail:") and len(k) == len("bioid:admin:fail:") + 32
+               for k in env.redis.kv)
+
+
+def test_login_works_without_redis(env, client, monkeypatch):
+    class Down:
+        def __getattr__(self, name):
+            raise ConnectionError("redis down")
+    monkeypatch.setattr(security, "_redis", Down())
+    assert _login_from(client, "198.51.100.1", "nope").status_code == 401
+    assert _login_from(client, "198.51.100.1", "correct horse").status_code == 200
 
 
 def test_password_change_invalidates_sessions(env, client, monkeypatch):
