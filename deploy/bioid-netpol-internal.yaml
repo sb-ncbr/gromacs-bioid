@@ -1,0 +1,73 @@
+# NetworkPolicies, stage 1 (GitHub #55): BioID's internal services accept
+# connections only from their known clients. Ingress only; egress comes later.
+#   kubectl -n ceitec-biodata-ns apply -f deploy/bioid-netpol-internal.yaml
+# Undo: kubectl -n ceitec-biodata-ns delete -f deploy/bioid-netpol-internal.yaml
+#
+# Each policy selects one BioID service by its `app` label; other teams' pods
+# in this shared namespace are not selected and keep their behaviour. The CNI
+# is Calico, which enforces these. Not affected: `kubectl exec` (release.sh
+# reads queue lengths that way), kubelet probes, and the NFS/PVC mounts.
+#
+# Clients (2026-12-02 inventory of the live env):
+#   bat3-redis         broker: API, the worker pools, the legacy validation-api/-worker
+#   bioid-cache-redis  shared cache: API, the worker pools
+#   bioid-blast-*      search services: the worker pools, API (/health on the admin page)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: bioid-broker-ingress
+  labels: {app: bioid}
+spec:
+  podSelector:
+    matchLabels: {app: bat3-redis}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - {key: app, operator: In, values: [bat3-ceitec-bat3-api, bat3-ui-worker, bat3-repo-worker,
+                                                  bat3-ceitec-bat3-worker, bioid-darkmatter-worker]}
+        - podSelector:
+            matchExpressions:
+              - {key: app, operator: In, values: [validation-api, validation-worker]}
+      ports:
+        - {protocol: TCP, port: 6379}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: bioid-cache-ingress
+  labels: {app: bioid}
+spec:
+  podSelector:
+    matchLabels: {app: bioid-cache-redis}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - {key: app, operator: In, values: [bat3-ceitec-bat3-api, bat3-ui-worker, bat3-repo-worker,
+                                                  bat3-ceitec-bat3-worker, bioid-darkmatter-worker]}
+      ports:
+        - {protocol: TCP, port: 6379}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: bioid-blast-ingress
+  labels: {app: bioid}
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app
+        operator: In
+        values: [bioid-blast-nr, bioid-blast-nt, bioid-blast-core-nt, bioid-blast-uniref50]
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - {key: app, operator: In, values: [bat3-ceitec-bat3-api, bat3-ui-worker, bat3-repo-worker,
+                                                  bat3-ceitec-bat3-worker, bioid-darkmatter-worker]}
+      ports:
+        - {protocol: TCP, port: 8080}
