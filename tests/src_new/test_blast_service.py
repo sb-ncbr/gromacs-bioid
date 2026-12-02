@@ -136,6 +136,18 @@ def test_worker_searches_nfs_when_the_service_is_not_ready(server, blastp, tmp_p
                                               "reason": "state staging"}
 
 
+def test_health_probe_of_a_stopped_service_is_not_a_service_call(monkeypatch):
+    """2026-12-02: services scaled to 0 showed as failing ConnectionErrors on
+    the admin page; only searches count."""
+    from src_new import service_stats
+    recorded = []
+    monkeypatch.setattr(service_stats, "record", lambda *a, **k: recorded.append(a))
+    service_stats.install_http_hook()
+    svc._health.clear()
+    assert svc.health("http://127.0.0.1:9") is None  # refused
+    assert recorded == []
+
+
 def test_worker_searches_nfs_on_another_release(server, blastp, tmp_path):
     s, url, db = server
     s.stage()

@@ -83,10 +83,12 @@ def health(url: str, now: Optional[float] = None) -> Optional[dict[str, Any]]:
     cached = _health.get(url)
     if cached and now - cached[0] < HEALTH_TTL_S:
         return cached[1]
+    # urllib, not requests: a probe is not a service call (service_stats counts
+    # every requests call; a stopped service was shown failing, 2026-12-02)
+    import urllib.request
     try:
-        import requests
-        r = requests.get(f"{url.rstrip('/')}/health", timeout=HEALTH_TIMEOUT_S)
-        body = r.json() if r.status_code == 200 else None
+        with urllib.request.urlopen(f"{url.rstrip('/')}/health", timeout=HEALTH_TIMEOUT_S) as r:
+            body = json.loads(r.read()) if r.status == 200 else None
     except Exception:
         body = None
     _health[url] = (now, body)
