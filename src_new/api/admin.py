@@ -1,7 +1,9 @@
 """Admin API for the /admin page (one-page operations dashboard).
 
 Auth: POST /api/v1/admin/login with the password in BAT3_ADMIN_PASSWORD
-(unset = admin disabled, 503). It returns a signed session token (12 h) for
+(unset = admin disabled, 503), or the one set on the admin page (POST
+/password; a scrypt hash in the Secret PASSWORD_SECRET, which then replaces
+the env password). It returns a signed session token (12 h) for
 `Authorization: Bearer`. Failed logins are limited per address (10 per
 15 min), the address behind the trusted proxies (#24). There is no global
 limit: other clients' failures never lock an admin out (#53).
@@ -66,15 +68,77 @@ def _runs_dir() -> Path:
 
 # -- auth ------------------------------------------------------------------------
 
-def _password() -> str:
+#: The password set on the admin page: a scrypt hash under `hash` in this
+#: Secret, which only the API's account may read or patch (deploy/bioid-rbac.yaml;
+#: workers can write the runs volume, so not there). Recovery: remove the key,
+#: and BAT3_ADMIN_PASSWORD works again.
+PASSWORD_SECRET = "bioid-admin-password"
+MIN_PASSWORD = 12
+_stored: tuple[float, Optional[str]] = (0.0, None)
+
+
+def _password_core():
+    """The CoreV1Api for the password Secret; None outside a cluster (the env password only)."""
+    try:
+        return _k8s()[1]
+    except Exception:
+        return None
+
+
+def _stored_hash() -> Optional[str]:
+    """The page-set hash (cached 10 s). A failed read keeps the last known
+    hash, or is a 503: it never falls back to the env password."""
+    global _stored
+    at, value = _stored
+    if at and time.time() - at < 10:
+        return value
+    core = _password_core()
+    if core is None:
+        return None
+    try:
+        data = core.read_namespaced_secret(PASSWORD_SECRET, NAMESPACE).data or {}
+        value = base64.b64decode(data["hash"]).decode() if data.get("hash") else None
+    except Exception as exc:
+        if not _not_found(exc):
+            log.warning("admin: cannot read %s: %s", PASSWORD_SECRET, exc)
+            if at:
+                return value
+            raise HTTPException(status_code=503, detail="Cannot check the password right now; try again.")
+        value = None
+    _stored = (time.time(), value)
+    return value
+
+
+def _credential() -> str:
+    """The page-set hash, else the env password; 503 when neither."""
+    stored = _stored_hash()
+    if stored:
+        return stored
     pw = os.environ.get("BAT3_ADMIN_PASSWORD", "")
     if not pw:
         raise HTTPException(status_code=503, detail="Admin is not configured on this server.")
     return pw
 
 
+def _hash_password(password: str) -> str:
+    salt = os.urandom(16)
+    n, r, p = 2 ** 14, 8, 1
+    dk = hashlib.scrypt(password.encode(), salt=salt, n=n, r=r, p=p)
+    return f"scrypt${n}${r}${p}${salt.hex()}${dk.hex()}"
+
+
+def _check_password(given: str) -> bool:
+    stored = _stored_hash()
+    if not stored:
+        return hmac.compare_digest(given.encode(), _credential().encode())
+    _, n, r, p, salt, dk = stored.split("$")
+    got = hashlib.scrypt(given.encode(), salt=bytes.fromhex(salt), n=int(n), r=int(r), p=int(p))
+    return hmac.compare_digest(got.hex(), dk)
+
+
 def _signing_key() -> bytes:
-    return hashlib.sha256(("bioid-admin|" + _password() + "|" +
+    # a new password (env or page) invalidates every session
+    return hashlib.sha256(("bioid-admin|" + _credential() + "|" +
                            os.environ.get("BAT3_IP_HASH_KEY", "")).encode()).digest()
 
 
@@ -82,6 +146,11 @@ def _sign(payload: dict[str, Any]) -> str:
     body = base64.urlsafe_b64encode(json.dumps(payload).encode()).decode().rstrip("=")
     mac = hmac.new(_signing_key(), body.encode(), hashlib.sha256).hexdigest()
     return f"{body}.{mac}"
+
+
+def _new_session() -> dict:
+    exp = int(time.time()) + SESSION_S
+    return {"token": _sign({"exp": exp}), "expires_at": exp}
 
 
 def require_admin(authorization: Optional[str] = Header(None)) -> None:
@@ -137,12 +206,48 @@ async def login(request: Request, body: dict = Body(...)) -> dict:
     from .routes.runs import _requester_ip
     ip = _requester_ip(request)
     _login_throttle(ip)
-    given = str(body.get("password") or "")
-    if not hmac.compare_digest(given.encode(), _password().encode()):
+    if not _check_password(str(body.get("password") or "")):
         _login_failed(ip)
         raise HTTPException(status_code=401, detail="Wrong password.")
-    exp = int(time.time()) + SESSION_S
-    return {"token": _sign({"exp": exp}), "expires_at": exp}
+    return _new_session()
+
+
+@router.get("/password", dependencies=[Depends(require_admin)])
+async def password_info() -> dict:
+    return {"source": "page" if _stored_hash() else "env", "min_length": MIN_PASSWORD}
+
+
+@router.post("/password", dependencies=[Depends(require_admin)])
+async def change_password(request: Request, body: dict = Body(...)) -> dict:
+    """Change the admin password. Every session ends; the answer is a new
+    one. A wrong current password counts as a failed sign-in (403, so the
+    page keeps the session)."""
+    global _stored
+    from .routes.runs import _requester_ip
+    ip = _requester_ip(request)
+    _login_throttle(ip)
+    current, new = str(body.get("current") or ""), str(body.get("new") or "")
+    if not _check_password(current):
+        _login_failed(ip)
+        raise HTTPException(status_code=403, detail="The current password is wrong.")
+    if not MIN_PASSWORD <= len(new) <= 256:
+        raise HTTPException(status_code=422, detail=f"The new password needs {MIN_PASSWORD} to 256 characters.")
+    if new == current:
+        raise HTTPException(status_code=422, detail="The new password is the current one.")
+    core = _password_core()
+    if core is None:
+        raise HTTPException(status_code=503, detail="Only BAT3_ADMIN_PASSWORD works outside the cluster.")
+    hashed = _hash_password(new)
+    try:
+        core.patch_namespaced_secret(PASSWORD_SECRET, NAMESPACE, {"stringData": {"hash": hashed}})
+    except Exception as exc:
+        log.warning("admin: cannot store the password: %s", exc)
+        detail = (f"The Secret {PASSWORD_SECRET} does not exist (deploy/bioid-rbac.yaml)."
+                  if _not_found(exc) else "Could not store the new password.")
+        raise HTTPException(status_code=503, detail=detail)
+    _stored = (time.time(), hashed)
+    log.warning("admin: password changed on the admin page")
+    return _new_session()
 
 
 # -- helpers --------------------------------------------------------------------

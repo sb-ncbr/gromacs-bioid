@@ -59,6 +59,8 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setenv("BAT3_EXAMPLE_RUNS", '["example"]')
     r = FakeRedis()
     monkeypatch.setattr(security, "_redis", r)
+    monkeypatch.setattr(admin, "_password_core", lambda: None)  # env password only
+    monkeypatch.setattr(admin, "_stored", (0.0, None))
     admin._cache.clear()
     for rid, status in (("example", "success"), ("done", "success"), ("busy", "running")):
         (runs / rid).mkdir()
@@ -142,6 +144,75 @@ def test_password_change_invalidates_sessions(env, client, monkeypatch):
     monkeypatch.setenv("BAT3_ADMIN_PASSWORD", "new")
     assert client.post("/api/v1/admin/runs/done/retention", json={"retention": "preserve"},
                        headers=h).status_code == 401
+
+
+class FakeSecrets:
+    """The password Secret (CoreV1Api read/patch)."""
+    def __init__(self, fail=None):
+        self.data, self.fail, self.reads = {}, fail, 0
+
+    def read_namespaced_secret(self, name, ns):
+        assert name == admin.PASSWORD_SECRET
+        self.reads += 1
+        if self.fail:
+            raise self.fail
+        return SimpleNamespace(data=dict(self.data))
+
+    def patch_namespaced_secret(self, name, ns, body):
+        assert name == admin.PASSWORD_SECRET and set(body) == {"stringData"}
+        import base64
+        self.data = {k: base64.b64encode(v.encode()).decode() for k, v in body["stringData"].items()}
+
+
+def test_password_change(env, client, monkeypatch):
+    secrets = FakeSecrets()
+    monkeypatch.setattr(admin, "_password_core", lambda: secrets)
+    h = token(client)
+    assert client.get("/api/v1/admin/password", headers=h).json()["source"] == "env"
+    change = lambda cur, new, hh=h: client.post("/api/v1/admin/password", json={"current": cur, "new": new}, headers=hh)
+    assert change("wrong", "a much longer one").status_code == 403  # keeps the session
+    assert change("correct horse", "short").status_code == 422
+    r = change("correct horse", "battery staple 42")
+    assert r.status_code == 200
+    assert "battery" not in str(secrets.data) and admin._stored[1].startswith("scrypt$")
+    new_h = {"Authorization": f"Bearer {r.json()['token']}"}
+    assert client.get("/api/v1/admin/password", headers=h).status_code == 401  # every old session ends
+    assert client.get("/api/v1/admin/password", headers=new_h).json()["source"] == "page"
+    login = lambda pw: client.post("/api/v1/admin/login", json={"password": pw}).status_code
+    assert login("correct horse") == 401  # the env password no longer works
+    assert login("battery staple 42") == 200
+    # another API process reads the hash from the Secret
+    reads = secrets.reads
+    monkeypatch.setattr(admin, "_stored", (0.0, None))
+    assert login("battery staple 42") == 200 and secrets.reads == reads + 1
+    # recovery: the hash removed from the Secret, the env password again
+    secrets.data = {}
+    monkeypatch.setattr(admin, "_stored", (0.0, None))
+    assert login("correct horse") == 200
+
+
+def test_unreadable_password_secret_never_revives_the_env_password(env, client, monkeypatch):
+    secrets = FakeSecrets()
+    monkeypatch.setattr(admin, "_password_core", lambda: secrets)
+    h = token(client)
+    assert client.post("/api/v1/admin/password", json={"current": "correct horse", "new": "battery staple 42"},
+                       headers=h).status_code == 200
+    secrets.fail = RuntimeError("API server down")
+    monkeypatch.setattr(admin, "_stored", (time.time() - 60, admin._stored[1]))  # stale: re-read fails
+    assert client.post("/api/v1/admin/login", json={"password": "correct horse"}).status_code == 401
+    assert client.post("/api/v1/admin/login", json={"password": "battery staple 42"}).status_code == 200
+    monkeypatch.setattr(admin, "_stored", (0.0, None))  # nothing known: refuse
+    assert client.post("/api/v1/admin/login", json={"password": "correct horse"}).status_code == 503
+
+
+def test_password_change_needs_the_secret(env, client, monkeypatch):
+    secrets = FakeSecrets()
+    secrets.patch_namespaced_secret = lambda *a: (_ for _ in ()).throw(type("E", (Exception,), {"status": 404})())
+    monkeypatch.setattr(admin, "_password_core", lambda: secrets)
+    h = token(client)
+    r = client.post("/api/v1/admin/password", json={"current": "correct horse", "new": "battery staple 42"}, headers=h)
+    assert r.status_code == 503 and admin.PASSWORD_SECRET in r.json()["detail"]
+    assert client.post("/api/v1/admin/login", json={"password": "correct horse"}).status_code == 200
 
 
 def test_run_actions(env, client):

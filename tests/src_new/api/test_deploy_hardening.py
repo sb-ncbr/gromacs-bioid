@@ -31,6 +31,9 @@ def test_api_role_covers_what_the_admin_page_touches():
     assert set(admin.DEPLOYMENTS) <= names
     assert claims <= names
     assert "default" not in re.findall(r"name: (\S+)", rbac)  # never the shared account
+    # secrets: the admin password one only, by name
+    rule = re.search(r'resources: \["secrets"\]\n\s+resourceNames: \[([^\]]*)\]', rbac)
+    assert rule and rule.group(1).strip() == admin.PASSWORD_SECRET
 
 
 def test_internal_services_have_ingress_policies():

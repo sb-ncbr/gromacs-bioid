@@ -17,6 +17,7 @@ import { CampaignsSection, QueuesWorkersSection } from "../features/admin/Queues
 import { DeploymentsSection } from "../features/admin/Deployments";
 import { RunsSection } from "../features/admin/Runs";
 import { LimitsSection, RetentionSection, StorageSection } from "../features/admin/RetentionStorage";
+import { PasswordSection } from "../features/admin/Password";
 import { AdminProvider, OVERVIEW_KEY } from "../features/admin/session";
 import { TrafficSection } from "../features/admin/Traffic";
 import { ChecksSection, ReportsSection } from "../features/admin/ChecksReports";
@@ -52,7 +53,15 @@ function useTab(): [TabId, (t: TabId) => void] {
   return [tab, setTab];
 }
 
-function Dashboard({ session, signOut }: { session: AdminSession; signOut: (message?: string) => void }) {
+function Dashboard({
+  session,
+  signOut,
+  renew,
+}: {
+  session: AdminSession;
+  signOut: (message?: string) => void;
+  renew: (session: AdminSession) => void;
+}) {
   const [live, setLive] = useState(true);
   const [tab, setTab] = useTab();
   const now = useNow(1_000);
@@ -76,9 +85,10 @@ function Dashboard({ session, signOut }: { session: AdminSession; signOut: (mess
     () => ({
       token: session.token,
       signOut,
+      renew,
       graceDays: data && !isSectionError(data.retention) ? data.retention.grace_days : null,
     }),
-    [session.token, signOut, data],
+    [session.token, signOut, renew, data],
   );
 
   const controls = (
@@ -203,6 +213,7 @@ function Dashboard({ session, signOut }: { session: AdminSession; signOut: (mess
                   <div className="grid gap-4">
                     <StorageSection storage={data.storage} />
                     <LimitsSection limits={data.limits} />
+                    <PasswordSection />
                   </div>
                 </div>
               </TabsContent>
@@ -240,6 +251,15 @@ export default function AdminPage() {
     [qc],
   );
 
+  const renew = useCallback(
+    (s: AdminSession) => {
+      saveSession(s);
+      setSession(s);
+      qc.removeQueries({ queryKey: ["admin"] });
+    },
+    [qc],
+  );
+
   if (!session) {
     return (
       <LoginCard
@@ -252,5 +272,5 @@ export default function AdminPage() {
       />
     );
   }
-  return <Dashboard session={session} signOut={signOut} />;
+  return <Dashboard session={session} signOut={signOut} renew={renew} />;
 }
