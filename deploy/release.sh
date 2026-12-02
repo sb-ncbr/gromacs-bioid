@@ -58,6 +58,17 @@ image_exists() {  # the registry sometimes answers non-JSON once: retry
   echo "REFUSE: image not found: $1" >&2; return 1
 }
 
+# GitHub #54: BioID's own ServiceAccounts; no-op once a deployment has its own.
+kubectl -n $NS get sa bioid-api bioid-workload >/dev/null \
+  || { echo "REFUSE: apply deploy/bioid-rbac.yaml first" >&2; exit 1; }
+identity() {  # identity <service account> <deployment>...
+  local token=false; [ "$1" = bioid-api ] && token=true
+  local sa=$1; shift
+  for d in "$@"; do
+    kubectl -n $NS patch deploy "$d" -p "{\"spec\":{\"template\":{\"spec\":{\"serviceAccountName\":\"$sa\",\"automountServiceAccountToken\":$token}}}}"
+  done
+}
+
 [ -z "$BACKEND" ] || image_exists "$REG/bat3-validation-api@$BACKEND"
 [ -z "$WEB" ] || image_exists "$REG/bat3-frontend:$WEB"
 [ -z "$DOCS" ] || image_exists "$REG/bat3-docs:$DOCS"
@@ -108,6 +119,7 @@ echo "snapshots: $SNAP/*.pre-$stamp.yaml"
 
 if [ -n "$BACKEND" ]; then
   IMG=$REG/bat3-validation-api@$BACKEND
+  identity bioid-workload bat3-ceitec-bat3-worker bat3-ui-worker ${REPO:+bat3-repo-worker}
   kubectl -n $NS set image deploy/bat3-ceitec-bat3-worker worker=$IMG cache-seed=$IMG
   kubectl -n $NS set env deploy/bat3-ceitec-bat3-worker -c worker BAT3_CODE_VERSION=git-$CODE
   kubectl -n $NS set image deploy/bat3-ui-worker ui-worker=$IMG
@@ -122,12 +134,16 @@ if [ -n "$BACKEND" ]; then
   for d in bat3-ceitec-bat3-worker bat3-ui-worker ${REPO:+bat3-repo-worker}; do
     kubectl -n $NS rollout status deploy/$d --timeout=1800s
   done
+  identity bioid-api bat3-ceitec-bat3-api
   kubectl -n $NS set image deploy/bat3-ceitec-bat3-api api=$IMG
   kubectl -n $NS set env deploy/bat3-ceitec-bat3-api -c api BAT3_CODE_VERSION=git-$CODE
 fi
-[ -z "$WEB" ] || kubectl -n $NS set image deploy/bat3-ceitec-bat3-web web=$REG/bat3-frontend:$WEB
-[ -z "$DOCS" ] || kubectl -n $NS set image deploy/validation-docs docs=$REG/bat3-docs:$DOCS
-[ -z "$MCP" ] || kubectl -n $NS set image deploy/bioid-mcp mcp=$REG/bioid-mcp:$MCP
+[ -z "$WEB" ] || { identity bioid-workload bat3-ceitec-bat3-web
+                  kubectl -n $NS set image deploy/bat3-ceitec-bat3-web web=$REG/bat3-frontend:$WEB; }
+[ -z "$DOCS" ] || { identity bioid-workload validation-docs
+                   kubectl -n $NS set image deploy/validation-docs docs=$REG/bat3-docs:$DOCS; }
+[ -z "$MCP" ] || { identity bioid-workload bioid-mcp
+                  kubectl -n $NS set image deploy/bioid-mcp mcp=$REG/bioid-mcp:$MCP; }
 
 for d in "${touched[@]}"; do
   kubectl -n $NS rollout status deploy/"$d" --timeout=40m | tail -1

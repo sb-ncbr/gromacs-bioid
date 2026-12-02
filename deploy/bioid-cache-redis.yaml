@@ -34,6 +34,8 @@ spec:
     metadata:
       labels: {app: bioid-cache-redis}
     spec:
+      serviceAccountName: bioid-workload  # no Kubernetes API (#54)
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 999

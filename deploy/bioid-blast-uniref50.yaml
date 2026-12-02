@@ -40,6 +40,8 @@ spec:
     metadata:
       labels: {app: bioid-blast-uniref50}
     spec:
+      serviceAccountName: bioid-workload  # no Kubernetes API (#54)
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000

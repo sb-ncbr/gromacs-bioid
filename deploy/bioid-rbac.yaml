@@ -1,0 +1,85 @@
+# BioID's Kubernetes identities (GitHub #54).
+#   kubectl -n ceitec-biodata-ns apply -f deploy/bioid-rbac.yaml
+# Apply before the deployments refer to these accounts (deploy/sa-harden.sh).
+#
+# bioid-api: the API, for the admin page only (src_new/api/admin.py). It reads
+# and patches BioID's deployments by name, lists pods and reads their logs,
+# deletes pods (the API allows only BioID's pods; a Role cannot name pods
+# that do not exist yet), and turns the BLAST NVMe copies on and off.
+# bioid-workload: everything else. No token is mounted, no grants.
+#
+# The namespace `default` account and its grant-namespace-permissions binding
+# are shared with other teams; this file does not touch them.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: bioid-api
+  labels: {app: bioid}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: bioid-workload
+  labels: {app: bioid}
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: bioid-api
+  labels: {app: bioid}
+rules:
+  # DEPLOYMENTS in admin.py; read, restart (template annotation), BLAST env patch
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    resourceNames: &deployments
+      - bat3-ui-worker
+      - bat3-repo-worker
+      - bat3-ceitec-bat3-worker
+      - bat3-ceitec-bat3-api
+      - bat3-ceitec-bat3-web
+      - bioid-mcp
+      - validation-docs
+      - bioid-blast-nr
+      - bioid-blast-nt
+      - bioid-blast-core-nt
+      - bioid-blast-uniref50
+      - bat3-redis
+    verbs: ["get", "patch"]
+  - apiGroups: ["apps"]
+    resources: ["deployments/scale"]
+    resourceNames: *deployments
+    verbs: ["get", "patch"]
+  # the deployments' pods (label selector), their logs, delete = restart one pod
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["list", "delete"]
+  - apiGroups: [""]
+    resources: ["pods/log"]
+    verbs: ["get"]
+  # data volumes (usage on the page) and the BLAST NVMe copies (BLAST_SERVICES)
+  - apiGroups: [""]
+    resources: ["persistentvolumeclaims"]
+    resourceNames: [bat3-runs-data-ceitec, bat3-databases-data-ceitec]
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["persistentvolumeclaims"]
+    resourceNames: [bioid-blast-nr-nvme, bioid-blast-nt-nvme, bioid-blast-core-nt-nvme,
+                    bioid-blast-uniref50-nvme]
+    verbs: ["get", "delete"]
+  - apiGroups: [""]
+    resources: ["persistentvolumeclaims"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: bioid-api
+  labels: {app: bioid}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: bioid-api
+subjects:
+  - kind: ServiceAccount
+    name: bioid-api

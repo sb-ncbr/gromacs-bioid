@@ -19,6 +19,7 @@ spec:
       labels:
         app: bioid-mcp
     spec:
+      serviceAccountName: bioid-workload  # no Kubernetes API (#54)
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true

@@ -27,6 +27,8 @@ spec:
       labels:
         app: bat3-repo-worker
     spec:
+      serviceAccountName: bioid-workload  # no Kubernetes API (#54)
+      automountServiceAccountToken: false
       containers:
       - command:
         - celery
