@@ -3,7 +3,8 @@
 Auth: POST /api/v1/admin/login with the password in BAT3_ADMIN_PASSWORD
 (unset = admin disabled, 503). It returns a signed session token (12 h) for
 `Authorization: Bearer`. Failed logins are limited per address (10 per
-15 min) and globally (100 per hour).
+15 min), the address behind the trusted proxies (#24). There is no global
+limit: other clients' failures never lock an admin out (#53).
 
 Kubernetes actions are limited to BioID's own deployments (DEPLOYMENTS);
 the namespace also runs other teams' workloads and the validation stack,
@@ -97,31 +98,36 @@ def require_admin(authorization: Optional[str] = Header(None)) -> None:
         raise HTTPException(status_code=401, detail="The admin session expired; sign in again.")
 
 
+LOGIN_FAILS, LOGIN_WINDOW_S = 10, 900
+
+
+def _login_key(ip: Optional[str]) -> str:
+    return f"bioid:admin:fail:{security.ip_hash(ip) or 'unknown'}"
+
+
 def _login_throttle(ip: Optional[str]) -> None:
+    """429 when this address failed too often. Only the requester's own
+    failures count (GitHub #53); Redis unavailable = no throttle."""
     client = security._redis_client()
     if client is None:
         return
-    keys = [(f"bioid:admin:fail:{security.ip_hash(ip)}", 10, 900),
-            ("bioid:admin:fail:all", 100, 3600)]
     try:
-        for key, limit, _ in keys:
-            if int(client.get(key) or 0) >= limit:
-                raise HTTPException(status_code=429, headers={"Retry-After": "900"},
-                                    detail="Too many failed sign-ins; try again in 15 minutes.")
-    except HTTPException:
-        raise
+        blocked = int(client.get(_login_key(ip)) or 0) >= LOGIN_FAILS
     except Exception:
-        pass
+        return
+    if blocked:
+        raise HTTPException(status_code=429, headers={"Retry-After": str(LOGIN_WINDOW_S)},
+                            detail="Too many failed sign-ins; try again in 15 minutes.")
 
 
 def _login_failed(ip: Optional[str]) -> None:
     client = security._redis_client()
     if client is None:
         return
+    key = _login_key(ip)
     try:
-        for key, ttl in ((f"bioid:admin:fail:{security.ip_hash(ip)}", 900), ("bioid:admin:fail:all", 3600)):
-            if int(client.incr(key)) == 1:
-                client.expire(key, ttl)
+        if int(client.incr(key)) == 1 or client.ttl(key) < 0:
+            client.expire(key, LOGIN_WINDOW_S)
     except Exception:
         pass
 
