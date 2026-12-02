@@ -43,7 +43,7 @@ spec:
         fsGroup: 999
       containers:
         - name: redis
-          image: redis:8-alpine
+          image: redis:8.12.0-alpine  # exact: a node with an older cached 8.x cannot read the saved data
           args: ["redis-server", "--maxmemory", "40gb", "--maxmemory-policy", "volatile-lru",
                  "--dir", "/data", "--save", "3600 1", "--appendonly", "no", "--timeout", "0"]
           ports:

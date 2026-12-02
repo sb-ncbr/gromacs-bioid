@@ -9,7 +9,7 @@
 # reads queue lengths that way), kubelet probes, and the NFS/PVC mounts.
 #
 # Clients (2026-12-02 inventory of the live env):
-#   bat3-redis         broker: API, the worker pools, the legacy validation-api/-worker
+#   bat3-redis         broker: API, the worker pools
 #   bioid-cache-redis  shared cache: API, the worker pools
 #   bioid-blast-*      search services: the worker pools, API (/health on the admin page)
 apiVersion: networking.k8s.io/v1
@@ -27,9 +27,6 @@ spec:
             matchExpressions:
               - {key: app, operator: In, values: [bat3-ceitec-bat3-api, bat3-ui-worker, bat3-repo-worker,
                                                   bat3-ceitec-bat3-worker, bioid-darkmatter-worker]}
-        - podSelector:
-            matchExpressions:
-              - {key: app, operator: In, values: [validation-api, validation-worker]}
       ports:
         - {protocol: TCP, port: 6379}
 ---
