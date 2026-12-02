@@ -40,5 +40,18 @@ def test_internal_services_have_ingress_policies():
     netpol = (DEPLOY / "bioid-netpol-internal.yaml").read_text()
     for app in ["bat3-redis", "bioid-cache-redis"] + [row[1] for row in admin.BLAST_SERVICES]:
         assert app in netpol, app
-    # policies select BioID pods only, never the whole namespace
-    assert "podSelector: {}" not in netpol
+
+
+def test_public_services_admit_only_the_ingress_and_known_clients():
+    netpol = (DEPLOY / "bioid-netpol-ingress.yaml").read_text()
+    for app in ("bat3-ceitec-bat3-api", "bat3-ceitec-bat3-web", "bioid-mcp", "validation-docs"):
+        assert app in netpol, app
+    assert "kubernetes.io/metadata.name: kube-system" in netpol
+    # mdval submits to the repository queue in-cluster (mdval/bioid/client.py)
+    assert "mdval" in netpol
+
+
+@pytest.mark.parametrize("name", ["bioid-netpol-internal.yaml", "bioid-netpol-ingress.yaml"])
+def test_policies_select_bioid_pods_only(name):
+    netpol = (DEPLOY / name).read_text()
+    assert "podSelector: {}" not in netpol  # never the whole shared namespace

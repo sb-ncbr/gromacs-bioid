@@ -1,0 +1,53 @@
+# NetworkPolicies, stage 2 (GitHub #55): BioID's public services accept
+# connections only from the ingress controllers and their known clients.
+#   kubectl -n ceitec-biodata-ns apply -f deploy/bioid-netpol-ingress.yaml
+# Undo: kubectl -n ceitec-biodata-ns delete -f deploy/bioid-netpol-ingress.yaml
+#
+# Ingress controllers: CERIT runs them in kube-system (docs.cerit.io, Security
+# and Network Policy): Traefik (nginx-traefik: bioid.cerit-sc.cz,
+# bioid.ceitec.cz) and the legacy NGINX (nginx: the dyn host).
+#
+# The API also trusts X-Forwarded-For from any pod address (#24 trusts
+# 10.42.0.0/16), so a pod that reaches it directly can claim any client
+# address. Only these reach it now (2026-12-02 inventory):
+#   bat3-ceitec-bat3-web   nginx proxy_pass to the API
+#   bioid-mcp              BIOID_API_URL
+#   mdval, mdval-console   mdval/bioid/client.py (repository queue)
+#   bioid-campaign-rerun   k8s/campaign-rerun-*-job.yaml (BIOID_API)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: bioid-api-ingress
+  labels: {app: bioid}
+spec:
+  podSelector:
+    matchLabels: {app: bat3-ceitec-bat3-api}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+        - podSelector:
+            matchExpressions:
+              - {key: app, operator: In, values: [bat3-ceitec-bat3-web, bioid-mcp, mdval, mdval-console,
+                                                  bioid-campaign-rerun]}
+      ports:
+        - {protocol: TCP, port: 8000}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: bioid-public-ingress
+  labels: {app: bioid}
+spec:
+  podSelector:
+    matchExpressions:
+      - {key: app, operator: In, values: [bat3-ceitec-bat3-web, bioid-mcp, validation-docs]}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-system}
+      ports:
+        - {protocol: TCP, port: 8081}
+        - {protocol: TCP, port: 8080}
