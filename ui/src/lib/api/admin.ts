@@ -625,7 +625,7 @@ export interface BlastService {
   url: string;
   /** the release the NFS symlink points to (what workers search) */
   nfs_release: string | null;
-  /** staging | ready | error | "no answer" */
+  /** staging | ready | error | "no answer" | stopped (scaled to 0) */
   state: string;
   /** the release it serves (null while it has none) */
   release?: string | null;
