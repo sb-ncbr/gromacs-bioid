@@ -82,7 +82,9 @@ def explained_share(chains: dict[str, str], record_seqs: list[str]) -> Optional[
 
 
 def _derived_only(sources) -> bool:
-    names = {str(s).split("@", 1)[0] for s in sources or ()}
+    # AlphaFind (pooled into UniProt rows by accession) is structure
+    # corroboration, not a primary search: it does not lift a derived hit.
+    names = {str(s).split("@", 1)[0] for s in sources or ()} - {"alphafind_struct"}
     return bool(names) and names <= DERIVED_SOURCES
 
 

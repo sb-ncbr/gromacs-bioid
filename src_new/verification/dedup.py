@@ -112,7 +112,10 @@ _STRUCTURE_MODE_RESOLVERS = frozenset(
 # D-08 pooling: SWISSPROT_ID and UNIPROT_ID name the SAME accession
 # namespace searched by the same source (Swiss-Prot); their rows must pool
 # into ONE evidence family instead of forming never-merged twin groups.
-_POOL_IDENT_TYPES = {"SWISSPROT_ID": "UNIPROT_ID"}
+# AlphaFind reports AlphaFold DB models by their UniProt accession, so its
+# ALPHAFOLD_ID rows pool there too: alone they formed structure-only groups
+# that never reached verification (journal/polish2/alphafind_check.md).
+_POOL_IDENT_TYPES = {"SWISSPROT_ID": "UNIPROT_ID", "ALPHAFOLD_ID": "UNIPROT_ID"}
 
 
 def _resolver_source(resolver_name: str) -> str:
@@ -178,8 +181,12 @@ def normalize_identifier(identifier: str, ident_type: str) -> str:
         return str(identifier)
     
     elif ident_type_upper == "ALPHAFOLD_ID":
-        # Keep as-is
-        return identifier
+        # The UniProt accession, so it pools with UNIPROT_ID rows (an AFDB
+        # model id "AF-P12345-F1" names the same accession).
+        acc = identifier.strip().upper()
+        if acc.startswith("AF-"):
+            acc = acc[3:].rsplit("-F", 1)[0]
+        return acc
     
     else:
         # Default: strip whitespace, uppercase
