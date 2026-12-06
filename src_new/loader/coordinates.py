@@ -42,6 +42,33 @@ def periodic_box(u):
     return dims
 
 
+def periodic_box_loose(u):
+    """The box of a marked Universe whose atoms lie outside it by more than
+    periodic_box allows but by at most a quarter of the box edge (at least
+    2 A), or None. Only for closing residues cut by a box face
+    (repair._close_residues_across_faces): trjconv writes atoms a little
+    outside the box (dm2 coordinates check, 2026-12-06: zenodo/3965797
+    1.0 A, zenodo/4643899 1.7 A out), and without the box every lipid
+    crossing a face was cut into pieces. Such a box is not trusted for
+    anything else: files converted from other engines can carry a box that
+    is not the periodic one (zenodo/14713704: water oxygens 0.8 A from
+    each other's image)."""
+    import numpy as np
+    if not getattr(u, _PERIODIC, False) or periodic_box(u) is not None:
+        return None
+    dims = getattr(u, "dimensions", None)
+    if dims is None or len(dims) < 6:
+        return None
+    dims = np.asarray(dims, dtype=float)
+    if not (np.all(dims[:3] > 0) and np.allclose(dims[3:6], 90.0, atol=1e-3)):
+        return None
+    pos = u.atoms.positions
+    margin = np.maximum(2.0, 0.25 * dims[:3])
+    if np.any(pos.min(axis=0) < -margin) or np.any(pos.max(axis=0) > dims[:3] + margin):
+        return None
+    return dims
+
+
 def coordinates_absent(obj) -> bool:
     """True for a marked Universe, or an AtomGroup / fragment of one."""
     u = getattr(obj, "universe", obj)

@@ -456,6 +456,15 @@ def guess_bonds_union(u, vdwradii, fudge_factor: float, logger=logging,
     guessed: set[tuple[int, int]] = set()
     if hasattr(u.atoms, 'bonds') and len(u.atoms.bonds):
         guessed = {tuple(sorted((int(a), int(b)))) for a, b in u.atoms.bonds.indices}
+    if box is None:
+        from .coordinates import periodic_box_loose
+        loose = periodic_box_loose(u)
+        if loose is not None:
+            try:
+                guessed |= _close_residues_across_faces(
+                    u, existing | guessed, loose, vdwradii, fudge_factor)
+            except Exception as exc:  # never fail a load over this
+                logger.warning(f"closing residues across box faces failed: {exc}")
     # bughunt BH-020: a GUESSED bond between two different residues is
     # solvent-solvent contamination, not chemistry — two crystal waters
     # 1.4 A apart (alternate positions) became O=O and verified as
@@ -507,6 +516,62 @@ def guess_bonds_union(u, vdwradii, fudge_factor: float, logger=logging,
         u.add_TopologyAttr(Bonds(sorted(pruned)))
         return len(pruned)
     return 0
+
+
+def _close_residues_across_faces(u, bonds: set, box, vdwradii,
+                                 fudge_factor: float) -> set:
+    """dm2 coordinates check (2026-12-06): bonds that close a residue cut by
+    a face of a box only loosely trusted (coordinates.periodic_box_loose).
+
+    For every residue whose atoms fall into several fragments of `bonds`,
+    bonds are guessed among its own atoms under the box (minimum image).
+    They are kept only when they make the residue one fragment: a lipid
+    cut by the face is closed, while a file whose box is not the periodic
+    one, with all waters in one residue, gains nothing. Bonds between
+    residues are never added. Returns the bonds to add."""
+    import numpy as np
+    from MDAnalysis.guesser.default_guesser import DefaultGuesser
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+
+    n = u.atoms.n_atoms
+    resix = np.asarray(u.atoms.resindices)
+    if bonds:
+        arr = np.array(sorted(bonds), dtype=np.int64)
+        graph = coo_matrix((np.ones(len(arr)), (arr[:, 0], arr[:, 1])), shape=(n, n))
+    else:
+        graph = coo_matrix((n, n))
+    _, labels = connected_components(graph, directed=False)
+    pairs = np.unique(resix.astype(np.int64) * n + labels)
+    counts = np.bincount(pairs // n, minlength=len(u.residues))
+    split = np.nonzero(counts > 1)[0]
+    if not len(split):
+        return set()
+    split_set = set(int(r) for r in split)
+    own_bonds: dict[int, list] = {}
+    for a, b in bonds:
+        ra = int(resix[a])
+        if ra in split_set and ra == int(resix[b]):
+            own_bonds.setdefault(ra, []).append((a, b))
+    guesser = DefaultGuesser(u, box=box, vdwradii=vdwradii,
+                             fudge_factor=fudge_factor, lower_bound=0.1)
+    added: set[tuple[int, int]] = set()
+    for ri in split_set:
+        atoms = u.residues[ri].atoms
+        new = {tuple(sorted((int(a), int(b))))
+               for a, b in guesser.guess_bonds(atoms=atoms, coords=atoms.positions)} - bonds
+        if not new:
+            continue
+        idx = atoms.ix
+        local = {int(a): k for k, a in enumerate(idx)}
+        edges = [(local[a], local[b]) for a, b in own_bonds.get(ri, []) + sorted(new)]
+        e = np.array(edges, dtype=np.int64)
+        m = coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(len(idx), len(idx)))
+        if connected_components(m, directed=False)[0] == 1:
+            added |= new
+    if added:
+        logger.info(f"closed residues across box faces: {len(added)} bonds")
+    return added
 
 
 def _drop_guessed_hydrogen_pairs(u, guessed: set) -> set:
