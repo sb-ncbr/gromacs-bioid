@@ -93,6 +93,19 @@ def test_get_example_runs_explicit_only(tmp_path):
     assert [p["run_id"] for p in get_example_runs(tmp_path, 2)] == ["z", "a"]
 
 
+def test_get_example_runs_explicit_reads_only_those_runs(tmp_path, monkeypatch):
+    # with a curated list, other run folders are never opened: scanning every
+    # results.json over NFS made the front page wait ~17 s
+    for rid in ("a", "b", "z"):
+        _mk_fake_run(tmp_path, rid, created="2026-10-10")
+    opened = []
+    real = runs_mod._example_candidate
+    monkeypatch.setattr(runs_mod, "_example_candidate", lambda e: opened.append(e.name) or real(e))
+    picks = get_example_runs(tmp_path, 3, explicit_ids=["b", "missing", "../etc"])
+    assert [p["run_id"] for p in picks] == ["b"]
+    assert opened == ["b", "missing"]
+
+
 # ---------------------------------------------------------------------------
 # HTTP surface
 # ---------------------------------------------------------------------------
@@ -100,6 +113,7 @@ def test_get_example_runs_explicit_only(tmp_path):
 @pytest.fixture(autouse=True)
 def _clean_env(monkeypatch):
     monkeypatch.delenv("BAT3_EXAMPLE_RUNS", raising=False)
+    runs_mod._examples_cache.clear()
 
 
 def _client(tmp_path):

@@ -1,6 +1,7 @@
 """Router for run-related endpoints."""
 
 from __future__ import annotations
+import asyncio
 import errno
 import functools
 import ipaddress
@@ -73,6 +74,7 @@ from ..tasks import run_pipeline_task
 from ..security import (
     MAX_FILES, OWNER_HEADER, RunId, allowed_upload, check_submit_limits, ip_hash,
     new_owner_token, require_owner, run_dir as safe_run_dir, same_submitter,
+    valid_run_id,
 )
 
 router = APIRouter()
@@ -595,49 +597,52 @@ def parse_run_title(run_name: Optional[str], run_id: str) -> tuple:
     return title.strip() or run_id[:8], (desc.strip() or None)
 
 
+def _example_candidate(entry: Path) -> Optional[dict]:
+    """One run as an example card, or None unless it succeeded and has render/system.png."""
+    results_path = entry / "results.json"
+    if not (results_path.is_file() and (entry / _EXAMPLE_IMAGE).is_file()):
+        return None
+    try:
+        with open(results_path, encoding="utf-8") as f:
+            payload = json.load(f)
+    except Exception:
+        return None
+    pipeline = payload.get("pipeline", {}) or {}
+    if pipeline.get("status") != "success":
+        return None
+    return {
+        "run_id": entry.name,
+        "run_name": pipeline.get("run_name"),
+        "created_at": payload.get("created_at", "") or str(results_path.stat().st_mtime_ns / 1e9),
+    }
+
+
 def _example_candidates(runs_dir: Path) -> List[dict]:
     """Successful runs that have render/system.png on disk (newest first)."""
-    out = []
     if not runs_dir.is_dir():
-        return out
-    for entry in runs_dir.iterdir():
-        results_path = entry / "results.json"
-        if not (results_path.is_file() and (entry / _EXAMPLE_IMAGE).is_file()):
-            continue
-        try:
-            with open(results_path, encoding="utf-8") as f:
-                payload = json.load(f)
-        except Exception:
-            continue
-        pipeline = payload.get("pipeline", {}) or {}
-        if pipeline.get("status") != "success":
-            continue
-        out.append({
-            "run_id": entry.name,
-            "run_name": pipeline.get("run_name"),
-            "created_at": payload.get("created_at", "") or str(results_path.stat().st_mtime_ns / 1e9),
-        })
+        return []
+    out = [c for c in map(_example_candidate, runs_dir.iterdir()) if c]
     out.sort(key=lambda r: r["created_at"], reverse=True)
     return out
 
 
 def get_example_runs(runs_dir: Path, limit: int, explicit_ids: Optional[List[str]] = None) -> List[dict]:
     """Pick up to `limit` examples: the explicit ids (in order) when configured
-    — only those, never padded with other runs — else the newest."""
-    candidates = _example_candidates(runs_dir)
-    by_id = {c["run_id"]: c for c in candidates}
-    picked: List[dict] = []
-    for rid in explicit_ids or []:
-        if rid in by_id and len(picked) < limit:
-            picked.append(by_id.pop(rid))
+    — only those, never padded with other runs — else the newest.
+
+    Explicit ids read only their own run folders; scanning every run's
+    results.json over NFS took ~17 s per front-page load (2026-12-07).
+    """
     if explicit_ids:
+        picked: List[dict] = []
+        for rid in explicit_ids:
+            if len(picked) >= limit:
+                break
+            cand = _example_candidate(runs_dir / rid) if valid_run_id(rid) else None
+            if cand:
+                picked.append(cand)
         return picked
-    for cand in candidates:
-        if len(picked) >= limit:
-            break
-        if cand["run_id"] in by_id:
-            picked.append(cand)
-    return picked
+    return _example_candidates(runs_dir)[:limit]
 
 
 _example_ids_cache: tuple[float, Optional[set]] = (0.0, None)
@@ -683,6 +688,12 @@ def served_example_ids(runs_dir: Path) -> set:
     return set(explicit) | {p["run_id"] for p in get_example_runs(runs_dir, 10, explicit or None)}
 
 
+#: (limit, explicit ids) -> (time, examples); examples change only when
+#: BAT3_EXAMPLE_RUNS changes (a redeploy), so a minute of staleness is harmless.
+_examples_cache: Dict[tuple, tuple] = {}
+_EXAMPLES_TTL_S = 60.0
+
+
 @router.get("/examples", response_model=ExamplesResponse)
 async def get_run_examples(limit: int = 3) -> ExamplesResponse:
     """Landing-page example cards (v3.137).
@@ -690,10 +701,16 @@ async def get_run_examples(limit: int = 3) -> ExamplesResponse:
     Auto: newest *successful* runs that have render/system.png. Override for
     curated cards: env BAT3_EXAMPLE_RUNS as JSON list of run ids (deploy-time
     changeable, no code edit). Titles parse from run_name 'Title>Description'.
+    Run folders are read in a worker thread, so slow storage cannot block the
+    event loop, and the result is cached for a minute.
     """
     explicit = _explicit_examples()
     limit = max(1, min(limit, 10))
-    picks = get_example_runs(get_runs_dir(), limit, explicit)
+    key = (limit, tuple(explicit or ()))
+    hit = _examples_cache.get(key)
+    if hit and time.time() - hit[0] < _EXAMPLES_TTL_S:
+        return hit[1]
+    picks = await asyncio.to_thread(get_example_runs, get_runs_dir(), limit, explicit)
     examples = [
         ExampleRun(
             run_id=p["run_id"],
@@ -704,7 +721,9 @@ async def get_run_examples(limit: int = 3) -> ExamplesResponse:
         )
         for p in picks
     ]
-    return ExamplesResponse(examples=examples)
+    response = ExamplesResponse(examples=examples)
+    _examples_cache[key] = (time.time(), response)
+    return response
 
 
 
