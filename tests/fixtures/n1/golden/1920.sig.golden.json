@@ -1,6 +1,6 @@
 {
  "eid": "1920",
- "code": "v3.124-golden",
+ "code": "git-79f2b56bb (v3.144-b104) golden, regenerated 2026-12-07",
  "segments": {
   "SYSTEM": {
    "flags": {
@@ -13,15 +13,13 @@
     "is_nucleic": true,
     "has_multi_atom_residues": true
    },
-   "residue_count": 114,
-   "atom_count": 1217,
+   "residue_count": 36,
+   "atom_count": 1139,
    "attempted": [
     "molecular_formula",
     "fasta_map_nucleic",
     "pdb_nucleic",
-    "pdb_not_sanitized_nucleic",
     "pdb_backbone_nucleic",
-    "pdb_backbone_not_sanitized_nucleic",
     "topology_less_pdb",
     "mmcif",
     "name_chain",
@@ -29,19 +27,27 @@
     "fingerprint"
    ],
    "generated": {
+    "fasta_map_nucleic[A]": {
+     "kind": "full",
+     "text": "GCACGAACGAACGAACGC"
+    },
+    "fasta_map_nucleic[B]": {
+     "kind": "full",
+     "text": "GCGTTCGTTCGTTCGTGC"
+    },
     "fingerprint": {
      "kind": "full",
-     "text": "39f756adaaab807367fa24b2c326136d77efe974cebbfae7ed0cb1598e53d550599308212c578561888d35a6baf47a2d4f09499b016268accfc2d77452bbadd5"
+     "text": "416033acc1d528e05a0e3ed50df6835d82181848c37cad382f127e33ac8db10dc2d32b34bdb3d2ea7102315a5120bc5cb7f923674c1ce10287f0df2c8b3cd57c"
     },
     "mmcif": {
      "kind": "hash",
-     "sha256": "7cce845c7a466a356dd76e44fdb5a526e4758361e494dd1c8681d8e137690a97",
-     "len": 50018,
-     "head": "data_mock\n\n_atom_site.group_PDB atom\n\nloop_\n_atom_site.id\n_atom_site.label_atom_id\n_atom_site.label_comp_id\n_atom_site.label_asym_id\n_atom_site.Cartn_x\n_atom_site.Cartn_y\n_atom_site.Cartn_z\n_atom_site.label_element_symbol\n1 HO5' DG5 SYSTEM 10.770 11.860 36.630 H\n2 O5' DG5 SYSTEM 10.710 10.910 36.530 O\n3 C5' DG5 SYSTEM 10.450 10.310 37.870 C\n4 H5' DG5 SYSTEM 10.070 9.300 37.690 H\n5 H5'' DG5 SYSTEM 9.610 10.870 38.300 H\n6 C4' DG5 SYSTEM 11.600 10.410 38.930 C\n7 H4' DG5 SYSTEM 11.360 9.890 39.860 H"
+     "sha256": "03763aa950cba5979e78ac6ec911fb31bce5c6a5859dd605cbf8dcbea35652fe",
+     "len": 92680,
+     "head": "data_mock\n\nloop_\n_atom_site.group_PDB\n_atom_site.id\n_atom_site.label_atom_id\n_atom_site.label_comp_id\n_atom_site.label_asym_id\n_atom_site.label_seq_id\n_atom_site.Cartn_x\n_atom_site.Cartn_y\n_atom_site.Cartn_z\n_atom_site.type_symbol\n_atom_site.label_alt_id\n_atom_site.pdbx_PDB_ins_code\n_atom_site.occupancy\n_atom_site.B_iso_or_equiv\n_atom_site.auth_seq_id\n_atom_site.auth_comp_id\n_atom_site.auth_asym_id\n_atom_site.auth_atom_id\n_atom_site.pdbx_PDB_model_num\nATOM 1 HO5' DG5 SYSTEM 1 10.770 11.860 36.63"
     },
     "molecular_formula": {
      "kind": "full",
-     "text": "C349Cl22H407N137Na56O212P34"
+     "text": "C349H407N137O212P34"
     },
     "name_chain": {
      "kind": "full",
@@ -51,17 +57,21 @@
      "kind": "full",
      "text": "nucleic"
     },
-    "pdb_not_sanitized_nucleic": {
-     "kind": "hash",
-     "sha256": "ee008f1b814cd954bcfd16da86f71333e78fb2c7c235a5abef27ef93c0bbee27",
-     "len": 124536,
-     "head": "HEADER    export\nATOM      0 HO5' DG5 A   0      10.770  11.860  36.630  1.00  0.00           H  \nATOM      1 O5'  DG5 A   0      10.710  10.910  36.530  1.00  0.00           O  \nATOM      2 C5'  DG5 A   0      10.450  10.310  37.870  1.00  0.00           C  \nATOM      3 H5'  DG5 A   0      10.070   9.300  37.690  1.00  0.00           H  \nATOM      4 H5'' DG5 A   0       9.610  10.870  38.300  1.00  0.00           H  \nATOM      5 C4'  DG5 A   0      11.600  10.410  38.930  1.00  0.00           C"
+    "pdb_backbone_nucleic": {
+     "kind": "full",
+     "text": "ATOM      1  C4'  DG A   1      11.600  10.410  38.930  1.00  1.00           C  \nATOM      2  C4'  DC A   2      16.120  11.030  43.100  1.00  1.00           C  \nATOM      3  C4'  DA A   3      22.400  11.740  43.670  1.00  1.00           C  \nATOM      4  C4'  DC A   4      27.800  12.930  41.770  1.00  1.00           C  \nATOM      5  C4'  DG A   5      30.890  16.060  37.670  1.00  1.00           C  \nATOM      6  C4'  DA A   6      31.180  18.290  32.420  1.00  1.00           C  \nATOM      7  C4'  DA A   7      29.060  22.970  29.020  1.00  1.00           C  \nATOM      8  C4'  DC A   8      26.850  29.320  27.490  1.00  1.00           C  \nATOM      9  C4'  DG A   9      27.830  34.840  29.900  1.00  1.00           C  \nATOM     10  C4'  DA A  10      26.800  38.620  33.840  1.00  1.00           C  \nATOM     11  C4'  DA A  11      29.670  40.570  38.450  1.00  1.00           C  \nATOM     12  C4'  DC A  12      33.930  40.100  41.940  1.00  1.00           C  \nATOM     13  C4'  DG A  13      39.800  39.390  42.290  1.00  1.00           C  \nATOM     14  C4'  DA A  14      45.900  38.210  40.740  1.00  1.00           C  \nATOM     15  C4'  DA A  15      50.020  40.180  36.770  1.00  1.00           C  \nATOM     16  C4'  DC A  16      52.220  44.760  33.890  1.00  1.00           C  \nATOM     17  C4'  DG A  17      52.060  49.190  30.130  1.00  1.00           C  \nATOM     18  C4'  DC A  18      49.110  55.110  29.720  1.00  1.00           C  \nATOM     19  C4'  DG A  19      45.740  57.970  42.450  1.00  1.00           C  \nATOM     20  C4'  DC A  20      42.290  57.170  38.430  1.00  1.00           C  \nATOM     21  C4'  DG A  21      42.900  54.840  32.490  1.00  1.00           C  \nATOM     22  C4'  DT A  22      42.830  49.780  28.930  1.00  1.00           C  \nATOM     23  C4'  DT A  23      43.680  44.360  27.480  1.00  1.00           C  \nATOM     24  C4'  DC A  24      43.970  38.540  29.020  1.00  1.00           C  \nATOM     25  C4'  DG A  25      44.620  34.530  33.220  1.00  1.00           C  \nATOM     26  C4'  DT A  26      41.690  32.910  38.320  1.00  1.00           C  \nATOM     27  C4'  DT A  27      37.270  32.950  42.610  1.00  1.00           C  \nATOM     28  C4'  DC A  28      30.730  33.130  43.190  1.00  1.00           C  \nATOM     29  C4'  DG A  29      24.970  34.190  41.380  1.00  1.00           C  \nATOM     30  C4'  DT A  30      21.060  31.650  36.980  1.00  1.00           C  \nATOM     31  C4'  DT A  31      19.870  27.500  31.960  1.00  1.00           C  \nATOM     32  C4'  DC A  32      21.260  22.140  29.810  1.00  1.00           C  \nATOM     33  C4'  DG A  33      23.880  17.420  28.010  1.00  1.00           C  \nATOM     34  C4'  DT A  34      26.430  11.980  30.550  1.00  1.00           C  \nATOM     35  C4'  DG A  35      28.460   8.300  34.790  1.00  1.00           C  \nATOM     36  C4'  DC A  36      25.230   5.520  39.330  1.00  1.00           C  \nTER      37       DC A  36                                                       \nEND   \n"
     },
     "pdb_nucleic": {
      "kind": "hash",
-     "sha256": "ee008f1b814cd954bcfd16da86f71333e78fb2c7c235a5abef27ef93c0bbee27",
-     "len": 124536,
-     "head": "HEADER    export\nATOM      0 HO5' DG5 A   0      10.770  11.860  36.630  1.00  0.00           H  \nATOM      1 O5'  DG5 A   0      10.710  10.910  36.530  1.00  0.00           O  \nATOM      2 C5'  DG5 A   0      10.450  10.310  37.870  1.00  0.00           C  \nATOM      3 H5'  DG5 A   0      10.070   9.300  37.690  1.00  0.00           H  \nATOM      4 H5'' DG5 A   0       9.610  10.870  38.300  1.00  0.00           H  \nATOM      5 C4'  DG5 A   0      11.600  10.410  38.930  1.00  0.00           C"
+     "sha256": "47f5318524a8d0011dfc954d27fd4c4de327f68f4c704bc01d0b0a2ebf54995c",
+     "len": 92348,
+     "head": "ATOM      1 HO5'  DG A   1      10.770  11.860  36.630  1.00  1.00           H  \nATOM      2  O5'  DG A   1      10.710  10.910  36.530  1.00  1.00           O  \nATOM      3  C5'  DG A   1      10.450  10.310  37.870  1.00  1.00           C  \nATOM      4  H5'  DG A   1      10.070   9.300  37.690  1.00  1.00           H  \nATOM      5 H5''  DG A   1       9.610  10.870  38.300  1.00  1.00           H  \nATOM      6  C4'  DG A   1      11.600  10.410  38.930  1.00  1.00           C  \nATOM      7  H"
+    },
+    "topology_less_pdb": {
+     "kind": "hash",
+     "sha256": "9504231b946b6036efaef49b117537cc8a60d7e6a57c94aa1cddd9633275062c",
+     "len": 92280,
+     "head": "HEADER    export\nATOM      1 HO5' DG  A   1      10.770  11.860  36.630  1.00  0.00          H   \nATOM      2 O5'  DG  A   1      10.710  10.910  36.530  1.00  0.00          O   \nATOM      3 C5'  DG  A   1      10.450  10.310  37.870  1.00  0.00          C   \nATOM      4 H5'  DG  A   1      10.070   9.300  37.690  1.00  0.00          H   \nATOM      5 H5'' DG  A   1       9.610  10.870  38.300  1.00  0.00          H   \nATOM      6 C4'  DG  A   1      11.600  10.410  38.930  1.00  0.00          C "
     }
    },
    "errors": []
@@ -74,43 +84,42 @@
     "has_names": true,
     "has_unique_names": true,
     "is_protein": false,
-    "is_nucleic": true,
-    "has_multi_atom_residues": true
+    "is_nucleic": false,
+    "has_multi_atom_residues": false
    },
-   "residue_count": 18,
-   "atom_count": 571,
+   "residue_count": 1,
+   "atom_count": 1,
    "attempted": [
     "molecular_formula",
-    "fasta_map_nucleic",
-    "pdb_nucleic",
-    "pdb_not_sanitized_nucleic",
-    "pdb_backbone_nucleic",
-    "pdb_backbone_not_sanitized_nucleic",
-    "topology_less_pdb",
+    "molecular_formula_heavy",
+    "resname",
     "mmcif",
     "name_chain",
     "name_molecule",
     "name_segment",
+    "atom",
     "fingerprint"
    ],
    "generated": {
-    "fasta_map_nucleic": {
+    "atom": {
      "kind": "full",
-     "text": "GCGTTCGTTCGTTCGTGC"
+     "text": "Cl"
     },
     "fingerprint": {
      "kind": "full",
-     "text": "69aa2bc0f1e18a60518071991b524af91af35bfe71070d73f9da327a0363c8b658fd2d8da0b7b3e48e045ab3069f8401e52b5261911f2673f1883b632a16b7c8"
+     "text": "71934a53d67157d387473dc395b39f85e0d0fb4d917276c35230d3f5a8a562b05a03bc0fdad785b7ee66dd787d275d65c354e733b70c12a53ead7b00d8c2063f"
     },
     "mmcif": {
-     "kind": "hash",
-     "sha256": "5191e618665642555310d804aa344c79ae3204aa1ef9a4740668b843e34eff73",
-     "len": 23326,
-     "head": "data_mock\n\n_atom_site.group_PDB atom\n\nloop_\n_atom_site.id\n_atom_site.label_atom_id\n_atom_site.label_comp_id\n_atom_site.label_asym_id\n_atom_site.Cartn_x\n_atom_site.Cartn_y\n_atom_site.Cartn_z\n_atom_site.label_element_symbol\n1 HO5' DG5 SYSTEM 46.610 60.950 42.980 H\n2 O5' DG5 SYSTEM 46.990 60.070 42.890 O\n3 C5' DG5 SYSTEM 46.210 59.020 43.430 C\n4 H5' DG5 SYSTEM 45.370 59.450 43.970 H\n5 H5'' DG5 SYSTEM 46.870 58.610 44.200 H\n6 C4' DG5 SYSTEM 45.740 57.970 42.450 C\n7 H4' DG5 SYSTEM 45.230 58.410 41.60"
+     "kind": "full",
+     "text": "data_mock\n\nloop_\n_atom_site.group_PDB\n_atom_site.id\n_atom_site.label_atom_id\n_atom_site.label_comp_id\n_atom_site.label_asym_id\n_atom_site.label_seq_id\n_atom_site.Cartn_x\n_atom_site.Cartn_y\n_atom_site.Cartn_z\n_atom_site.type_symbol\n_atom_site.label_alt_id\n_atom_site.pdbx_PDB_ins_code\n_atom_site.occupancy\n_atom_site.B_iso_or_equiv\n_atom_site.auth_seq_id\n_atom_site.auth_comp_id\n_atom_site.auth_asym_id\n_atom_site.auth_atom_id\n_atom_site.pdbx_PDB_model_num\nATOM 1 Cl- Cl- SYSTEM 93 7.870 13.820 19.380 Cl . ? 1.00 0.00 93 Cl- SYSTEM Cl- 1\n#"
     },
     "molecular_formula": {
      "kind": "full",
-     "text": "C175H207N59O113P17"
+     "text": "Cl"
+    },
+    "molecular_formula_heavy": {
+     "kind": "full",
+     "text": "Cl"
     },
     "name_chain": {
      "kind": "full",
@@ -118,23 +127,15 @@
     },
     "name_molecule": {
      "kind": "full",
-     "text": "nucleic"
+     "text": "ion"
     },
     "name_segment": {
      "kind": "full",
      "text": "v1"
     },
-    "pdb_not_sanitized_nucleic": {
-     "kind": "hash",
-     "sha256": "690e6ede4b7b89f232bd7d08d25046639b0b4b74d8c1af14328a4549f8db000a",
-     "len": 59244,
-     "head": "HEADER    export\nATOM    568 HO5' DG5 A   0      46.610  60.950  42.980  1.00  0.00           H  \nATOM    569 O5'  DG5 A   0      46.990  60.070  42.890  1.00  0.00           O  \nATOM    570 C5'  DG5 A   0      46.210  59.020  43.430  1.00  0.00           C  \nATOM    571 H5'  DG5 A   0      45.370  59.450  43.970  1.00  0.00           H  \nATOM    572 H5'' DG5 A   0      46.870  58.610  44.200  1.00  0.00           H  \nATOM    573 C4'  DG5 A   0      45.740  57.970  42.450  1.00  0.00           C"
-    },
-    "pdb_nucleic": {
-     "kind": "hash",
-     "sha256": "690e6ede4b7b89f232bd7d08d25046639b0b4b74d8c1af14328a4549f8db000a",
-     "len": 59244,
-     "head": "HEADER    export\nATOM    568 HO5' DG5 A   0      46.610  60.950  42.980  1.00  0.00           H  \nATOM    569 O5'  DG5 A   0      46.990  60.070  42.890  1.00  0.00           O  \nATOM    570 C5'  DG5 A   0      46.210  59.020  43.430  1.00  0.00           C  \nATOM    571 H5'  DG5 A   0      45.370  59.450  43.970  1.00  0.00           H  \nATOM    572 H5'' DG5 A   0      46.870  58.610  44.200  1.00  0.00           H  \nATOM    573 C4'  DG5 A   0      45.740  57.970  42.450  1.00  0.00           C"
+    "resname": {
+     "kind": "full",
+     "text": "Cl-"
     }
    },
    "errors": []
@@ -147,43 +148,42 @@
     "has_names": true,
     "has_unique_names": true,
     "is_protein": false,
-    "is_nucleic": true,
-    "has_multi_atom_residues": true
+    "is_nucleic": false,
+    "has_multi_atom_residues": false
    },
-   "residue_count": 18,
-   "atom_count": 568,
+   "residue_count": 1,
+   "atom_count": 1,
    "attempted": [
     "molecular_formula",
-    "fasta_map_nucleic",
-    "pdb_nucleic",
-    "pdb_not_sanitized_nucleic",
-    "pdb_backbone_nucleic",
-    "pdb_backbone_not_sanitized_nucleic",
-    "topology_less_pdb",
+    "molecular_formula_heavy",
+    "resname",
     "mmcif",
     "name_chain",
     "name_molecule",
     "name_segment",
+    "atom",
     "fingerprint"
    ],
    "generated": {
-    "fasta_map_nucleic": {
+    "atom": {
      "kind": "full",
-     "text": "GCACGAACGAACGAACGC"
+     "text": "Na"
     },
     "fingerprint": {
      "kind": "full",
-     "text": "3ebfb8199ba22f65f7626153f559863a27471438671afc12982866dbcad32be2b7e7c015725f800c7e0b97474000ba42ff150573ad7c59e5feda76298d9f0370"
+     "text": "6789ec186eb72db40f0daf7198fe99c391b4db0196aa2c13c99ef8dd135aa7c7421e07dc7d1b3775ec42448125f579c05f19f77bb372c95d3f22260f0c654350"
     },
     "mmcif": {
-     "kind": "hash",
-     "sha256": "11e89194078122416f17a4d3753bc89e7a46b9063c5828a9cdfb491f8fdcf439",
-     "len": 23246,
-     "head": "data_mock\n\n_atom_site.group_PDB atom\n\nloop_\n_atom_site.id\n_atom_site.label_atom_id\n_atom_site.label_comp_id\n_atom_site.label_asym_id\n_atom_site.Cartn_x\n_atom_site.Cartn_y\n_atom_site.Cartn_z\n_atom_site.label_element_symbol\n1 HO5' DG5 SYSTEM 10.770 11.860 36.630 H\n2 O5' DG5 SYSTEM 10.710 10.910 36.530 O\n3 C5' DG5 SYSTEM 10.450 10.310 37.870 C\n4 H5' DG5 SYSTEM 10.070 9.300 37.690 H\n5 H5'' DG5 SYSTEM 9.610 10.870 38.300 H\n6 C4' DG5 SYSTEM 11.600 10.410 38.930 C\n7 H4' DG5 SYSTEM 11.360 9.890 39.860 H"
+     "kind": "full",
+     "text": "data_mock\n\nloop_\n_atom_site.group_PDB\n_atom_site.id\n_atom_site.label_atom_id\n_atom_site.label_comp_id\n_atom_site.label_asym_id\n_atom_site.label_seq_id\n_atom_site.Cartn_x\n_atom_site.Cartn_y\n_atom_site.Cartn_z\n_atom_site.type_symbol\n_atom_site.label_alt_id\n_atom_site.pdbx_PDB_ins_code\n_atom_site.occupancy\n_atom_site.B_iso_or_equiv\n_atom_site.auth_seq_id\n_atom_site.auth_comp_id\n_atom_site.auth_asym_id\n_atom_site.auth_atom_id\n_atom_site.pdbx_PDB_model_num\nATOM 1 Na+ Na+ SYSTEM 37 7.430 49.000 50.210 Na . ? 1.00 0.00 37 Na+ SYSTEM Na+ 1\n#"
     },
     "molecular_formula": {
      "kind": "full",
-     "text": "C174H200N78O99P17"
+     "text": "Na"
+    },
+    "molecular_formula_heavy": {
+     "kind": "full",
+     "text": "Na"
     },
     "name_chain": {
      "kind": "full",
@@ -191,23 +191,15 @@
     },
     "name_molecule": {
      "kind": "full",
-     "text": "nucleic"
+     "text": "ion"
     },
     "name_segment": {
      "kind": "full",
      "text": "v2"
     },
-    "pdb_not_sanitized_nucleic": {
-     "kind": "hash",
-     "sha256": "dea98aeb517532c6568e3dd82a5df604975dd991acc93d3e1919fc8d0b392b9a",
-     "len": 58995,
-     "head": "HEADER    export\nATOM      0 HO5' DG5 A   0      10.770  11.860  36.630  1.00  0.00           H  \nATOM      1 O5'  DG5 A   0      10.710  10.910  36.530  1.00  0.00           O  \nATOM      2 C5'  DG5 A   0      10.450  10.310  37.870  1.00  0.00           C  \nATOM      3 H5'  DG5 A   0      10.070   9.300  37.690  1.00  0.00           H  \nATOM      4 H5'' DG5 A   0       9.610  10.870  38.300  1.00  0.00           H  \nATOM      5 C4'  DG5 A   0      11.600  10.410  38.930  1.00  0.00           C"
-    },
-    "pdb_nucleic": {
-     "kind": "hash",
-     "sha256": "dea98aeb517532c6568e3dd82a5df604975dd991acc93d3e1919fc8d0b392b9a",
-     "len": 58995,
-     "head": "HEADER    export\nATOM      0 HO5' DG5 A   0      10.770  11.860  36.630  1.00  0.00           H  \nATOM      1 O5'  DG5 A   0      10.710  10.910  36.530  1.00  0.00           O  \nATOM      2 C5'  DG5 A   0      10.450  10.310  37.870  1.00  0.00           C  \nATOM      3 H5'  DG5 A   0      10.070   9.300  37.690  1.00  0.00           H  \nATOM      4 H5'' DG5 A   0       9.610  10.870  38.300  1.00  0.00           H  \nATOM      5 C4'  DG5 A   0      11.600  10.410  38.930  1.00  0.00           C"
+    "resname": {
+     "kind": "full",
+     "text": "Na+"
     }
    },
    "errors": []

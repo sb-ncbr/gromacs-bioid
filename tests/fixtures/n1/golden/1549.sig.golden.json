@@ -1,6 +1,6 @@
 {
  "eid": "1549",
- "code": "v3.124-golden",
+ "code": "git-79f2b56bb (v3.144-b104) golden, regenerated 2026-12-07",
  "segments": {
   "SYSTEM": {
    "flags": {
@@ -19,9 +19,7 @@
     "molecular_formula",
     "fasta_map_nucleic",
     "pdb_nucleic",
-    "pdb_not_sanitized_nucleic",
     "pdb_backbone_nucleic",
-    "pdb_backbone_not_sanitized_nucleic",
     "topology_less_pdb",
     "mmcif",
     "name_chain",
@@ -39,9 +37,9 @@
     },
     "mmcif": {
      "kind": "hash",
-     "sha256": "b4699c622bf1748abefed5cd7b5c22f7bd89d27b7119a36fdb0bdea0761e8cb8",
-     "len": 37005,
-     "head": "data_mock\n\n_atom_site.group_PDB atom\n\nloop_\n_atom_site.id\n_atom_site.label_atom_id\n_atom_site.label_comp_id\n_atom_site.label_asym_id\n_atom_site.Cartn_x\n_atom_site.Cartn_y\n_atom_site.Cartn_z\n_atom_site.label_element_symbol\n1 HO5' G5 SYSTEM 31.480 51.600 29.230 H\n2 O5' G5 SYSTEM 31.050 52.050 28.490 O\n3 C5' G5 SYSTEM 31.260 53.450 28.580 C\n4 H5' G5 SYSTEM 31.390 53.820 27.560 H\n5 H5'' G5 SYSTEM 32.190 53.650 29.110 H\n6 C4' G5 SYSTEM 30.130 54.250 29.260 C\n7 H4' G5 SYSTEM 30.480 55.280 29.280 H\n8 O"
+     "sha256": "d8b510cc7bf2cc2e02d837dbdc8c87ba7d7b857b6a6a154379ed144510fbf9a6",
+     "len": 73555,
+     "head": "data_mock\n\nloop_\n_atom_site.group_PDB\n_atom_site.id\n_atom_site.label_atom_id\n_atom_site.label_comp_id\n_atom_site.label_asym_id\n_atom_site.label_seq_id\n_atom_site.Cartn_x\n_atom_site.Cartn_y\n_atom_site.Cartn_z\n_atom_site.type_symbol\n_atom_site.label_alt_id\n_atom_site.pdbx_PDB_ins_code\n_atom_site.occupancy\n_atom_site.B_iso_or_equiv\n_atom_site.auth_seq_id\n_atom_site.auth_comp_id\n_atom_site.auth_asym_id\n_atom_site.auth_atom_id\n_atom_site.pdbx_PDB_model_num\nATOM 1 HO5' G5 SYSTEM 1 31.480 51.600 29.230"
     },
     "molecular_formula": {
      "kind": "full",
@@ -55,17 +53,21 @@
      "kind": "full",
      "text": "nucleic"
     },
-    "pdb_not_sanitized_nucleic": {
-     "kind": "hash",
-     "sha256": "cb0917911e4ab39dd0ded32ede87d6e2a96525b1eac9047ea21bb6794d4b67d6",
-     "len": 96438,
-     "head": "HEADER    export\nATOM      0 HO5' G5  A   0      31.480  51.600  29.230  1.00  0.00           H  \nATOM      1 O5'  G5  A   0      31.050  52.050  28.490  1.00  0.00           O  \nATOM      2 C5'  G5  A   0      31.260  53.450  28.580  1.00  0.00           C  \nATOM      3 H5'  G5  A   0      31.390  53.820  27.560  1.00  0.00           H  \nATOM      4 H5'' G5  A   0      32.190  53.650  29.110  1.00  0.00           H  \nATOM      5 C4'  G5  A   0      30.130  54.250  29.260  1.00  0.00           C"
+    "pdb_backbone_nucleic": {
+     "kind": "full",
+     "text": "ATOM      1  C4'   G A   1      30.130  54.250  29.260  1.00  1.00           C  \nATOM      2  C4'   A A   2      27.960  55.130  34.950  1.00  1.00           C  \nATOM      3  C4'   U A   3      25.960  52.770  40.190  1.00  1.00           C  \nATOM      4  C4'   A A   4      24.910  48.020  43.930  1.00  1.00           C  \nATOM      5  C4'   C A   5      25.930  42.190  45.360  1.00  1.00           C  \nATOM      6  C4'   U A   6      29.160  36.860  45.060  1.00  1.00           C  \nATOM      7  C4'   U A   7      32.960  33.410  41.920  1.00  1.00           C  \nATOM      8  C4'   G A   8      37.750  31.950  38.560  1.00  1.00           C  \nATOM      9  C4'   A A   9      42.690  31.190  35.160  1.00  1.00           C  \nATOM     10  C4'   A A  10      48.210  32.650  33.410  1.00  1.00           C  \nATOM     11  C4'   A A  11      53.470  35.590  33.890  1.00  1.00           C  \nATOM     12  C4'   C A  12      57.910  38.240  37.220  1.00  1.00           C  \nATOM     13  C4'   U A  13      60.750  37.850  42.690  1.00  1.00           C  \nATOM     14  C4'   G A  14      60.840  33.910  47.410  1.00  1.00           C  \nATOM     15  C4'   U A  15      59.990  27.490  49.230  1.00  1.00           C  \nATOM     16  C4'   A A  16      54.370  27.850  51.240  1.00  1.00           C  \nATOM     17  C4'   A A  17      51.220  32.010  54.030  1.00  1.00           C  \nATOM     18  C4'   G A  18      51.270  37.960  53.870  1.00  1.00           C  \nATOM     19  C4'   G A  19      50.770  43.050  49.860  1.00  1.00           C  \nATOM     20  C4'   U A  20      51.130  46.210  44.570  1.00  1.00           C  \nATOM     21  C4'   U A  21      49.560  46.740  38.810  1.00  1.00           C  \nATOM     22  C4'   G A  22      46.080  44.640  34.270  1.00  1.00           C  \nATOM     23  C4'   G A  23      41.120  41.690  32.390  1.00  1.00           C  \nATOM     24  C4'   C A  24      36.030  38.370  31.480  1.00  1.00           C  \nATOM     25  C4'   G A  25      30.420  36.200  32.080  1.00  1.00           C  \nATOM     26  C4'   U A  26      24.530  36.350  33.830  1.00  1.00           C  \nATOM     27  C4'   A A  27      19.720  39.610  35.610  1.00  1.00           C  \nATOM     28  C4'   U A  28      16.680  44.790  36.210  1.00  1.00           C  \nATOM     29  C4'   C A  29      16.010  50.580  34.820  1.00  1.00           C  \nTER      30        C A  29                                                       \nEND   \n"
     },
     "pdb_nucleic": {
      "kind": "hash",
-     "sha256": "cb0917911e4ab39dd0ded32ede87d6e2a96525b1eac9047ea21bb6794d4b67d6",
-     "len": 96438,
-     "head": "HEADER    export\nATOM      0 HO5' G5  A   0      31.480  51.600  29.230  1.00  0.00           H  \nATOM      1 O5'  G5  A   0      31.050  52.050  28.490  1.00  0.00           O  \nATOM      2 C5'  G5  A   0      31.260  53.450  28.580  1.00  0.00           C  \nATOM      3 H5'  G5  A   0      31.390  53.820  27.560  1.00  0.00           H  \nATOM      4 H5'' G5  A   0      32.190  53.650  29.110  1.00  0.00           H  \nATOM      5 C4'  G5  A   0      30.130  54.250  29.260  1.00  0.00           C"
+     "sha256": "009c3d8eea671f91ebe716bfd4e11e5a940da417b65a1ecb90a59a1fe9fdf65d",
+     "len": 75338,
+     "head": "ATOM      1 HO5'   G A   1      31.480  51.600  29.230  1.00  1.00           H  \nATOM      2  O5'   G A   1      31.050  52.050  28.490  1.00  1.00           O  \nATOM      3  C5'   G A   1      31.260  53.450  28.580  1.00  1.00           C  \nATOM      4  H5'   G A   1      31.390  53.820  27.560  1.00  1.00           H  \nATOM      5 H5''   G A   1      32.190  53.650  29.110  1.00  1.00           H  \nATOM      6  C4'   G A   1      30.130  54.250  29.260  1.00  1.00           C  \nATOM      7  H"
+    },
+    "topology_less_pdb": {
+     "kind": "hash",
+     "sha256": "7636ea954c7de002901f8210fb35ee79110121015bbd20700a2947c789b8a8c4",
+     "len": 75270,
+     "head": "HEADER    export\nATOM      1 HO5' G   A   1      31.480  51.600  29.230  1.00  0.00          H   \nATOM      2 O5'  G   A   1      31.050  52.050  28.490  1.00  0.00          O   \nATOM      3 C5'  G   A   1      31.260  53.450  28.580  1.00  0.00          C   \nATOM      4 H5'  G   A   1      31.390  53.820  27.560  1.00  0.00          H   \nATOM      5 H5'' G   A   1      32.190  53.650  29.110  1.00  0.00          H   \nATOM      6 C4'  G   A   1      30.130  54.250  29.260  1.00  0.00          C "
     }
    },
    "errors": []

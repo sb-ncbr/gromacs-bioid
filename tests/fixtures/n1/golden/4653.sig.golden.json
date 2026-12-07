@@ -1,6 +1,6 @@
 {
  "eid": "4653",
- "code": "v3.124-golden",
+ "code": "git-79f2b56bb (v3.144-b104) golden, regenerated 2026-12-07",
  "segments": {
   "SYSTEM": {
    "flags": {
@@ -19,9 +19,7 @@
     "molecular_formula",
     "fasta_map_nucleic",
     "pdb_nucleic",
-    "pdb_not_sanitized_nucleic",
     "pdb_backbone_nucleic",
-    "pdb_backbone_not_sanitized_nucleic",
     "topology_less_pdb",
     "mmcif",
     "name_chain",
@@ -29,9 +27,13 @@
     "fingerprint"
    ],
    "generated": {
-    "fasta_map_nucleic": {
+    "fasta_map_nucleic[A]": {
      "kind": "full",
-     "text": "XGGTTGGTGTGGTTGGX"
+     "text": "GGTTGGTGTGGTTGGX"
+    },
+    "fasta_map_nucleic[B]": {
+     "kind": "full",
+     "text": "X"
     },
     "fingerprint": {
      "kind": "full",
@@ -39,9 +41,9 @@
     },
     "mmcif": {
      "kind": "hash",
-     "sha256": "b1eb4a9ee1df4a5b0e606384fcbbc1b51181cf418a5e57b0b901b103d072b69a",
-     "len": 22515,
-     "head": "data_mock\n\n_atom_site.group_PDB atom\n\nloop_\n_atom_site.id\n_atom_site.label_atom_id\n_atom_site.label_comp_id\n_atom_site.label_asym_id\n_atom_site.Cartn_x\n_atom_site.Cartn_y\n_atom_site.Cartn_z\n_atom_site.label_element_symbol\n1 O5' DG5 SYSTEM 36.750 31.680 24.960 O\n2 C5' DG5 SYSTEM 35.950 30.660 25.530 C\n3 H5' DG5 SYSTEM 35.420 30.140 24.730 H\n4 H5'' DG5 SYSTEM 35.180 31.040 26.200 H\n5 C4' DG5 SYSTEM 36.660 29.630 26.340 C\n6 H4' DG5 SYSTEM 37.430 30.070 26.970 H\n7 O4' DG5 SYSTEM 35.710 29.050 27.170"
+     "sha256": "10abe1e2b8709b7643195fa035afefe5aa4c8c5b9a8330f636b03c470fbf2c42",
+     "len": 44567,
+     "head": "data_mock\n\nloop_\n_atom_site.group_PDB\n_atom_site.id\n_atom_site.label_atom_id\n_atom_site.label_comp_id\n_atom_site.label_asym_id\n_atom_site.label_seq_id\n_atom_site.Cartn_x\n_atom_site.Cartn_y\n_atom_site.Cartn_z\n_atom_site.type_symbol\n_atom_site.label_alt_id\n_atom_site.pdbx_PDB_ins_code\n_atom_site.occupancy\n_atom_site.B_iso_or_equiv\n_atom_site.auth_seq_id\n_atom_site.auth_comp_id\n_atom_site.auth_asym_id\n_atom_site.auth_atom_id\n_atom_site.pdbx_PDB_model_num\nATOM 1 O5' DG5 SYSTEM 1 36.750 31.680 24.960"
     },
     "molecular_formula": {
      "kind": "full",
@@ -55,17 +57,149 @@
      "kind": "full",
      "text": "nucleic"
     },
-    "pdb_not_sanitized_nucleic": {
-     "kind": "hash",
-     "sha256": "3711abc81fd3b84ff61d49d9af66759916fb8a1e0858d7a192d3927ca2770f97",
-     "len": 56988,
-     "head": "HEADER    export\nATOM      0 O5'  DG5 A   0      36.750  31.680  24.960  1.00  0.00           O  \nATOM      1 C5'  DG5 A   0      35.950  30.660  25.530  1.00  0.00           C  \nATOM      2 H5'  DG5 A   0      35.420  30.140  24.730  1.00  0.00           H  \nATOM      3 H5'' DG5 A   0      35.180  31.040  26.200  1.00  0.00           H  \nATOM      4 C4'  DG5 A   0      36.660  29.630  26.340  1.00  0.00           C  \nATOM      5 H4'  DG5 A   0      37.430  30.070  26.970  1.00  0.00           H"
+    "pdb_backbone_nucleic": {
+     "kind": "full",
+     "text": "ATOM      1  C4'  DG A   1      36.660  29.630  26.340  1.00  1.00           C  \nATOM      2  C4'  DG A   2      37.660  24.030  27.870  1.00  1.00           C  \nATOM      3  C4'  DT A   3      38.810  19.780  23.220  1.00  1.00           C  \nATOM      4  C4'  DT A   4      34.680  22.880  18.760  1.00  1.00           C  \nATOM      5  C4'  DG A   5      30.550  28.400  17.800  1.00  1.00           C  \nATOM      6  C4'  DG A   6      26.670  32.800  18.560  1.00  1.00           C  \nATOM      7  C4'  DT A   7      25.090  35.660  22.410  1.00  1.00           C  \nATOM      8  C4'  DG A   8      21.450  32.120  26.310  1.00  1.00           C  \nATOM      9  C4'  DT A   9      18.800  31.770  31.830  1.00  1.00           C  \nATOM     10  C4'  DG A  10      17.850  27.700  28.750  1.00  1.00           C  \nATOM     11  C4'  DG A  11      17.700  25.040  23.030  1.00  1.00           C  \nATOM     12  C4'  DT A  12      16.980  18.470  23.010  1.00  1.00           C  \nATOM     13  C4'  DT A  13      20.610  17.380  28.160  1.00  1.00           C  \nATOM     14  C4'  DG A  14      24.200  19.910  32.850  1.00  1.00           C  \nATOM     15  C4'  DG A  15      27.730  23.330  36.420  1.00  1.00           C  \nATOM     16  P   LIG A  16      28.560  25.160  39.270  1.00  1.00           P  \nATOM     17  P   UNK A  17      36.830  32.930  25.960  1.00  1.00           P  \nTER      18      UNK A  17                                                       \nEND   \n"
     },
     "pdb_nucleic": {
      "kind": "hash",
-     "sha256": "3711abc81fd3b84ff61d49d9af66759916fb8a1e0858d7a192d3927ca2770f97",
-     "len": 56988,
-     "head": "HEADER    export\nATOM      0 O5'  DG5 A   0      36.750  31.680  24.960  1.00  0.00           O  \nATOM      1 C5'  DG5 A   0      35.950  30.660  25.530  1.00  0.00           C  \nATOM      2 H5'  DG5 A   0      35.420  30.140  24.730  1.00  0.00           H  \nATOM      3 H5'' DG5 A   0      35.180  31.040  26.200  1.00  0.00           H  \nATOM      4 C4'  DG5 A   0      36.660  29.630  26.340  1.00  0.00           C  \nATOM      5 H4'  DG5 A   0      37.430  30.070  26.970  1.00  0.00           H"
+     "sha256": "e6459b6f01caa3cbcce67bca302c17807aa2cf8fa52261368c0908568fb7232e",
+     "len": 44558,
+     "head": "ATOM      1  O5'  DG A   1      36.750  31.680  24.960  1.00  1.00           O  \nATOM      2  C5'  DG A   1      35.950  30.660  25.530  1.00  1.00           C  \nATOM      3  H5'  DG A   1      35.420  30.140  24.730  1.00  1.00           H  \nATOM      4 H5''  DG A   1      35.180  31.040  26.200  1.00  1.00           H  \nATOM      5  C4'  DG A   1      36.660  29.630  26.340  1.00  1.00           C  \nATOM      6  H4'  DG A   1      37.430  30.070  26.970  1.00  1.00           H  \nATOM      7  O"
+    },
+    "topology_less_pdb": {
+     "kind": "hash",
+     "sha256": "72a9695515e38d33313dab376051872a78a6b0bcec9b80566759e2b644669615",
+     "len": 44490,
+     "head": "HEADER    export\nATOM      1 O5'  DG  A   1      36.750  31.680  24.960  1.00  0.00          O   \nATOM      2 C5'  DG  A   1      35.950  30.660  25.530  1.00  0.00          C   \nATOM      3 H5'  DG  A   1      35.420  30.140  24.730  1.00  0.00          H   \nATOM      4 H5'' DG  A   1      35.180  31.040  26.200  1.00  0.00          H   \nATOM      5 C4'  DG  A   1      36.660  29.630  26.340  1.00  0.00          C   \nATOM      6 H4'  DG  A   1      37.430  30.070  26.970  1.00  0.00          H "
+    }
+   },
+   "errors": []
+  },
+  "SYSTEM__v1": {
+   "flags": {
+    "has_elements": true,
+    "has_masses": true,
+    "has_positions": true,
+    "has_names": true,
+    "has_unique_names": true,
+    "is_protein": false,
+    "is_nucleic": false,
+    "has_multi_atom_residues": false
+   },
+   "residue_count": 1,
+   "atom_count": 1,
+   "attempted": [
+    "molecular_formula",
+    "molecular_formula_heavy",
+    "resname",
+    "mmcif",
+    "name_chain",
+    "name_molecule",
+    "name_segment",
+    "atom",
+    "fingerprint"
+   ],
+   "generated": {
+    "atom": {
+     "kind": "full",
+     "text": "Cl"
+    },
+    "fingerprint": {
+     "kind": "full",
+     "text": "71934a53d67157d387473dc395b39f85e0d0fb4d917276c35230d3f5a8a562b05a03bc0fdad785b7ee66dd787d275d65c354e733b70c12a53ead7b00d8c2063f"
+    },
+    "mmcif": {
+     "kind": "full",
+     "text": "data_mock\n\nloop_\n_atom_site.group_PDB\n_atom_site.id\n_atom_site.label_atom_id\n_atom_site.label_comp_id\n_atom_site.label_asym_id\n_atom_site.label_seq_id\n_atom_site.Cartn_x\n_atom_site.Cartn_y\n_atom_site.Cartn_z\n_atom_site.type_symbol\n_atom_site.label_alt_id\n_atom_site.pdbx_PDB_ins_code\n_atom_site.occupancy\n_atom_site.B_iso_or_equiv\n_atom_site.auth_seq_id\n_atom_site.auth_comp_id\n_atom_site.auth_asym_id\n_atom_site.auth_atom_id\n_atom_site.pdbx_PDB_model_num\nATOM 1 Cl- Cl- SYSTEM 44 40.020 22.020 46.480 Cl . ? 1.00 0.00 44 Cl- SYSTEM Cl- 1\n#"
+    },
+    "molecular_formula": {
+     "kind": "full",
+     "text": "Cl"
+    },
+    "molecular_formula_heavy": {
+     "kind": "full",
+     "text": "Cl"
+    },
+    "name_chain": {
+     "kind": "full",
+     "text": "SYSTEM"
+    },
+    "name_molecule": {
+     "kind": "full",
+     "text": "ion"
+    },
+    "name_segment": {
+     "kind": "full",
+     "text": "v1"
+    },
+    "resname": {
+     "kind": "full",
+     "text": "Cl-"
+    }
+   },
+   "errors": []
+  },
+  "SYSTEM__v2": {
+   "flags": {
+    "has_elements": true,
+    "has_masses": true,
+    "has_positions": true,
+    "has_names": true,
+    "has_unique_names": true,
+    "is_protein": false,
+    "is_nucleic": false,
+    "has_multi_atom_residues": false
+   },
+   "residue_count": 1,
+   "atom_count": 1,
+   "attempted": [
+    "molecular_formula",
+    "molecular_formula_heavy",
+    "resname",
+    "mmcif",
+    "name_chain",
+    "name_molecule",
+    "name_segment",
+    "atom",
+    "fingerprint"
+   ],
+   "generated": {
+    "atom": {
+     "kind": "full",
+     "text": "Na"
+    },
+    "fingerprint": {
+     "kind": "full",
+     "text": "6789ec186eb72db40f0daf7198fe99c391b4db0196aa2c13c99ef8dd135aa7c7421e07dc7d1b3775ec42448125f579c05f19f77bb372c95d3f22260f0c654350"
+    },
+    "mmcif": {
+     "kind": "full",
+     "text": "data_mock\n\nloop_\n_atom_site.group_PDB\n_atom_site.id\n_atom_site.label_atom_id\n_atom_site.label_comp_id\n_atom_site.label_asym_id\n_atom_site.label_seq_id\n_atom_site.Cartn_x\n_atom_site.Cartn_y\n_atom_site.Cartn_z\n_atom_site.type_symbol\n_atom_site.label_alt_id\n_atom_site.pdbx_PDB_ins_code\n_atom_site.occupancy\n_atom_site.B_iso_or_equiv\n_atom_site.auth_seq_id\n_atom_site.auth_comp_id\n_atom_site.auth_asym_id\n_atom_site.auth_atom_id\n_atom_site.pdbx_PDB_model_num\nATOM 1 Na+ Na+ SYSTEM 18 27.240 26.680 26.700 Na . ? 1.00 0.00 18 Na+ SYSTEM Na+ 1\n#"
+    },
+    "molecular_formula": {
+     "kind": "full",
+     "text": "Na"
+    },
+    "molecular_formula_heavy": {
+     "kind": "full",
+     "text": "Na"
+    },
+    "name_chain": {
+     "kind": "full",
+     "text": "SYSTEM"
+    },
+    "name_molecule": {
+     "kind": "full",
+     "text": "ion"
+    },
+    "name_segment": {
+     "kind": "full",
+     "text": "v2"
+    },
+    "resname": {
+     "kind": "full",
+     "text": "Na+"
     }
    },
    "errors": []

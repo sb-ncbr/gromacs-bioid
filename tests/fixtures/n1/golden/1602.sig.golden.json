@@ -1,6 +1,6 @@
 {
  "eid": "1602",
- "code": "v3.124-golden",
+ "code": "git-79f2b56bb (v3.144-b104) golden, regenerated 2026-12-07",
  "segments": {
   "SYSTEM": {
    "flags": {
@@ -13,15 +13,13 @@
     "is_nucleic": true,
     "has_multi_atom_residues": true
    },
-   "residue_count": 33,
-   "atom_count": 1106,
+   "residue_count": 32,
+   "atom_count": 1014,
    "attempted": [
     "molecular_formula",
     "fasta_map_nucleic",
     "pdb_nucleic",
-    "pdb_not_sanitized_nucleic",
     "pdb_backbone_nucleic",
-    "pdb_backbone_not_sanitized_nucleic",
     "topology_less_pdb",
     "mmcif",
     "name_chain",
@@ -29,88 +27,27 @@
     "fingerprint"
    ],
    "generated": {
-    "fingerprint": {
+    "fasta_map_nucleic[A]": {
      "kind": "full",
-     "text": "d7476b60ab074729e2900f16c9d48eba2135998d74a42035fe03e3b7d93ba2808f34b7b47dfdeb296207588011466c34059b083a1b4392a51fbf08d713388ddc"
+     "text": "CGCGAAAATTTTCGCG"
     },
-    "mmcif": {
-     "kind": "hash",
-     "sha256": "8534b0e8280d860f97ea0971f5483ea678e3343596dc03ab7feafe01faca7d02",
-     "len": 45383,
-     "head": "data_mock\n\n_atom_site.group_PDB atom\n\nloop_\n_atom_site.id\n_atom_site.label_atom_id\n_atom_site.label_comp_id\n_atom_site.label_asym_id\n_atom_site.Cartn_x\n_atom_site.Cartn_y\n_atom_site.Cartn_z\n_atom_site.label_element_symbol\n1 HO5' DC5 SYSTEM 50.640 31.480 61.400 H\n2 O5' DC5 SYSTEM 50.620 32.360 61.790 O\n3 C5' DC5 SYSTEM 51.880 32.980 61.680 C\n4 H5' DC5 SYSTEM 52.620 32.350 62.170 H\n5 H5'' DC5 SYSTEM 51.740 33.920 62.230 H\n6 C4' DC5 SYSTEM 52.420 33.230 60.240 C\n7 H4' DC5 SYSTEM 53.430 33.600 60.42"
-    },
-    "molecular_formula": {
-     "kind": "full",
-     "text": "C349H402N128O195P30S2"
-    },
-    "name_chain": {
-     "kind": "full",
-     "text": "SYSTEM"
-    },
-    "name_molecule": {
-     "kind": "full",
-     "text": "nucleic"
-    },
-    "pdb_not_sanitized_nucleic": {
-     "kind": "hash",
-     "sha256": "a5a467d2e20f195681ece0b03f919dcbb9e30a2332371e845056aecd46fde537",
-     "len": 114789,
-     "head": "HEADER    export\nATOM      0 HO5' DC5 A   0      50.640  31.480  61.400  1.00  0.00           H  \nATOM      1 O5'  DC5 A   0      50.620  32.360  61.790  1.00  0.00           O  \nATOM      2 C5'  DC5 A   0      51.880  32.980  61.680  1.00  0.00           C  \nATOM      3 H5'  DC5 A   0      52.620  32.350  62.170  1.00  0.00           H  \nATOM      4 H5'' DC5 A   0      51.740  33.920  62.230  1.00  0.00           H  \nATOM      5 C4'  DC5 A   0      52.420  33.230  60.240  1.00  0.00           C"
-    },
-    "pdb_nucleic": {
-     "kind": "hash",
-     "sha256": "a5a467d2e20f195681ece0b03f919dcbb9e30a2332371e845056aecd46fde537",
-     "len": 114789,
-     "head": "HEADER    export\nATOM      0 HO5' DC5 A   0      50.640  31.480  61.400  1.00  0.00           H  \nATOM      1 O5'  DC5 A   0      50.620  32.360  61.790  1.00  0.00           O  \nATOM      2 C5'  DC5 A   0      51.880  32.980  61.680  1.00  0.00           C  \nATOM      3 H5'  DC5 A   0      52.620  32.350  62.170  1.00  0.00           H  \nATOM      4 H5'' DC5 A   0      51.740  33.920  62.230  1.00  0.00           H  \nATOM      5 C4'  DC5 A   0      52.420  33.230  60.240  1.00  0.00           C"
-    }
-   },
-   "errors": []
-  },
-  "SYSTEM__v1": {
-   "flags": {
-    "has_elements": true,
-    "has_masses": true,
-    "has_positions": true,
-    "has_names": true,
-    "has_unique_names": true,
-    "is_protein": false,
-    "is_nucleic": true,
-    "has_multi_atom_residues": true
-   },
-   "residue_count": 16,
-   "atom_count": 507,
-   "attempted": [
-    "molecular_formula",
-    "fasta_map_nucleic",
-    "pdb_nucleic",
-    "pdb_not_sanitized_nucleic",
-    "pdb_backbone_nucleic",
-    "pdb_backbone_not_sanitized_nucleic",
-    "topology_less_pdb",
-    "mmcif",
-    "name_chain",
-    "name_molecule",
-    "name_segment",
-    "fingerprint"
-   ],
-   "generated": {
-    "fasta_map_nucleic": {
+    "fasta_map_nucleic[B]": {
      "kind": "full",
      "text": "CGCGAAAATTTTCGCG"
     },
     "fingerprint": {
      "kind": "full",
-     "text": "d4bd54bec35080cdb48e8b265df465dac86e6d797f3a924e968fc7e6962e7e5352f8589a3b46c05077cea83eff4be43c4e9035be04d00660cafcd77c62afca82"
+     "text": "49d65b7de98f6f634d8df07bc9c76548069b1c0e7bba69dc862b88c215045381fe9e6851d2a17645a6627e8c9c1b2ef40fb0ec803e75585de7ce95a5caf09188"
     },
     "mmcif": {
      "kind": "hash",
-     "sha256": "9ff066bfcc5277a12f19af7a72d4b4243f951649ac377af6b01160267dfcfd46",
-     "len": 20785,
-     "head": "data_mock\n\n_atom_site.group_PDB atom\n\nloop_\n_atom_site.id\n_atom_site.label_atom_id\n_atom_site.label_comp_id\n_atom_site.label_asym_id\n_atom_site.Cartn_x\n_atom_site.Cartn_y\n_atom_site.Cartn_z\n_atom_site.label_element_symbol\n1 HO5' DC5 SYSTEM 50.640 31.480 61.400 H\n2 O5' DC5 SYSTEM 50.620 32.360 61.790 O\n3 C5' DC5 SYSTEM 51.880 32.980 61.680 C\n4 H5' DC5 SYSTEM 52.620 32.350 62.170 H\n5 H5'' DC5 SYSTEM 51.740 33.920 62.230 H\n6 C4' DC5 SYSTEM 52.420 33.230 60.240 C\n7 H4' DC5 SYSTEM 53.430 33.600 60.42"
+     "sha256": "386259ed37c5e0b203ceace0dcc86f847a82e54564e44926eb8f4a3660de478a",
+     "len": 82472,
+     "head": "data_mock\n\nloop_\n_atom_site.group_PDB\n_atom_site.id\n_atom_site.label_atom_id\n_atom_site.label_comp_id\n_atom_site.label_asym_id\n_atom_site.label_seq_id\n_atom_site.Cartn_x\n_atom_site.Cartn_y\n_atom_site.Cartn_z\n_atom_site.type_symbol\n_atom_site.label_alt_id\n_atom_site.pdbx_PDB_ins_code\n_atom_site.occupancy\n_atom_site.B_iso_or_equiv\n_atom_site.auth_seq_id\n_atom_site.auth_comp_id\n_atom_site.auth_asym_id\n_atom_site.auth_atom_id\n_atom_site.pdbx_PDB_model_num\nATOM 1 HO5' DC5 SYSTEM 1 50.640 31.480 61.40"
     },
     "molecular_formula": {
      "kind": "full",
-     "text": "C156H182N60O94P15"
+     "text": "C312H364N120O188P30"
     },
     "name_chain": {
      "kind": "full",
@@ -120,26 +57,26 @@
      "kind": "full",
      "text": "nucleic"
     },
-    "name_segment": {
+    "pdb_backbone_nucleic": {
      "kind": "full",
-     "text": "v1"
-    },
-    "pdb_not_sanitized_nucleic": {
-     "kind": "hash",
-     "sha256": "2a9b9cd743a10c27c98485e547fe11e45c32cf2934f6283e822add26e3094649",
-     "len": 52632,
-     "head": "HEADER    export\nATOM      0 HO5' DC5 A   0      50.640  31.480  61.400  1.00  0.00           H  \nATOM      1 O5'  DC5 A   0      50.620  32.360  61.790  1.00  0.00           O  \nATOM      2 C5'  DC5 A   0      51.880  32.980  61.680  1.00  0.00           C  \nATOM      3 H5'  DC5 A   0      52.620  32.350  62.170  1.00  0.00           H  \nATOM      4 H5'' DC5 A   0      51.740  33.920  62.230  1.00  0.00           H  \nATOM      5 C4'  DC5 A   0      52.420  33.230  60.240  1.00  0.00           C"
+     "text": "ATOM      1  C4'  DC A   1      52.420  33.230  60.240  1.00  1.00           C  \nATOM      2  C4'  DG A   2      54.340  34.940  55.050  1.00  1.00           C  \nATOM      3  C4'  DC A   3      54.730  33.700  49.280  1.00  1.00           C  \nATOM      4  C4'  DG A   4      52.710  30.200  44.730  1.00  1.00           C  \nATOM      5  C4'  DA A   5      48.070  27.840  42.230  1.00  1.00           C  \nATOM      6  C4'  DA A   6      41.990  26.410  41.330  1.00  1.00           C  \nATOM      7  C4'  DA A   7      35.670  27.840  41.570  1.00  1.00           C  \nATOM      8  C4'  DA A   8      31.720  31.310  41.680  1.00  1.00           C  \nATOM      9  C4'  DT A   9      30.020  37.020  42.030  1.00  1.00           C  \nATOM     10  C4'  DT A  10      30.000  43.270  40.620  1.00  1.00           C  \nATOM     11  C4'  DT A  11      31.910  46.990  36.760  1.00  1.00           C  \nATOM     12  C4'  DT A  12      34.560  47.520  31.370  1.00  1.00           C  \nATOM     13  C4'  DC A  13      35.050  46.580  25.540  1.00  1.00           C  \nATOM     14  C4'  DG A  14      32.790  43.090  20.500  1.00  1.00           C  \nATOM     15  C4'  DC A  15      28.400  40.830  17.730  1.00  1.00           C  \nATOM     16  C4'  DG A  16      22.150  39.930  16.830  1.00  1.00           C  \nATOM     17  C4'  DC A  17      17.840  52.790  22.390  1.00  1.00           C  \nATOM     18  C4'  DG A  18      16.800  47.250  24.660  1.00  1.00           C  \nATOM     19  C4'  DC A  19      18.580  41.510  25.350  1.00  1.00           C  \nATOM     20  C4'  DG A  20      23.270  37.700  23.890  1.00  1.00           C  \nATOM     21  C4'  DA A  21      29.450  36.340  23.430  1.00  1.00           C  \nATOM     22  C4'  DA A  22      34.660  37.990  25.210  1.00  1.00           C  \nATOM     23  C4'  DA A  23      38.390  41.180  28.600  1.00  1.00           C  \nATOM     24  C4'  DA A  24      40.680  43.260  33.870  1.00  1.00           C  \nATOM     25  C4'  DT A  25      39.780  43.670  39.410  1.00  1.00           C  \nATOM     26  C4'  DT A  26      37.220  42.240  44.800  1.00  1.00           C  \nATOM     27  C4'  DT A  27      35.670  37.690  48.470  1.00  1.00           C  \nATOM     28  C4'  DT A  28      36.150  31.730  50.320  1.00  1.00           C  \nATOM     29  C4'  DC A  29      39.130  26.560  49.860  1.00  1.00           C  \nATOM     30  C4'  DG A  30      44.140  23.160  48.050  1.00  1.00           C  \nATOM     31  C4'  DC A  31      49.870  22.640  48.390  1.00  1.00           C  \nATOM     32  C4'  DG A  32      55.960  25.170  48.880  1.00  1.00           C  \nTER      33       DG A  32                                                       \nEND   \n"
     },
     "pdb_nucleic": {
      "kind": "hash",
-     "sha256": "2a9b9cd743a10c27c98485e547fe11e45c32cf2934f6283e822add26e3094649",
-     "len": 52632,
-     "head": "HEADER    export\nATOM      0 HO5' DC5 A   0      50.640  31.480  61.400  1.00  0.00           H  \nATOM      1 O5'  DC5 A   0      50.620  32.360  61.790  1.00  0.00           O  \nATOM      2 C5'  DC5 A   0      51.880  32.980  61.680  1.00  0.00           C  \nATOM      3 H5'  DC5 A   0      52.620  32.350  62.170  1.00  0.00           H  \nATOM      4 H5'' DC5 A   0      51.740  33.920  62.230  1.00  0.00           H  \nATOM      5 C4'  DC5 A   0      52.420  33.230  60.240  1.00  0.00           C"
+     "sha256": "658881b3169a5c41e018d736de8a94e5d9b8063770fd84a799c77bf6107a3fcd",
+     "len": 82223,
+     "head": "ATOM      1 HO5'  DC A   1      50.640  31.480  61.400  1.00  1.00           H  \nATOM      2  O5'  DC A   1      50.620  32.360  61.790  1.00  1.00           O  \nATOM      3  C5'  DC A   1      51.880  32.980  61.680  1.00  1.00           C  \nATOM      4  H5'  DC A   1      52.620  32.350  62.170  1.00  1.00           H  \nATOM      5 H5''  DC A   1      51.740  33.920  62.230  1.00  1.00           H  \nATOM      6  C4'  DC A   1      52.420  33.230  60.240  1.00  1.00           C  \nATOM      7  H"
+    },
+    "topology_less_pdb": {
+     "kind": "hash",
+     "sha256": "d4a6bd04e86944f253a73f7d284e39c791ef8be6d696d2be86db41c201fe0492",
+     "len": 82155,
+     "head": "HEADER    export\nATOM      1 HO5' DC  A   1      50.640  31.480  61.400  1.00  0.00          H   \nATOM      2 O5'  DC  A   1      50.620  32.360  61.790  1.00  0.00          O   \nATOM      3 C5'  DC  A   1      51.880  32.980  61.680  1.00  0.00          C   \nATOM      4 H5'  DC  A   1      52.620  32.350  62.170  1.00  0.00          H   \nATOM      5 H5'' DC  A   1      51.740  33.920  62.230  1.00  0.00          H   \nATOM      6 C4'  DC  A   1      52.420  33.230  60.240  1.00  0.00          C "
     }
    },
    "errors": []
   },
-  "SYSTEM__v2": {
+  "SYSTEM__v1": {
    "flags": {
     "has_elements": true,
     "has_masses": true,
@@ -153,11 +90,6 @@
    "residue_count": 1,
    "atom_count": 92,
    "attempted": [
-    "smiles",
-    "smiles_not_sanitized",
-    "inchi_key",
-    "morgan_fingerprint",
-    "selfies",
     "molecular_formula",
     "skeleton_fp",
     "resname",
@@ -165,7 +97,12 @@
     "name_chain",
     "name_molecule",
     "name_segment",
-    "fingerprint"
+    "fingerprint",
+    "smiles",
+    "smiles_not_sanitized",
+    "inchi_key",
+    "inchi_key_standardized",
+    "selfies"
    ],
    "generated": {
     "fingerprint": {
@@ -174,11 +111,15 @@
     },
     "inchi_key": {
      "kind": "full",
-     "text": "UMNYVUIVARTERU-UHFFFAOYSA-N"
+     "text": "UMNYVUIVARTERU-ROUUACIJSA-N"
+    },
+    "inchi_key_standardized": {
+     "kind": "full",
+     "text": "ZQSYFIJUMSZGPS-KSZYLEPESA-N"
     },
     "mmcif": {
      "kind": "full",
-     "text": "data_mock\n\n_atom_site.group_PDB atom\n\nloop_\n_atom_site.id\n_atom_site.label_atom_id\n_atom_site.label_comp_id\n_atom_site.label_asym_id\n_atom_site.Cartn_x\n_atom_site.Cartn_y\n_atom_site.Cartn_z\n_atom_site.label_element_symbol\n1 C LIG SYSTEM 30.020 27.020 50.330 C\n2 C1 LIG SYSTEM 30.790 28.310 50.290 C\n3 H LIG SYSTEM 30.170 29.190 50.450 H\n4 C2 LIG SYSTEM 31.910 28.350 51.390 C\n5 C3 LIG SYSTEM 33.060 29.150 50.750 C\n6 C4 LIG SYSTEM 32.780 28.940 49.280 C\n7 N LIG SYSTEM 31.600 28.450 49.040 N\n8 C5 LIG SYSTEM 33.850 29.250 48.310 C\n9 C6 LIG SYSTEM 33.870 30.140 47.330 C\n10 C7 LIG SYSTEM 35.100 29.920 46.480 C\n11 C8 LIG SYSTEM 35.950 31.020 46.090 C\n12 C9 LIG SYSTEM 35.240 30.160 45.040 C\n13 N1 LIG SYSTEM 35.720 28.780 47.070 N\n14 C10 LIG SYSTEM 35.050 28.320 48.130 C\n15 O LIG SYSTEM 35.430 27.460 48.870 O\n16 C11 LIG SYSTEM 32.830 31.170 46.950 C\n17 C12 LIG SYSTEM 32.680 32.250 48.010 C\n18 O1 LIG SYSTEM 32.390 31.970 49.130 O\n19 N2 LIG SYSTEM 33.110 33.510 47.730 N\n20 C13 LIG SYSTEM 33.140 34.710 48.580 C\n21 C14 LIG SYSTEM 32.460 35.790 47.840 C\n22 N3 LIG SYSTEM 32.890 36.220 46.620 N\n23 C15 LIG SYSTEM 32.070 37.260 46.180 C\n24 C16 LIG SYSTEM 31.070 37.520 47.130 C\n25 S LIG SYSTEM 31.030 36.440 48.460 S\n26 C17 LIG SYSTEM 32.080 38.110 44.940 C\n27 O2 LIG SYSTEM 31.260 38.980 44.650 O\n28 C18 LIG SYSTEM 33.050 37.560 43.850 C\n29 O3 LIG SYSTEM 33.280 36.370 43.660 O\n30 C19 LIG SYSTEM 33.570 38.680 43.020 C\n31 N4 LIG SYSTEM 33.220 39.980 42.960 N\n32 C20 LIG SYSTEM 33.900 40.780 42.130 C\n33 C21 LIG SYSTEM 34.670 40.010 41.270 C\n34 S1 LIG SYSTEM 34.740 38.340 41.760 S\n35 C22 LIG SYSTEM 33.850 42.230 42.050 C\n36 O4 LIG SYSTEM 33.050 42.790 42.780 O\n37 C23 LIG SYSTEM 34.840 42.990 41.170 C\n38 N5 LIG SYSTEM 34.380 43.350 39.790 N\n39 C24 LIG SYSTEM 35.160 43.990 38.930 C\n40 O5 LIG SYSTEM 36.280 44.310 39.210 O\n41 C25 LIG SYSTEM 34.610 44.570 37.530 C\n42 C26 LIG SYSTEM 35.540 45.670 36.870 C\n43 C27 LIG SYSTEM 35.920 46.880 37.360 C\n44 C28 LIG SYSTEM 36.880 47.590 36.490 C\n45 O6 LIG SYSTEM 37.450 48.620 36.620 O\n46 N6 LIG SYSTEM 37.000 46.720 35.460 N\n47 C29 LIG SYSTEM 36.260 45.490 35.620 C\n48 C30 LIG SYSTEM 35.720 44.740 34.490 C\n49 C31 LIG SYSTEM 37.020 44.320 35.130 C\n50 C32 LIG SYSTEM 35.500 47.470 38.600 C\n51 N7 LIG SYSTEM 34.420 47.080 39.200 N\n52 C33 LIG SYSTEM 34.050 47.970 40.350 C\n53 H1 LIG SYSTEM 33.050 48.410 40.290 H\n54 C34 LIG SYSTEM 35.170 49.110 40.260 C\n55 C35 LIG SYSTEM 35.980 48.790 39.030 C\n56 C36 LIG SYSTEM 34.070 47.030 41.560 C\n57 H2 LIG SYSTEM 30.590 26.160 49.960 H\n58 H3 LIG SYSTEM 29.130 27.220 49.740 H\n59 H4 LIG SYSTEM 29.650 26.760 51.320 H\n60 H5 LIG SYSTEM 32.210 27.350 51.690 H\n61 H6 LIG SYSTEM 31.510 28.960 52.210 H\n62 H7 LIG SYSTEM 34.060 28.850 51.070 H\n63 H8 LIG SYSTEM 32.980 30.220 50.960 H\n64 H9 LIG SYSTEM 37.000 30.870 46.280 H\n65 H10 LIG SYSTEM 35.550 32.030 46.090 H\n66 H11 LIG SYSTEM 35.760 29.370 44.500 H\n67 H12 LIG SYSTEM 34.480 30.540 44.360 H\n68 H13 LIG SYSTEM 36.720 28.690 47.010 H\n69 H14 LIG SYSTEM 31.910 30.610 46.780 H\n70 H15 LIG SYSTEM 33.070 31.670 46.010 H\n71 H16 LIG SYSTEM 33.450 33.710 46.800 H\n72 H17 LIG SYSTEM 34.190 34.920 48.790 H\n73 H18 LIG SYSTEM 32.740 34.500 49.580 H\n74 H19 LIG SYSTEM 30.270 38.260 47.090 H\n75 H20 LIG SYSTEM 35.140 40.280 40.330 H\n76 H21 LIG SYSTEM 35.740 42.370 41.120 H\n77 H22 LIG SYSTEM 35.100 43.940 41.660 H\n78 H23 LIG SYSTEM 33.510 42.990 39.440 H\n79 H24 LIG SYSTEM 33.610 44.950 37.760 H\n80 H25 LIG SYSTEM 34.550 43.680 36.900 H\n81 H26 LIG SYSTEM 37.410 46.940 34.560 H\n82 H27 LIG SYSTEM 35.770 45.160 33.490 H\n83 H28 LIG SYSTEM 34.890 44.080 34.730 H\n84 H29 LIG SYSTEM 37.930 44.520 34.570 H\n85 H30 LIG SYSTEM 37.000 43.430 35.760 H\n86 H31 LIG SYSTEM 35.660 49.210 41.230 H\n87 H32 LIG SYSTEM 34.760 50.110 40.110 H\n88 H33 LIG SYSTEM 37.040 48.770 39.290 H\n89 H34 LIG SYSTEM 35.780 49.620 38.340 H\n90 H35 LIG SYSTEM 34.930 46.350 41.480 H\n91 H36 LIG SYSTEM 33.250 46.310 41.510 H\n92 H37 LIG SYSTEM 34.200 47.580 42.490 H\n\n#"
+     "text": "data_mock\n\nloop_\n_atom_site.group_PDB\n_atom_site.id\n_atom_site.label_atom_id\n_atom_site.label_comp_id\n_atom_site.label_asym_id\n_atom_site.label_seq_id\n_atom_site.Cartn_x\n_atom_site.Cartn_y\n_atom_site.Cartn_z\n_atom_site.type_symbol\n_atom_site.label_alt_id\n_atom_site.pdbx_PDB_ins_code\n_atom_site.occupancy\n_atom_site.B_iso_or_equiv\n_atom_site.auth_seq_id\n_atom_site.auth_comp_id\n_atom_site.auth_asym_id\n_atom_site.auth_atom_id\n_atom_site.pdbx_PDB_model_num\nATOM 1 C LIG SYSTEM 33 30.020 27.020 50.330 C . ? 1.00 0.00 33 LIG SYSTEM C 1\nATOM 2 C1 LIG SYSTEM 33 30.790 28.310 50.290 C . ? 1.00 0.00 33 LIG SYSTEM C1 1\nATOM 3 H LIG SYSTEM 33 30.170 29.190 50.450 H . ? 1.00 0.00 33 LIG SYSTEM H 1\nATOM 4 C2 LIG SYSTEM 33 31.910 28.350 51.390 C . ? 1.00 0.00 33 LIG SYSTEM C2 1\nATOM 5 C3 LIG SYSTEM 33 33.060 29.150 50.750 C . ? 1.00 0.00 33 LIG SYSTEM C3 1\nATOM 6 C4 LIG SYSTEM 33 32.780 28.940 49.280 C . ? 1.00 0.00 33 LIG SYSTEM C4 1\nATOM 7 N LIG SYSTEM 33 31.600 28.450 49.040 N . ? 1.00 0.00 33 LIG SYSTEM N 1\nATOM 8 C5 LIG SYSTEM 33 33.850 29.250 48.310 C . ? 1.00 0.00 33 LIG SYSTEM C5 1\nATOM 9 C6 LIG SYSTEM 33 33.870 30.140 47.330 C . ? 1.00 0.00 33 LIG SYSTEM C6 1\nATOM 10 C7 LIG SYSTEM 33 35.100 29.920 46.480 C . ? 1.00 0.00 33 LIG SYSTEM C7 1\nATOM 11 C8 LIG SYSTEM 33 35.950 31.020 46.090 C . ? 1.00 0.00 33 LIG SYSTEM C8 1\nATOM 12 C9 LIG SYSTEM 33 35.240 30.160 45.040 C . ? 1.00 0.00 33 LIG SYSTEM C9 1\nATOM 13 N1 LIG SYSTEM 33 35.720 28.780 47.070 N . ? 1.00 0.00 33 LIG SYSTEM N1 1\nATOM 14 C10 LIG SYSTEM 33 35.050 28.320 48.130 C . ? 1.00 0.00 33 LIG SYSTEM C10 1\nATOM 15 O LIG SYSTEM 33 35.430 27.460 48.870 O . ? 1.00 0.00 33 LIG SYSTEM O 1\nATOM 16 C11 LIG SYSTEM 33 32.830 31.170 46.950 C . ? 1.00 0.00 33 LIG SYSTEM C11 1\nATOM 17 C12 LIG SYSTEM 33 32.680 32.250 48.010 C . ? 1.00 0.00 33 LIG SYSTEM C12 1\nATOM 18 O1 LIG SYSTEM 33 32.390 31.970 49.130 O . ? 1.00 0.00 33 LIG SYSTEM O1 1\nATOM 19 N2 LIG SYSTEM 33 33.110 33.510 47.730 N . ? 1.00 0.00 33 LIG SYSTEM N2 1\nATOM 20 C13 LIG SYSTEM 33 33.140 34.710 48.580 C . ? 1.00 0.00 33 LIG SYSTEM C13 1\nATOM 21 C14 LIG SYSTEM 33 32.460 35.790 47.840 C . ? 1.00 0.00 33 LIG SYSTEM C14 1\nATOM 22 N3 LIG SYSTEM 33 32.890 36.220 46.620 N . ? 1.00 0.00 33 LIG SYSTEM N3 1\nATOM 23 C15 LIG SYSTEM 33 32.070 37.260 46.180 C . ? 1.00 0.00 33 LIG SYSTEM C15 1\nATOM 24 C16 LIG SYSTEM 33 31.070 37.520 47.130 C . ? 1.00 0.00 33 LIG SYSTEM C16 1\nATOM 25 S LIG SYSTEM 33 31.030 36.440 48.460 S . ? 1.00 0.00 33 LIG SYSTEM S 1\nATOM 26 C17 LIG SYSTEM 33 32.080 38.110 44.940 C . ? 1.00 0.00 33 LIG SYSTEM C17 1\nATOM 27 O2 LIG SYSTEM 33 31.260 38.980 44.650 O . ? 1.00 0.00 33 LIG SYSTEM O2 1\nATOM 28 C18 LIG SYSTEM 33 33.050 37.560 43.850 C . ? 1.00 0.00 33 LIG SYSTEM C18 1\nATOM 29 O3 LIG SYSTEM 33 33.280 36.370 43.660 O . ? 1.00 0.00 33 LIG SYSTEM O3 1\nATOM 30 C19 LIG SYSTEM 33 33.570 38.680 43.020 C . ? 1.00 0.00 33 LIG SYSTEM C19 1\nATOM 31 N4 LIG SYSTEM 33 33.220 39.980 42.960 N . ? 1.00 0.00 33 LIG SYSTEM N4 1\nATOM 32 C20 LIG SYSTEM 33 33.900 40.780 42.130 C . ? 1.00 0.00 33 LIG SYSTEM C20 1\nATOM 33 C21 LIG SYSTEM 33 34.670 40.010 41.270 C . ? 1.00 0.00 33 LIG SYSTEM C21 1\nATOM 34 S1 LIG SYSTEM 33 34.740 38.340 41.760 S . ? 1.00 0.00 33 LIG SYSTEM S1 1\nATOM 35 C22 LIG SYSTEM 33 33.850 42.230 42.050 C . ? 1.00 0.00 33 LIG SYSTEM C22 1\nATOM 36 O4 LIG SYSTEM 33 33.050 42.790 42.780 O . ? 1.00 0.00 33 LIG SYSTEM O4 1\nATOM 37 C23 LIG SYSTEM 33 34.840 42.990 41.170 C . ? 1.00 0.00 33 LIG SYSTEM C23 1\nATOM 38 N5 LIG SYSTEM 33 34.380 43.350 39.790 N . ? 1.00 0.00 33 LIG SYSTEM N5 1\nATOM 39 C24 LIG SYSTEM 33 35.160 43.990 38.930 C . ? 1.00 0.00 33 LIG SYSTEM C24 1\nATOM 40 O5 LIG SYSTEM 33 36.280 44.310 39.210 O . ? 1.00 0.00 33 LIG SYSTEM O5 1\nATOM 41 C25 LIG SYSTEM 33 34.610 44.570 37.530 C . ? 1.00 0.00 33 LIG SYSTEM C25 1\nATOM 42 C26 LIG SYSTEM 33 35.540 45.670 36.870 C . ? 1.00 0.00 33 LIG SYSTEM C26 1\nATOM 43 C27 LIG SYSTEM 33 35.920 46.880 37.360 C . ? 1.00 0.00 33 LIG SYSTEM C27 1\nATOM 44 C28 LIG SYSTEM 33 36.880 47.590 36.490 C . ? 1.00 0.00 33 LIG SYSTEM C28 1\nATOM 45 O6 LIG SYSTEM 33 37.450 48.620 36.620 O . ? 1.00 0.00 33 LIG SYSTEM O6 1\nATOM 46 N6 LIG SYSTEM 33 37.000 46.720 35.460 N . ? 1.00 0.00 33 LIG SYSTEM N6 1\nATOM 47 C29 LIG SYSTEM 33 36.260 45.490 35.620 C . ? 1.00 0.00 33 LIG SYSTEM C29 1\nATOM 48 C30 LIG SYSTEM 33 35.720 44.740 34.490 C . ? 1.00 0.00 33 LIG SYSTEM C30 1\nATOM 49 C31 LIG SYSTEM 33 37.020 44.320 35.130 C . ? 1.00 0.00 33 LIG SYSTEM C31 1\nATOM 50 C32 LIG SYSTEM 33 35.500 47.470 38.600 C . ? 1.00 0.00 33 LIG SYSTEM C32 1\nATOM 51 N7 LIG SYSTEM 33 34.420 47.080 39.200 N . ? 1.00 0.00 33 LIG SYSTEM N7 1\nATOM 52 C33 LIG SYSTEM 33 34.050 47.970 40.350 C . ? 1.00 0.00 33 LIG SYSTEM C33 1\nATOM 53 H1 LIG SYSTEM 33 33.050 48.410 40.290 H . ? 1.00 0.00 33 LIG SYSTEM H1 1\nATOM 54 C34 LIG SYSTEM 33 35.170 49.110 40.260 C . ? 1.00 0.00 33 LIG SYSTEM C34 1\nATOM 55 C35 LIG SYSTEM 33 35.980 48.790 39.030 C . ? 1.00 0.00 33 LIG SYSTEM C35 1\nATOM 56 C36 LIG SYSTEM 33 34.070 47.030 41.560 C . ? 1.00 0.00 33 LIG SYSTEM C36 1\nATOM 57 H2 LIG SYSTEM 33 30.590 26.160 49.960 H . ? 1.00 0.00 33 LIG SYSTEM H2 1\nATOM 58 H3 LIG SYSTEM 33 29.130 27.220 49.740 H . ? 1.00 0.00 33 LIG SYSTEM H3 1\nATOM 59 H4 LIG SYSTEM 33 29.650 26.760 51.320 H . ? 1.00 0.00 33 LIG SYSTEM H4 1\nATOM 60 H5 LIG SYSTEM 33 32.210 27.350 51.690 H . ? 1.00 0.00 33 LIG SYSTEM H5 1\nATOM 61 H6 LIG SYSTEM 33 31.510 28.960 52.210 H . ? 1.00 0.00 33 LIG SYSTEM H6 1\nATOM 62 H7 LIG SYSTEM 33 34.060 28.850 51.070 H . ? 1.00 0.00 33 LIG SYSTEM H7 1\nATOM 63 H8 LIG SYSTEM 33 32.980 30.220 50.960 H . ? 1.00 0.00 33 LIG SYSTEM H8 1\nATOM 64 H9 LIG SYSTEM 33 37.000 30.870 46.280 H . ? 1.00 0.00 33 LIG SYSTEM H9 1\nATOM 65 H10 LIG SYSTEM 33 35.550 32.030 46.090 H . ? 1.00 0.00 33 LIG SYSTEM H10 1\nATOM 66 H11 LIG SYSTEM 33 35.760 29.370 44.500 H . ? 1.00 0.00 33 LIG SYSTEM H11 1\nATOM 67 H12 LIG SYSTEM 33 34.480 30.540 44.360 H . ? 1.00 0.00 33 LIG SYSTEM H12 1\nATOM 68 H13 LIG SYSTEM 33 36.720 28.690 47.010 H . ? 1.00 0.00 33 LIG SYSTEM H13 1\nATOM 69 H14 LIG SYSTEM 33 31.910 30.610 46.780 H . ? 1.00 0.00 33 LIG SYSTEM H14 1\nATOM 70 H15 LIG SYSTEM 33 33.070 31.670 46.010 H . ? 1.00 0.00 33 LIG SYSTEM H15 1\nATOM 71 H16 LIG SYSTEM 33 33.450 33.710 46.800 H . ? 1.00 0.00 33 LIG SYSTEM H16 1\nATOM 72 H17 LIG SYSTEM 33 34.190 34.920 48.790 H . ? 1.00 0.00 33 LIG SYSTEM H17 1\nATOM 73 H18 LIG SYSTEM 33 32.740 34.500 49.580 H . ? 1.00 0.00 33 LIG SYSTEM H18 1\nATOM 74 H19 LIG SYSTEM 33 30.270 38.260 47.090 H . ? 1.00 0.00 33 LIG SYSTEM H19 1\nATOM 75 H20 LIG SYSTEM 33 35.140 40.280 40.330 H . ? 1.00 0.00 33 LIG SYSTEM H20 1\nATOM 76 H21 LIG SYSTEM 33 35.740 42.370 41.120 H . ? 1.00 0.00 33 LIG SYSTEM H21 1\nATOM 77 H22 LIG SYSTEM 33 35.100 43.940 41.660 H . ? 1.00 0.00 33 LIG SYSTEM H22 1\nATOM 78 H23 LIG SYSTEM 33 33.510 42.990 39.440 H . ? 1.00 0.00 33 LIG SYSTEM H23 1\nATOM 79 H24 LIG SYSTEM 33 33.610 44.950 37.760 H . ? 1.00 0.00 33 LIG SYSTEM H24 1\nATOM 80 H25 LIG SYSTEM 33 34.550 43.680 36.900 H . ? 1.00 0.00 33 LIG SYSTEM H25 1\nATOM 81 H26 LIG SYSTEM 33 37.410 46.940 34.560 H . ? 1.00 0.00 33 LIG SYSTEM H26 1\nATOM 82 H27 LIG SYSTEM 33 35.770 45.160 33.490 H . ? 1.00 0.00 33 LIG SYSTEM H27 1\nATOM 83 H28 LIG SYSTEM 33 34.890 44.080 34.730 H . ? 1.00 0.00 33 LIG SYSTEM H28 1\nATOM 84 H29 LIG SYSTEM 33 37.930 44.520 34.570 H . ? 1.00 0.00 33 LIG SYSTEM H29 1\nATOM 85 H30 LIG SYSTEM 33 37.000 43.430 35.760 H . ? 1.00 0.00 33 LIG SYSTEM H30 1\nATOM 86 H31 LIG SYSTEM 33 35.660 49.210 41.230 H . ? 1.00 0.00 33 LIG SYSTEM H31 1\nATOM 87 H32 LIG SYSTEM 33 34.760 50.110 40.110 H . ? 1.00 0.00 33 LIG SYSTEM H32 1\nATOM 88 H33 LIG SYSTEM 33 37.040 48.770 39.290 H . ? 1.00 0.00 33 LIG SYSTEM H33 1\nATOM 89 H34 LIG SYSTEM 33 35.780 49.620 38.340 H . ? 1.00 0.00 33 LIG SYSTEM H34 1\nATOM 90 H35 LIG SYSTEM 33 34.930 46.350 41.480 H . ? 1.00 0.00 33 LIG SYSTEM H35 1\nATOM 91 H36 LIG SYSTEM 33 33.250 46.310 41.510 H . ? 1.00 0.00 33 LIG SYSTEM H36 1\nATOM 92 H37 LIG SYSTEM 33 34.200 47.580 42.490 H . ? 1.00 0.00 33 LIG SYSTEM H37 1\n#"
     },
     "molecular_formula": {
      "kind": "full",
@@ -190,11 +131,11 @@
     },
     "name_molecule": {
      "kind": "full",
-     "text": "unknown"
+     "text": "small_molecule"
     },
     "name_segment": {
      "kind": "full",
-     "text": "v2"
+     "text": "v1"
     },
     "resname": {
      "kind": "full",
@@ -202,7 +143,7 @@
     },
     "selfies": {
      "kind": "full",
-     "text": "[C][C][C][C][C][Branch2][#Branch1][=N][C][=C][Branch2][=Branch1][O][C][C][=Branch1][C][=O][N][C][C][=N][C][=Branch2][Branch1][=Branch2][=C][Branch1][C][O-1][C][=Branch1][C][=O][C][=N][C][=Branch2][Ring2][=Branch1][=C][Branch1][C][O-1][C][N][C][=Branch1][C][=O][C][C][=C][Branch1][O][C][=N][C][Branch1][C][C][C][C][Ring1][=Branch1][C][=Branch1][C][=O][N][C][Ring1][N][C][C][Ring1][Ring1][C][=S+1][Ring2][Ring1][#Branch2][C][=S+1][Ring2][Ring2][Ring1][C][Branch1][Branch1][C][C][Ring1][Ring1][N][C][Ring2][Ring2][#C][=O][=N][Ring2][Branch1][Branch1]"
+     "text": "[C][C@H1][C][C][C][Branch2][#Branch1][=N][C][=C][Branch2][=Branch1][O][C][C][=Branch1][C][=O][N][C][C][=N][/C][=Branch2][Branch1][=Branch2][=C][Branch1][C][/O-1][C][=Branch1][C][=O][C][=N][/C][=Branch2][Ring2][=Branch1][=C][Branch1][C][\\O-1][C][N][C][=Branch1][C][=O][C][C][=C][Branch1][O][C][=N][C@@H1][Branch1][C][C][C][C][Ring1][=Branch1][C][=Branch1][C][=O][N][C][Ring1][N][C][C][Ring1][Ring1][C][=S+1][Ring2][Ring1][#Branch2][C][=S+1][Ring2][Ring2][Ring1][C][Branch1][Branch1][C][C][Ring1][Ring1][N][C][Ring2][Ring2][#C][=O][=N][Ring2][Branch1][Branch1]"
     },
     "skeleton_fp": {
      "kind": "full",
@@ -210,11 +151,11 @@
     },
     "smiles": {
      "kind": "full",
-     "text": "CC1CCC(C2=C(CC(=O)NCC3=NC(=C([O-])C(=O)C4=NC(=C([O-])CNC(=O)CC5=C(C6=NC(C)CC6)C(=O)NC56CC6)C=[S+]4)C=[S+]3)C3(CC3)NC2=O)=N1"
+     "text": "C[C@H]1CCC(C2=C(CC(=O)NCC3=N/C(=C(/[O-])C(=O)C4=N/C(=C(\\[O-])CNC(=O)CC5=C(C6=N[C@@H](C)CC6)C(=O)NC56CC6)C=[S+]4)C=[S+]3)C3(CC3)NC2=O)=N1"
     },
     "smiles_not_sanitized": {
      "kind": "full",
-     "text": "CC1CCC(C2=C(CC(=O)NCC3=NC(=C([O-])C(=O)C4=NC(=C([O-])CNC(=O)CC5=C(C6=NC(C)CC6)C(=O)NC56CC6)C=[S+]4)C=[S+]3)C3(CC3)NC2=O)=N1"
+     "text": "C[C@H]1CCC(C2=C(CC(=O)NCC3=N/C(=C(/[O-])C(=O)C4=N/C(=C(\\[O-])CNC(=O)CC5=C(C6=N[C@@H](C)CC6)C(=O)NC56CC6)C=[S+]4)C=[S+]3)C3(CC3)NC2=O)=N1"
     }
    },
    "errors": []
