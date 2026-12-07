@@ -1228,7 +1228,13 @@ class LoadedUniverse:
         o_cnt = composition.get("O", 0)
         if c_cnt > 10 and o_cnt > 4:
             ratio = c_cnt / o_cnt
-            if 1.0 < ratio < 3.0:
+            # 2026-12-07 (deposit 6468): no lipid is as O-rich as a sugar;
+            # without phosphorus, C/O <= 1.5 (hexoses 1.0, sucrose and
+            # trehalose 1.09, cyclodextrins 1.2, NeuAc 1.22) falls through
+            # to small molecule. A single RCD residue (gamma-cyclodextrin,
+            # C48H80O40) was typed lipid here.
+            sugar_like = not composition.get("P") and ratio <= 1.5
+            if 1.0 < ratio < 3.0 and not sugar_like:
                 return MoleculeType.LIPID          # O-rich band (legacy parity; see note)
             if composition.get("P", 0) > 0 and 2.5 <= ratio <= 12.0:
                 return MoleculeType.LIPID          # phospho/cardiolipin band

@@ -138,6 +138,24 @@ class TestClassificationDecisionList:
         assert self._cls(props=_props(atom_count_fragment=32),
                          frag=_fragment(["SUG"], ["C"] * 22 + ["O"] * 10)) == MoleculeType.LIPID
 
+    def test_cyclodextrin_is_small_molecule_not_lipid(self):
+        # deposit 6468: one RCD residue, gamma-cyclodextrin C48H80O40 (C/O 1.2)
+        assert self._cls(props=_props(atom_count_fragment=168),
+                         frag=_fragment(["RCD"], ["C"] * 48 + ["H"] * 80 + ["O"] * 40)) \
+            == MoleculeType.SMALL_MOLECULE
+
+    def test_disaccharide_is_small_molecule_not_lipid(self):
+        # sucrose C12H22O11 (C/O 1.09) with an unknown residue name
+        assert self._cls(props=_props(atom_count_fragment=45),
+                         frag=_fragment(["SUC"], ["C"] * 12 + ["H"] * 22 + ["O"] * 11)) \
+            == MoleculeType.SMALL_MOLECULE
+
+    def test_o_rich_phosphorylated_molecule_keeps_lipid_band(self):
+        # phosphorus keeps the legacy verdict even at C/O <= 1.5
+        assert self._cls(props=_props(atom_count_fragment=40),
+                         frag=_fragment(["XYZP"], ["C"] * 12 + ["O"] * 10 + ["P"])) \
+            == MoleculeType.LIPID
+
     def test_small_molecule_default(self):
         assert self._cls(props=_props(atom_count_fragment=5),
                          frag=_fragment(["MN2"], ["C", "N"])) == MoleculeType.SMALL_MOLECULE
