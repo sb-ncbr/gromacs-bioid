@@ -790,8 +790,16 @@ class TestB01GateChargedLigandGoldens:
     net-charge ladder (-4/-1 accepted solutions); the stereo middle block
     comes from the ETKDG-embedded 3D coordinates (B-11, seed-pinned)."""
 
-    ATP_KEY = "ZKHQWZAMYRWXGA-HUEBKHCJSA-J"    # ATP(4-): ZKHQWZAMYRWXGA
-    POPS_KEY = "OIWCYIUQAVBPGV-FMECKOKGSA-M"   # POPS(1-): OIWCYIUQAVBPGV
+    # The stereo middle block depends on the ETKDG embedding, which changes
+    # between RDKit releases (2024.09: ATP -HUEBKHCJSA-, POPS -FMECKOKGSA-;
+    # 2026.09: -WDHZHIADSA-, -JZNYRRKGSA-). The tests therefore compare it
+    # with RDKit's own reading of the same embedded coordinates.
+
+    @staticmethod
+    def _key_from_coords(smiles, seed):
+        from rdkit import Chem as _C
+        m = _embed_rdkit(smiles, seed=seed)
+        return _C.MolToInchiKey(_C.RemoveHs(m))
 
     def _run(self, smiles, seed=0xF00D):
         from src_new.config.loader import SignaturesConfig
@@ -811,7 +819,9 @@ class TestB01GateChargedLigandGoldens:
             "C(O)C3O")
         assert key.split("-")[0] == "ZKHQWZAMYRWXGA", key
         assert key.endswith("-J"), key
-        assert key == self.ATP_KEY, key
+        assert key.split("-")[1] == self._key_from_coords(
+            "Nc1ncnc2c1ncn2C3OC(COP(=O)([O-])OP(=O)([O-])OP(=O)([O-])[O-])"
+            "C(O)C3O", 0xF00D).split("-")[1], key
 
     def test_pops1minus(self):
         key = self._run(
@@ -819,7 +829,9 @@ class TestB01GateChargedLigandGoldens:
             "OC(=O)CCCCCCCC=CCCCCCCCC", seed=2026)
         assert key.split("-")[0] == "OIWCYIUQAVBPGV", key
         assert key.endswith("-M"), key
-        assert key == self.POPS_KEY, key
+        assert key.split("-")[1] == self._key_from_coords(
+            "CCCCCCCCCCCCCCCC(=O)OCC(COP(=O)([O-])OCC([NH3+])C(=O)[O-])"
+            "OC(=O)CCCCCCCC=CCCCCCCCC", 2026).split("-")[1], key
 
     def test_no_bare_proton_artifact(self):
         """B-01 acceptance rule: no key may come from a [H+]-fragmented

@@ -62,19 +62,20 @@ def _popen_recorder():
 
 
 def _polymer_mol() -> Chem.Mol:
-    # 2-residue glycine peptide from a PDB block: atoms carry residue info
-    pdb = (
-        "ATOM      1  N   GLY A   1      10.000   0.000   0.000  1.00 20.00           N\n"
-        "ATOM      2  CA  GLY A   1      11.450   0.000   0.000  1.00 20.00           C\n"
-        "ATOM      3  C   GLY A   1      12.000   1.300   0.000  1.00 20.00           C\n"
-        "ATOM      4  O   GLY A   1      12.000   2.300   0.000  1.00 20.00           O\n"
-        "ATOM      5  N   GLY A   2      12.500  -0.500   1.200  1.00 20.00           N\n"
-        "ATOM      6  CA  GLY A   2      13.950  -0.500   1.200  1.00 20.00           C\n"
-        "ATOM      7  C   GLY A   2      14.500   0.800   1.200  1.00 20.00           C\n"
-        "ATOM      8  O   GLY A   2      14.500   1.800   1.200  1.00 20.00           O\n"
-        "END\n"
-    )
-    return Chem.MolFromPDBBlock(pdb, sanitize=False, removeHs=True)
+    # 2-residue glycine peptide whose atoms carry residue info
+    # (MonomerInfo), with explicit hydrogens and all bonds reset to single,
+    # so the bond orders are well posed. The earlier H-less PDB block was
+    # not: RDKit 2024.09 "solved" it as [N-]=C([C-]=O)[N+]#CC#[O+] and
+    # RDKit >= 2026.09 (correctly) refuses it, so the exact assertion below
+    # tested RDKit's version rather than the ladder.
+    mol = Chem.RWMol(Chem.AddHs(Chem.MolFromSequence("GG")))
+    for b in mol.GetBonds():
+        b.SetBondType(Chem.BondType.SINGLE)
+        b.SetIsAromatic(False)
+    for a in mol.GetAtoms():
+        a.SetNoImplicit(True)
+        a.SetFormalCharge(0)
+    return mol.GetMol()
 
 
 class TestBondOrderLadderSpinGuard:

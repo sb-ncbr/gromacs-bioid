@@ -14,7 +14,7 @@ pydantic==2.11.1
 kubernetes==28.1.0
 MDAnalysis>=2.0.0
 biopython>=1.80
-rdkit>=2023.0.0
+rdkit==2026.9.3
 scikit-learn>=1.0.0
 scipy>=1.10.0
 pandas>=2.0.0
