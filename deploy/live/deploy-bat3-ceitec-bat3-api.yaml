@@ -70,7 +70,7 @@ spec:
         - name: BAT3_TYPICAL_DURATION_MAX
           value: '8'
         - name: BAT3_EXAMPLE_RUNS
-          value: '["1c2a4d4b-94cb-48ec-81a9-d0c0924af8bd","8338ea32-a5b1-4e31-81db-c157d936df25","6b21b4ec-756d-43db-b549-81e0ecfd1ce1"]'
+          value: '["1a564b2c-ff0b-486f-9f22-8ed00fa9d7b2","6fffb9ef-4d53-4e52-bee0-cee7a38d6c62","a17e00b6-0b4d-485c-968b-d8c8d0d48af6"]'
         - name: BAT3_IP_HASH_KEY
           valueFrom:
             secretKeyRef:
