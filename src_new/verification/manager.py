@@ -204,9 +204,8 @@ def _candidate_formula_parts(canonical_signature) -> dict | None:
     if not canonical_signature:
         return None
     try:
-        from rdkit import Chem
         from rdkit.Chem import rdMolDescriptors
-        mol = Chem.MolFromSmiles(canonical_signature)
+        mol = from_smiles(canonical_signature)
         if mol is None:
             return None
         return _formula_parts(rdMolDescriptors.CalcMolFormula(mol))

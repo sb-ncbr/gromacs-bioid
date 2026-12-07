@@ -13,6 +13,7 @@ _prefer_ipv4()
 
 from ... import http_retry
 from ..base import IdentifierResolver, IdentifierResolutionError
+from ...signatures.safe_smiles import mol_from_smiles
 from ._smiles_query import query_smiles, refusal
 
 if TYPE_CHECKING:
@@ -87,7 +88,7 @@ class PubChemResolver(IdentifierResolver):
                 same = []
                 for cid in cids:
                     row = rows.get(cid)
-                    other = Chem.MolFromSmiles(row.smiles) if row and row.smiles else None
+                    other = mol_from_smiles(row.smiles) if row and row.smiles else None  # issue 6468
                     if other is not None and Chem.MolToSmiles(other) == query:
                         same.append(cid)
                 if len(same) == 1:

@@ -24,6 +24,8 @@ from typing import Optional, Tuple
 from rdkit import Chem
 from rdkit.Chem import AllChem, DataStructs
 
+from .safe_smiles import mol_from_smiles
+
 logger = logging.getLogger("base")
 
 SKELFP_VERSION = "v1"
@@ -141,7 +143,8 @@ def from_smiles(smiles: str) -> Optional["Chem.Mol"]:
     if not smiles:
         return None
     try:
-        return Chem.MolFromSmiles(smiles)
+        # issue 6468: database SMILES that RDKit never finishes are dropped
+        return mol_from_smiles(smiles)
     except Exception:
         return None
 

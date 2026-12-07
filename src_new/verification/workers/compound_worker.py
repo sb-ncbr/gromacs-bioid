@@ -7,6 +7,7 @@ import logging
 from rdkit import Chem, DataStructs
 from rdkit.Chem import AllChem, MACCSkeys
 
+from ...signatures.safe_smiles import mol_from_smiles
 from ..base import VerificationWorker
 from ..models import VerificationScore
 
@@ -60,7 +61,7 @@ class CompoundVerificationWorker(VerificationWorker):
         signature = query_smiles(signature, signature_type)
         try:
             mol_sim = Chem.MolFromSmiles(signature)
-            mol_canon = Chem.MolFromSmiles(canonical_signature)
+            mol_canon = mol_from_smiles(canonical_signature)  # issue 6468
             
             if mol_sim is None or mol_canon is None:
                 logger.warning(f"RDKit failed to parse SMILES: sim={signature!r}, canon={canonical_signature!r}")
