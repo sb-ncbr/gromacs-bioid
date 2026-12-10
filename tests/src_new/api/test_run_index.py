@@ -92,3 +92,16 @@ def test_a_large_file_still_being_written_keeps_its_summary(tmp_path, monkeypatc
     old = time.time() - 3600  # the file stopped changing: read once
     os.utime(runs / "mdval" / "results.json", (old, old))
     assert by_id(runs)["mdval"]["run_name"] == "second" and reads == ["mdval"]
+
+
+def test_list_requests_share_one_scan(tmp_path, monkeypatch):
+    runs = tmp_path / "runs"
+    write(runs, "a")
+    scans = []
+    real = run_index.summaries
+    monkeypatch.setattr(run_index, "summaries", lambda d: scans.append(d) or real(d))
+    first = run_index.shared_summaries(runs)
+    write(runs, "b")
+    assert run_index.shared_summaries(runs) == first and len(scans) == 1  # within max age: reused
+    assert {s["run_id"] for s in run_index.shared_summaries(runs, max_age_s=0)} == {"a", "b"}
+    assert len(scans) == 2

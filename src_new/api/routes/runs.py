@@ -559,7 +559,10 @@ async def list_runs(request: Request, mine: int = Query(1)) -> RunListResponse:
         return RunListResponse(runs=[])
 
     from src_new import retries
-    from src_new.api.run_index import summaries
+    from src_new.api.run_index import shared_summaries
+    # 2026-12-10: off the event loop (the scan blocked every other request of
+    # this API process for seconds, e.g. the front page's config and images)
+    all_runs = await asyncio.to_thread(shared_summaries, runs_dir)
     runs = [
         RunListItem(
             run_id=r["run_id"],
@@ -571,7 +574,7 @@ async def list_runs(request: Request, mine: int = Query(1)) -> RunListResponse:
             completeness=r.get("completeness"),
             partial_stages=r.get("partial_stages") or [],
         )
-        for r in summaries(runs_dir)
+        for r in all_runs
         if same_submitter(r["_pipeline"], requester_ip)
     ]
     runs.sort(key=lambda r: r.created_at or "", reverse=True)
@@ -2261,9 +2264,9 @@ async def get_run_queue(run_id: RunId) -> RunQueueResponse:
         # The cached run index (re-reads only changed results.json files):
         # reading every run's results here on each poll is the 2026-11-17
         # outage pattern (slow NFS, thousands of campaign runs).
-        from src_new.api.run_index import summaries
+        from src_new.api.run_index import shared_summaries
         queued: List[tuple] = []
-        for r in summaries(get_runs_dir()):
+        for r in await asyncio.to_thread(shared_summaries, get_runs_dir()):
             row = {"created_at": r["created_at"],
                    "pipeline": {"status": r["status"], "started_at": r["started_at"]}}
             if _queue_state_for(row) != "queued":

@@ -195,3 +195,27 @@ def summaries(runs_dir: Path) -> list[dict[str, Any]]:
         except OSError:
             pass
     return [found[name] for name in names if name in found]
+
+
+#: Requests that list runs (the front page's "my annotations", queue
+#: positions) share one scan for this long. With ~16,000 run folders a scan
+#: stats every results.json and took 1-4 s; the front page polls the list
+#: several times on load (2026-12-10).
+_SHARED_MAX_AGE_S = 5.0
+_shared_lock = threading.Lock()
+_shared: dict[str, tuple[float, list[dict[str, Any]]]] = {}
+
+
+def shared_summaries(runs_dir: Path, max_age_s: float = _SHARED_MAX_AGE_S) -> list[dict[str, Any]]:
+    """summaries(), reused for max_age_s across callers; one scan at a time
+    per process (a caller arriving during a scan waits for its result)."""
+    import time
+    key = str(runs_dir)
+    with _shared_lock:
+        hit = _shared.get(key)
+        if hit and time.monotonic() - hit[0] < max_age_s:
+            return hit[1]
+        out = summaries(runs_dir)
+        _shared[key] = (time.monotonic(), out)
+        return out
+
