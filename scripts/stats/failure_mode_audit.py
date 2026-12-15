@@ -2,8 +2,7 @@
 """failure_mode_audit -- mutually exclusive decomposition of every residual
 failure fraction in the frozen S0/v2 numbers into audited failure modes.
 
-Deliverable of the final S0 wave (2026-10-08): the article's "why aren't we
-at 100% (and why that's still excellent)" section. Every mode carries n, pct
+Explains why the hit rates are below 100%. Every mode carries n, pct
 and explicit denominator (numbers-only rule); every per-metric mode table is
 reconciled against the frozen audit_v2 types block and the sum of exclusive
 modes equals the failed count per metric (self-audit pattern).
@@ -28,7 +27,7 @@ documented per metric in the output):
                           (per-row signals from the frozen audit; the ghost
                           ledger is pair-level and NOT used for per-row
                           classification -- 76% of ghost pairs have a live
-                          InChIKey side per A3, so endpoint membership
+                          InChIKey side, so endpoint membership
                           would over-tag healthy GTs)
   2. structure_absent     all of s7_sim@1/5/10 == 0  (no similarity with any
                           hit in the top-10 window; ions: element absent from
@@ -42,16 +41,16 @@ documented per metric in the output):
   6. residual_unclassified   anything else (expected 0; investigated if >0)
   Precedence rationale: GT-side data problems (1) are infra/curation, never
   metric blame; 2-3 distinguish absence from empty entry; 4 is the
-  "verification found it, ranking lost it" residual (A6 closed: zero
-  impairment -- these are GT-side/ranking-depth phenomena); 5 is
+  "verification found it, ranking lost it" residual (these are
+  GT-side/ranking-depth phenomena, not a verification impairment); 5 is
   genuine similarity gap (homolog-level constructs for seq, scaffold-level
   for chem).
 
 S0 FAIL PRECEDENCE (buckets are already mutually exclusive; chain only adds
 the ghost-ledger overlay and NMG subclass refinement):
   1. gt_unresolved        s7_class=='unresolved' OR s0_bucket=='unresolved_gt'
-  2. unparseable_signature  (OQ-2 cohort; perception-gap advisory tag)
-  3. no_matching_generator:<nmg_class>   (OQ-1 join; A5 curation cohorts
+  2. unparseable_signature  (perception-gap advisory tag)
+  3. no_matching_generator:<nmg_class>   (case-file join; curation cohorts
                            flagged in the advisory channel)
   4. no_sig_data
   5. below_gate:<sim_band>    (band edges = audit sim_hist, replicated)
@@ -59,12 +58,12 @@ the ghost-ledger overlay and NMG subclass refinement):
   7. residual_unclassified
 
 UNATTEMPTED channel (S7 selection, separate denominators):
-  zero_hit_entry        n_hits == 0  (OQ-6 census: mostly clean-but-empty)
+  zero_hit_entry        n_hits == 0  (mostly clean-but-empty)
   attempt_gate_unmet    n_hits > 0 but no family-window candidate
 
 ADVISORY TAGS (parallel channel -- advisory, NOT metric blame, never mixed
-into denominators): A5 curation cohorts (OQ-1 struct/lipid + chem-seg),
-OQ-2 perception-gap cohort.  Ghost-ledger statistics (pair-level) are
+into denominators): curation cohorts (struct/lipid + chem-seg),
+perception-gap cohort.  Ghost-ledger statistics (pair-level) are
 reported in the report header as curation context, NOT as a per-row tag.
 
 EXIT CODES: 0 ok · 2 missing input · 3 reconciliation failure (hard)
@@ -172,7 +171,7 @@ def load_ghost_ledger(casefiles_dir):
 
     Returns {class_name: {"distinct_identifiers": int, "pairs": int}} from
     ghost_curation.json. The ledger is PAIR-level: a pair key like
-    'skel-cid:0|skel-inchikey:IK' names two endpoints, and A3 found 76% of
+    'skel-cid:0|skel-inchikey:IK' names two endpoints, and 76% of
     ghost pairs are dead-CID / live-InChIKey -- the InChIKey endpoint is
     usually a healthy GT. So endpoint membership is NOT used as a per-row
     GT-unresolved signal (that would over-tag); per-row unresolved status
@@ -276,7 +275,7 @@ A5_CHEM_CLASSES = {"chem_present_but_no_smiles", "no_chem_signatures",
 def advisory_flags(r, nmg_map, oq2):
     """Advisory (non-metric) cohort tags. Ghost-ledger membership is NOT a
     per-row tag: the ledger is pair-level and 76% of ghost pairs carry a live
-    InChIKey endpoint (A3), so endpoint membership over-tags healthy GTs."""
+    InChIKey endpoint, so endpoint membership over-tags healthy GTs."""
     fl = set()
     cls = nmg_map.get(row_key(r))
     if cls in A5_STRUCT_CLASSES:

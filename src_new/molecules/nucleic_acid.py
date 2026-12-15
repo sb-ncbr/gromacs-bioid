@@ -1,6 +1,6 @@
 """Nucleic acid recognition helpers.
 
-PyMOL-inspired two-tier detection (design: wave-7 "enhanced nucleic acid
+PyMOL-inspired two-tier detection ("enhanced nucleic acid
 recognition"). Deliberate deviations from PyMOL are documented inline:
 
 - tier 1: liberal resname normalization - canonical one-letter bases, the
@@ -138,7 +138,7 @@ def has_cross_residue_phosphodiester(fragment: AtomGroup) -> bool:
 
 
 # ---------------------------------------------------------------------------
-# sequence orientation variants (wave-7 C1)
+# sequence orientation variants
 # ---------------------------------------------------------------------------
 
 # Map-based sequence extraction walks the bond graph from an arbitrary end,
@@ -180,7 +180,7 @@ def sequence_orientation_variants(sequence: str) -> list[str]:
 
 
 # ---------------------------------------------------------------------------
-# backbone trace atom selection (wave-7 B4)
+# backbone trace atom selection
 # ---------------------------------------------------------------------------
 
 # PyMOL guide-atom parity: C4' is PyMOL's nucleic acid guide atom; C3' is

@@ -1,4 +1,4 @@
-"""dm1 audit (I3): log events no longer rewrite results.json one by one
+"""Log events no longer rewrite results.json one by one
 (28k warnings x 11 MB kept identify_molecules running for 2.5 h); the next
 status change and finish_run still persist every event."""
 import json

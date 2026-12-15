@@ -1,15 +1,16 @@
-"""Headless PyMOL PNG renderers for the render_png pipeline task (v3.137).
+"""Headless PyMOL PNG renderers for the render_png pipeline task.
 
 Why this exists: MolstarViewer (UI) falls back to /files/<run>/render/system.png
-(and, post-v3.137, render/segments/<seg>.png) whenever the interactive Mol*
+(and render/segments/<seg>.png) whenever the interactive Mol*
 view times out or the system is too large. Nobody generated those PNGs before
-this module. Design rules (user ruling 2026-10-19):
+this module. Design rules:
 
 - Renders FROM the exported mmcifs (system.mmcif / <seg>.mmcif at run root)
   so the static image depicts exactly what Mol* would show.
-- Style (2026-11-10 touch-up): chain-coloured cartoons, ball-and-stick
+- Style: chain-coloured cartoons, ball-and-stick
   ligands, ion spheres, faint bulk lipids shown side-on, water hidden, soft
-  lighting with outlines, transparent background. HUGE systems (>= REDUCED_STYLE_ATOMS) degrade to a cheaper
+  lighting with outlines, transparent background. HUGE systems
+  (>= REDUCED_STYLE_ATOMS) degrade to a cheaper
   style (cartoon only, no spheres/sticks/hydrogens, lower resolution) so the
   system image still renders in bounded time; per-segment images always use
   full style because segments are small.
@@ -25,7 +26,7 @@ PyMOL specifics: batch mode `pymol -cq script.pml`, software ray tracing
 opaque_background=0. Binary resolved via env BAT3_RENDER_PYMOL_BIN or PATH.
 BAT3_RENDER_DISABLE=1 turns the task off (no images, no warning).
 All knobs are environment-configurable but documented here (no hidden toggles,
-per the F-21 dead-toggle lesson).
+so every setting is discoverable).
 """
 
 from __future__ import annotations
@@ -44,11 +45,11 @@ from pathlib import Path
 #: Total-atom threshold at/above which system renders switch to reduced style.
 REDUCED_STYLE_ATOMS_DEFAULT = 1_000_000
 #: Task-level and per-image wall-clock budgets (seconds).
-# W3.2 item 2: 900 -> 300. F14 (2952 tiny lipid segments) burned the whole
-# 900 s budget on 1998 UI-fallback PNGs while the fleet kills runs at 3 h
-# with 2 pipelines per worker — the budget must bound the stage wall
-# (PyMOL work + deferred recording) so F14-class export+render stays
-# under 600 s. Fleets wanting more fallback images override via
+# The total budget is kept small: a system with thousands of tiny lipid
+# segments would otherwise spend a long budget on UI-fallback PNGs while the
+# fleet kills runs at 3 h with 2 pipelines per worker — the budget must bound
+# the stage wall (PyMOL work + deferred recording) so export+render of such
+# systems stays under 600 s. Fleets wanting more fallback images override via
 # BAT3_RENDER_TOTAL_BUDGET_S.
 TOTAL_BUDGET_S_DEFAULT = 300
 SYSTEM_TIMEOUT_S_DEFAULT = 300
@@ -69,8 +70,8 @@ class RenderConfig:
     reduced_style_at_atoms: int = REDUCED_STYLE_ATOMS_DEFAULT
     resolution_full: tuple = RESOLUTION_FULL
     resolution_reduced: tuple = RESOLUTION_REDUCED
-    #: 2026-11-21 (mdval audit item 8c): BAT3_RENDER_DISABLE=1 skips the task
-    #: (repository queue: 5-112 s per run, nobody looks at campaign pictures).
+    #: BAT3_RENDER_DISABLE=1 skips the task
+    #: (repository queue: 5-112 s per run, the pictures are not used).
     disabled: bool = False
 
     @staticmethod
@@ -298,7 +299,7 @@ def render_image(spec: RenderSpec, cfg: RenderConfig,
     script = build_pymol_script(spec, cfg)
     start = time.monotonic()
     # pymol-open-source does NOT consume a script from stdin (`pymol -cq -`
-    # silently no-ops, verified 2026-10-19): feed a .pml file instead.
+    # silently no-ops): feed a .pml file instead.
     import tempfile
     fd, script_path = tempfile.mkstemp(suffix=".pml",
                                        dir=str(spec.png_path.parent))

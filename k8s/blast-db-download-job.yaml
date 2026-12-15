@@ -21,7 +21,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: blast-db-download
-          image: "cerit.io/tomsko/bat3-worker:latest"
+          image: "<registry>/bat3-worker:latest"
           imagePullPolicy: Always
           command:
             - python

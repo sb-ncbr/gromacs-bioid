@@ -20,7 +20,7 @@ from .models import CapabilitiesResponse
 
 logger = logging.getLogger(__name__)
 
-# GitHub #29: the root-level campaign control plane (/validation/*,
+# The root-level campaign control plane (/validation/*,
 # /batch-runs*, /runs/rerun-all, /stats, worker scale/restart) was removed
 # with its database session; the admin API (/api/v1/admin, token) is the
 # only operator surface. Campaign runs go through the repository queue.
@@ -31,7 +31,7 @@ async def lifespan(app: FastAPI):
     runs_dir = get_runs_dir()
     runs_dir.mkdir(parents=True, exist_ok=True)
     app.mount("/files", StaticFiles(directory=str(runs_dir)), name="files")
-    # Zombie-run reconciler (OQ-16): marks runs failed whose celery task
+    # Zombie-run reconciler: marks runs failed whose celery task
     # vanished (worker hard-kill). Redis leader-locked inside; one sweeper
     # cluster-wide despite --workers 4. BAT3_RUN_REAPER=0 disables.
     from src_new.celery_app import celery as celery_app
@@ -135,7 +135,7 @@ async def pageview(request: Request):
 
 
 def _redacted_results(path: str):
-    """2026-11-30: a run's results.json (and its attempts' copies) through
+    """A run's results.json (and its attempts' copies) through
     /files without PRIVATE_PIPELINE_KEYS, like /download/results.json.
     None when the file cannot be read as JSON: the static mount answers."""
     import json
@@ -147,8 +147,9 @@ def _redacted_results(path: str):
     except OSError:
         return None
     if large:
-        # 2026-12-01: streamed with the private values set to null, never
-        # parsed (a 272 MB results.json parsed per request took the pod down)
+        # streamed with the private values set to null, never
+        # parsed (parsing a results.json of hundreds of MB per request would
+        # exhaust the pod's memory)
         from fastapi.responses import StreamingResponse
         from src_new.api.security import stream_redacted
         return StreamingResponse(stream_redacted(target), media_type="application/json", headers={
@@ -200,34 +201,33 @@ async def health_check():
     return {"status": "healthy"}
 
 
-# --- Capabilities advertisement (v3.143, BACKEND_GAPS contract) -----------
-# Marker bumps once per additive wave; wave B1 (G1/G2/G3/G6/G8) = 1.
+# --- Capabilities advertisement ---------------------------------------------
 # Keep API_ADDITIONS in sync with test_api_contract.py's registered table.
 API_ADDITIONS = [
     "api_v1",
-    "run_name_summary",          # G1 — run_name on the run summary
-    "segment_meta_copies",       # G3 — copies/display_name/chain per segment
-    "segment_progress",          # G2 — /status progress block
-    "results_csv",               # G6 — run-level CSV download
-    "warning_details_segment_service",  # G4 — segment/service in warning details
-    "hit_name_organism",       # G5 — name/organism on verified hits
-    "unique_segment_names",    # G7 — full unique-group segments
-    "segment_selectors",       # G9 — per-segment selectors on /render
-    "run_retention",           # 2026-11-17 — retention on status/summary; owner POST /retention
-    "warning_docs_url",        # 2026-11-17 — docs_url on warnings and errors
-    "run_incomplete",          # 2026-11-18 — incomplete gaps; rerun_of / superseded_by
-    "run_queues",              # 2026-11-18 — queue field; repository queue (X-Queue-Token)
-    "automatic_retries",       # 2026-11-18 — retry/attempts while a run waits (reads "queued")
-    "run_completeness",        # 2026-11-21 — completeness/partial_stages next to status (mdval audit item 7)
-    "file_sizes",              # 2026-11-30 — sizes on GET /runs/{id}/files
-    "run_config",              # 2026-11-30 — preset and effective tunable config on /status
+    "run_name_summary",          # run_name on the run summary
+    "segment_meta_copies",       # copies/display_name/chain per segment
+    "segment_progress",          # /status progress block
+    "results_csv",               # run-level CSV download
+    "warning_details_segment_service",  # segment/service in warning details
+    "hit_name_organism",       # name/organism on verified hits
+    "unique_segment_names",    # full unique-group segments
+    "segment_selectors",       # per-segment selectors on /render
+    "run_retention",           # retention on status/summary; owner POST /retention
+    "warning_docs_url",        # docs_url on warnings and errors
+    "run_incomplete",          # incomplete gaps; rerun_of / superseded_by
+    "run_queues",              # queue field; repository queue (X-Queue-Token)
+    "automatic_retries",       # retry/attempts while a run waits (reads "queued")
+    "run_completeness",        # completeness/partial_stages next to status
+    "file_sizes",              # sizes on GET /runs/{id}/files
+    "run_config",              # preset and effective tunable config on /status
     "capabilities",              # this endpoint
 ]
 
 
 def _api_capabilities() -> CapabilitiesResponse:
     """Capabilities payload; typical-duration range comes from
-    deployment env (BAT3_TYPICAL_DURATION_MIN/_MAX — BACKEND_GAPS G8),
+    deployment env (BAT3_TYPICAL_DURATION_MIN/_MAX),
     null when either is unset or malformed (UI shows its own estimate)."""
     from ..results.results_manager import _code_version
 
@@ -254,18 +254,18 @@ async def get_capabilities():
     return _api_capabilities()
 
 
-# --- Adhoc (run-independent) file serving (W3 A9, BH-044) -----------------
+# --- Adhoc (run-independent) file serving ---------------------------------
 # Workers stage segment mmCIFs as <adhoc_root>/<sha256>.cif; RCSB structure
 # search is pointed at /files/adhoc/<sha256>.cif — no run registry lookup,
 # so Celery-dispatched runs get working structure search. Strict
 # sha256 filename guard keeps the route read-only-safe.
-# W3.2 item 3 (A9): pdb_struct stages query .pdb files the same way —
+# pdb_struct stages query .pdb files the same way —
 # both suffixes are accepted, nothing else.
 _ADHOC_NAME_RE = re.compile(r"^[0-9a-f]{64}\.(cif|pdb)$")
 
 
 def _adhoc_files_root() -> Path | None:
-    """W3.1 item 4 (A9): the RAW env string is checked BEFORE Path() —
+    """The RAW env string is checked BEFORE Path() —
     ``Path("")`` is ``"."`` (truthy), which left the unset-env 404 guard
     dead and served sha-named files from the container CWD. Read per
     request so late/test-time env changes take effect."""

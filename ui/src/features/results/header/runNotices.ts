@@ -1,5 +1,5 @@
 /**
- * Notices above the results (2026-11-18): failed lookups a rerun could fix,
+ * Notices above the results: failed lookups a rerun could fix,
  * an automatic retry waiting, attempts so far, and links between reruns.
  * Pure; tested in runNotices.test.ts.
  */

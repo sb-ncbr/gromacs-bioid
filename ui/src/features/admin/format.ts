@@ -92,7 +92,7 @@ export const ACTIVE_STATUSES = new Set(["queued", "running", "pending", "created
 export type Tone = "ok" | "warn" | "error" | "info" | "muted";
 
 /**
- * 2026-11-21 (mdval audit item 7): "success · partial" (warn) for a run
+ * Badge text: "success · partial" (warn) for a run
  * whose status is success but a stage ran out of time or lookups failed.
  */
 export function runStatusBadge(status: string, completeness?: string | null, stages?: string[] | null):

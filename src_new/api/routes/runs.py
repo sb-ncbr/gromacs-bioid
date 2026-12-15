@@ -118,7 +118,7 @@ def get_runs_dir() -> Path:
     return Path(os.environ.get("BAT3_RUNS_DIR", "./runs"))
 
 
-#: GitHub #24: proxies whose X-Forwarded-For entries are believed — the
+#: Proxies whose X-Forwarded-For entries are believed — the
 #: cluster's pod (ingress controller, MCP server) and service ranges and
 #: loopback. BAT3_TRUSTED_PROXIES (comma-separated CIDRs) overrides.
 _DEFAULT_TRUSTED_PROXIES = "10.42.0.0/16,10.43.0.0/16,127.0.0.0/8,::1/128"
@@ -149,7 +149,7 @@ def _is_trusted_proxy(addr: str) -> bool:
 def _requester_ip(request: Request) -> Optional[str]:
     """Return the requester's IP address.
 
-    GitHub #24: X-Forwarded-For is believed only as far as trusted proxies
+    X-Forwarded-For is believed only as far as trusted proxies
     wrote it. The chain (header hops + the direct peer) is walked from the
     right; the first address that is not a trusted proxy is the requester. A
     client-supplied left-most value (any string) no longer picks the identity
@@ -196,8 +196,8 @@ def _link_campaign_input(src: Path, input_dir: Path) -> None:
         (input_dir / entry.name).symlink_to(entry)
 
 
-#: 2026-12-01: a results.json above this is not parsed for a request. A
-#: running mdval run's 272 MB file: the results page asks ~8 endpoints at
+#: A results.json above this is not parsed for a request. For a
+#: results file of several hundred MB the results page asks ~8 endpoints at
 #: once, each parse takes several GB, and the API pod (6 GiB) was
 #: OOM-killed; a single parse also holds the worker past uvicorn's 5 s ping.
 MAX_REQUEST_RESULTS_BYTES = int(os.environ.get("BAT3_MAX_REQUEST_RESULTS_MB", "150")) * 2**20
@@ -279,7 +279,7 @@ def _input_check(input_dir: Path) -> tuple[Optional[str], Optional[str]]:
     "unrecognised" is not "unloadable"): a trajectory without a topology, an
     archive alone. When the only usable strategy is the topology-free .gro
     fallback, the run is accepted with a note that it will likely be
-    incomplete (2026-11-17).
+    incomplete.
     """
     from src_new.input.discovery import inspect_directory, select_best_file_combination
     from src_new.loader.strategies import LoadStrategy, get_fallback_strategies, validate_for_strategy
@@ -295,7 +295,7 @@ def _input_check(input_dir: Path) -> tuple[Optional[str], Optional[str]]:
                       "so identification will likely be incomplete. Upload the .top (and .itp) or .tpr "
                       "with it for reliable results.")
     if usable and all(s == LoadStrategy.TOPOLOGY_ONLY for s in usable):
-        # dm1 audit (L2): accepted, the missing coordinates stated
+        # Accepted, the missing coordinates stated
         return None, ("Only a topology without coordinates: BioID identifies the molecules from the "
                       "topology (sequences, chemistry), but structure searches and stereochemistry are "
                       "skipped. Upload the coordinates (.gro, .pdb, .rst7, .crd, ...) with it for full results.")
@@ -335,7 +335,7 @@ async def create_run(
     ``campaign_input`` (repository queue only): instead of uploads, a
     directory relative to BAT3_CAMPAIGN_INPUT_ROOT (/data/validation), e.g.
     ``1234/input``; its files are linked into the run's input directory and
-    read in place, as the g1 campaign did.
+    read in place.
     
     The pipeline runs in the background via Celery. Returns immediately with run status.
     """
@@ -370,7 +370,7 @@ async def create_run(
     run_dir = runs_dir / run_id
     input_dir = run_dir / "input"
 
-    # BH-013 (security): sanitise upload names BEFORE anything touches the
+    # Security: sanitise upload names BEFORE anything touches the
     # filesystem. A client-controlled filename with "../" (or an absolute
     # path) wrote outside the run directory; Path(...).name keeps only the
     # final component. Empty/dot-only names and duplicates are rejected.
@@ -474,7 +474,7 @@ async def create_run(
     for name, file in sanitised.items():
         file_path = input_dir / name
         with open(file_path, "wb") as f:
-            # BH-017: strip a UTF-8 BOM so the first record (often ATOM) is
+            # Strip a UTF-8 BOM so the first record (often ATOM) is
             # not corrupted for downstream parsers.
             head = file.file.read(3)
             if head != b"\xef\xbb\xbf":
@@ -560,7 +560,7 @@ async def list_runs(request: Request, mine: int = Query(1)) -> RunListResponse:
 
     from src_new import retries
     from src_new.api.run_index import shared_summaries
-    # 2026-12-10: off the event loop (the scan blocked every other request of
+    # Off the event loop (the scan blocked every other request of
     # this API process for seconds, e.g. the front page's config and images)
     all_runs = await asyncio.to_thread(shared_summaries, runs_dir)
     runs = [
@@ -584,7 +584,7 @@ async def list_runs(request: Request, mine: int = Query(1)) -> RunListResponse:
 TERMINAL_STATUSES = frozenset({"success", "failed", "cancelled", "timeout", "error"})
 
 # ---------------------------------------------------------------------------
-# Landing-page example cards (v3.137)
+# Landing-page example cards
 # ---------------------------------------------------------------------------
 
 TITLE_DESC_SEP = ">"      # run_name convention: "My Title>Some description"
@@ -634,7 +634,7 @@ def get_example_runs(runs_dir: Path, limit: int, explicit_ids: Optional[List[str
     — only those, never padded with other runs — else the newest.
 
     Explicit ids read only their own run folders; scanning every run's
-    results.json over NFS took ~17 s per front-page load (2026-12-07).
+    results.json over NFS took ~17 s per front-page load.
     """
     if explicit_ids:
         picked: List[dict] = []
@@ -659,7 +659,7 @@ def example_ids(runs_dir: Path) -> set:
     10 minutes. Finding served examples reads every run's results.json:
     over slow NFS that took a minute and, done inside requests (every run
     deletion, every status poll), it blocked the API's event loops until
-    the readiness probe failed and the ingress dropped the API (2026-11-17).
+    the readiness probe failed and the ingress dropped the API.
     The retention sweep keeps its own full check (protected_run_ids).
     """
     global _example_ids_cache
@@ -699,7 +699,7 @@ _EXAMPLES_TTL_S = 60.0
 
 @router.get("/examples", response_model=ExamplesResponse)
 async def get_run_examples(limit: int = 3) -> ExamplesResponse:
-    """Landing-page example cards (v3.137).
+    """Landing-page example cards.
 
     Auto: newest *successful* runs that have render/system.png. Override for
     curated cards: env BAT3_EXAMPLE_RUNS as JSON list of run ids (deploy-time
@@ -744,15 +744,15 @@ async def delete_run(
     pipeline = load_results_json(run_id).get("pipeline", {})
     require_owner(pipeline, owner_token, "deleted")
     # A queued or running run's worker would write results.json again after
-    # the delete and leave a half run behind (2026-11-17): cancel it first.
-    # 2026-11-23: once cancelled it may be deleted even while its worker is
+    # the delete and leave a half run behind: cancel it first.
+    # Once cancelled it may be deleted even while its worker is
     # still stopping (the status can read "running" for a few seconds); the
     # worker then writes nothing more and removes its leftovers.
     from src_new import cancellation
     if pipeline.get("status") in ("queued", "running", "pending", "created", "retry_scheduled") \
             and not cancellation.is_cancelled(run_id, run_dir, fresh=True):
         raise HTTPException(status_code=409, detail="This run is still queued or running: cancel it first, then delete it.")
-    # 2026-11-23: a worker still on this run stops (cancellation.py)
+    # A worker still on this run stops (cancellation.py)
     cancellation.request_cancel(run_id, run_dir)
     shutil.rmtree(run_dir)
     return {"message": f"Run '{run_id}' deleted successfully"}
@@ -996,7 +996,7 @@ async def get_run_status(run_id: RunId, since: Optional[str] = None) -> RunStatu
                if pipeline_data.get("status") == retries.STATUS and pipeline_data.get("retry") else None),
         attempts=[AttemptInfo(**{k: a.get(k) for k in AttemptInfo.model_fields if k in a})
                   for a in pipeline_data.get("attempts") or [] if isinstance(a, dict)],
-        # 2026-11-23: worker restarts (retries.restart)
+        # Worker restarts (retries.restart)
         restarts=[RestartInfo(**{k: r.get(k) for k in RestartInfo.model_fields if k in r})
                   for r in pipeline_data.get("restarts") or [] if isinstance(r, dict) and "restart" in r],
         rerun_of=pipeline_data.get("rerun_of"),
@@ -1007,7 +1007,7 @@ async def get_run_status(run_id: RunId, since: Optional[str] = None) -> RunStatu
 
 
 def _run_config(run_id: str) -> Optional[Dict[str, Dict[str, Any]]]:
-    """2026-11-30 (UI pass): the settings a run used, so the results page
+    """The settings a run used, so the results page
     can show them without the config.ini file. Only the tunable fields
     (what the upload form may change), never paths or service URLs."""
     from src_new.config.loader import RunConfig
@@ -1021,7 +1021,7 @@ def _run_config(run_id: str) -> Optional[Dict[str, Dict[str, Any]]]:
 
 def _segment_progress(data: Dict[str, Any],
                       tasks_data: Dict[str, Any]) -> Optional[RunStageProgress]:
-    """v3.143 (BACKEND_GAPS G2): read-side identification progress.
+    """Read-side identification progress.
 
     Mirrors the identify stage's own enumeration (pipeline_steps
     _identify_molecules iterates signatures keys with non-empty
@@ -1113,7 +1113,7 @@ async def cancel_run(
         results_manager.finish_run("success")
         return CancelRunResponse(run_id=run_id, status="success")
 
-    # 2026-11-23: the threads pool cannot terminate a task (revoke below only
+    # The threads pool cannot terminate a task (revoke below only
     # drops a queued message): the running pipeline stops itself
     # (cancellation.py).
     from src_new import cancellation
@@ -1153,9 +1153,8 @@ async def get_loading_info(run_id: RunId) -> LoadingInfoResponse:
         bundle = loading_data.get("bundle", {})
         topology_files = bundle.get("topology_files", [])
     
-    # Get attempts (bughunt BH-014: the loader persists `status` /
-    # `error_code` / `error_message` per attempt — the endpoint used to
-    # read `success`/`error`, so the UI always showed error=None)
+    # Get attempts (the loader persists `status` /
+    # `error_code` / `error_message` per attempt)
     attempts_data = loading_data.get("attempts", [])
     attempts = [
         LoadingAttemptInfo(
@@ -1182,7 +1181,7 @@ async def get_loading_info(run_id: RunId) -> LoadingInfoResponse:
     # Get warnings
     warnings = loading_data.get("warnings", [])
     
-    # bughunt BH-014: structured failure reason (None on success)
+    # Structured failure reason (None on success)
     failure_summary = loading_data.get("failure_summary")
     
     return LoadingInfoResponse(
@@ -1218,7 +1217,7 @@ async def get_molecules(run_id: RunId) -> MoleculeSummaryResponse:
     for key, mol_info in fragments_data.get("unique", {}).items():
         unique_molecules[key] = MoleculeInstanceInfo(
             segment_ids=mol_info.get("segment_ids", []),
-            # v3.143 (BACKEND_GAPS G7 additive): full unique-group segments
+            # Additive: full unique-group segments
             segment_names=mol_info.get("segment_names", []),
             molecule_type=mol_info.get("molecule_type"),
             atom_count=mol_info.get("atom_count", 0),
@@ -1276,7 +1275,7 @@ async def get_molecules(run_id: RunId) -> MoleculeSummaryResponse:
                 seg_props["type"] = "unknown"
                 seg_props["atom_count"] = 0
                 seg_props["residue_count"] = 0
-        # v3.143 (BACKEND_GAPS G3): additive — per-instance copy count
+        # Additive — per-instance copy count
         # plus the server-side mirror of the UI's display-name derivation.
         try:
             seg_props["copies"] = int(seg_from_fragments.get("copies") or 1)
@@ -1285,7 +1284,7 @@ async def get_molecules(run_id: RunId) -> MoleculeSummaryResponse:
         seg_props["display_name"] = segment_display_name(
             seg_name, segment_resname(data.get("data", {}) or {}, seg_name))
         seg_props["chain"] = chain_of(strip_seg(seg_name))
-        # 2026-11-21 (mdval audit item 8b): additive — {"model", "residue",
+        # Additive — {"model", "residue",
         # "by_name"?} for a coarse-grained molecule (ui derive.ts stateOf)
         from src_new.api.best_hit import coarse_grained_of
         cg = coarse_grained_of(data, seg_name)
@@ -1313,7 +1312,7 @@ async def download_results_json(run_id: RunId):
     headers = {"Content-Disposition": f'attachment; filename="bioid-{run_id[:8]}-results.json"'}
     path = safe_run_dir(get_runs_dir(), run_id) / "results.json"
     if path.exists() and path.stat().st_size > LARGE_RESULTS_BYTES:
-        # streamed, private values set to null, never parsed (2026-12-01)
+        # streamed, private values set to null, never parsed
         from fastapi.responses import StreamingResponse
         from ..security import stream_redacted
         return StreamingResponse(stream_redacted(path), media_type="application/json", headers=headers)
@@ -1327,12 +1326,12 @@ async def download_results_json(run_id: RunId):
 
 @router.get("/{run_id}/download/results.csv")
 async def download_results_csv(run_id: RunId) -> PlainTextResponse:
-    """v3.143 (BACKEND_GAPS G6): run-level CSV export — one clean row per
+    """Run-level CSV export — one clean row per
     leaderboard molecule (every fragments/segments entry). Confidence
     label thresholds match the UI exactly (>=80 high, >=50 medium);
     Alternatives = top-3 verified hits after the best, as db:id. Empty
     cells (never resolver names or internal chains) for unverified
-    molecules; `identified_name` fills in once G5 lands server-side.
+    molecules.
     """
     data = load_results_json(run_id)
     payload_data = data.get("data", {}) or {}
@@ -1494,7 +1493,7 @@ async def get_render_paths(run_id: RunId) -> RenderPathsResponse:
                 mmcif_path = str(Path(mmcif_path).relative_to(run_dir))
             segments[segment_name] = mmcif_path
     
-    # v3.143 (BACKEND_GAPS G9, additive): typed passthrough of the
+    # Additive: typed passthrough of the
     # export-side render/segment_selectors record; empty on older runs.
     segment_selectors = {}
     selectors_raw = render_data.get("segment_selectors")
@@ -1742,7 +1741,7 @@ async def get_verification(run_id: RunId, segment: Optional[str] = None) -> Veri
     all_hits = []
     
     for seg_name, seg_data in verification_data.items():
-        # v3.143 (D-17): `_meta` (written first by verify_all) is bookkeeping,
+        # `_meta` (written first by verify_all) is bookkeeping,
         # not a segment: its keys must never leak into the hit list.
         if seg_name == "_meta":
             continue
@@ -1765,7 +1764,7 @@ async def get_verification(run_id: RunId, segment: Optional[str] = None) -> Veri
                 similarity_score=hit.get("similarity_score"),
                 annotation_quality_score=hit.get("annotation_quality_score"),
                 final_confidence=hit.get("final_confidence"),
-                # v3.142 additive surfaces (Phase 2): skeleton corroboration +
+                # Additive surfaces: skeleton corroboration +
                 # calibrated agreement-structure belief (legacy runner rows
                 # simply omit both -> None).
                 skeleton_sim=hit.get("skeleton_sim"),
@@ -1776,7 +1775,7 @@ async def get_verification(run_id: RunId, segment: Optional[str] = None) -> Veri
                 supporting_evidence_count=hit.get("supporting_evidence_count", 0),
                 database_url=db_url,
                 ground_truth_override=hit.get("ground_truth_override"),
-                # v3.143 (BACKEND_GAPS G5): additive — display metadata the
+                # Additive — display metadata the
                 # scorers thread onto the hit; null for older runs.
                 name=hit_display_name(hit),
                 organism=hit.get("organism"),
@@ -2008,7 +2007,7 @@ def _create_single_rerun(old_run_dir: Path, creator_ip: Optional[str] = None,
     config = None
     if preset:
         # "Run again with <preset>": the preset on today's server settings;
-        # the old run's own choices are not carried over (2026-11-17)
+        # the old run's own choices are not carried over
         try:
             config = resolve_run_config(preset, None)
         except ConfigOverrideError as e:
@@ -2017,8 +2016,8 @@ def _create_single_rerun(old_run_dir: Path, creator_ip: Optional[str] = None,
         try:
             overrides = overrides_from_ini(old_config_path.read_text(encoding="utf-8"),
                                            RunConfig.from_default_ini(), strict=False)
-            # NCBI nr/nt/core_nt were on by default until 2026-11-18 (now Deep
-            # search only, up to 12 h per search): an older run's config.ini
+            # NCBI nr/nt/core_nt are now Deep search only (up to 12 h per
+            # search), but an older run's config.ini
             # carries them on even when nobody chose them.
             if (old_data.get("pipeline", {}).get("preset") or "balanced") != "deep":
                 from src_new.pipeline_steps import NCBI_DATABASES
@@ -2225,7 +2224,7 @@ def _queue_state_for(run_data: Dict[str, Any]) -> str:
     "running" while pipeline.status == "running"; terminal statuses
     (success/failed/cancelled/...) map to "done".
 
-    bughunt BH-006: TERMINAL status wins over a missing started_at —
+    TERMINAL status wins over a missing started_at —
     a failed run that never started (e.g. reaped worker_lost) was
     reported "queued" and counted in other runs' `ahead`.
     """
@@ -2262,8 +2261,8 @@ async def get_run_queue(run_id: RunId) -> RunQueueResponse:
     ahead: Optional[int] = None
     if state == "queued":
         # The cached run index (re-reads only changed results.json files):
-        # reading every run's results here on each poll is the 2026-11-17
-        # outage pattern (slow NFS, thousands of campaign runs).
+        # reading every run's results here on each poll is too slow
+        # (slow NFS, thousands of runs).
         from src_new.api.run_index import shared_summaries
         queued: List[tuple] = []
         for r in await asyncio.to_thread(shared_summaries, get_runs_dir()):

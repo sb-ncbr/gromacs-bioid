@@ -1,4 +1,4 @@
-"""Uploaded archives are unpacked into the run's input folder (2026-11-17).
+"""Uploaded archives are unpacked into the run's input folder.
 
 The legacy pipeline unpacked .zip uploads (src/executor/task_creator.py);
 src_new accepted archives (and told users with too many files to bundle

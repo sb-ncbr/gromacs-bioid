@@ -122,7 +122,7 @@ def test_failed_logins_are_throttled_per_address(env, client):
 
 
 def test_other_clients_cannot_lock_the_admin_out(env, client):
-    """GitHub #53: no IP-independent bucket gates the login."""
+    """No IP-independent bucket gates the login."""
     for n in range(200):
         _login_from(client, f"203.0.113.{n % 20}", "nope")
     assert _login_from(client, "192.0.2.10", "correct horse").status_code == 200
@@ -282,8 +282,8 @@ def test_limits_are_editable_with_per_address_exceptions(env, client, monkeypatc
     assert r.status_code == 200 and r.json()["submit_per_hour"] == 30 and r.json()["queue_cap"] == 0
     assert client.put("/api/v1/admin/settings/limits", json={"submit_per_hour": -1}, headers=h).status_code == 422
     r = client.put("/api/v1/admin/settings/limits/exceptions",
-                   json={"address": "192.0.2.0/24", "label": "mdval campaign", "per_hour": 1000}, headers=h)
-    assert r.json()["exceptions"] == {"192.0.2.0/24": {"label": "mdval campaign", "per_hour": 1000}}
+                   json={"address": "192.0.2.0/24", "label": "validation campaign", "per_hour": 1000}, headers=h)
+    assert r.json()["exceptions"] == {"192.0.2.0/24": {"label": "validation campaign", "per_hour": 1000}}
     assert client.put("/api/v1/admin/settings/limits/exceptions",
                       json={"address": "not-an-ip", "per_hour": 5}, headers=h).status_code == 422
     assert sec.hourly_limit_for("192.0.2.77") == 1000
@@ -328,7 +328,7 @@ def test_identification_reports(env, client, monkeypatch):
 
 
 def test_blast_services_report_their_health(monkeypatch):
-    """2026-11-19: the admin page shows each BLAST service's state and download."""
+    """The admin page shows each BLAST service's state and download."""
     from src_new.api import admin
 
     class Answer:
@@ -428,7 +428,7 @@ def test_nvme_copy_off_frees_the_volume_and_on_copies_from_nfs(monkeypatch):
 
 
 def test_stopped_blast_service_is_not_asked(monkeypatch):
-    """2026-12-02: scaled to 0 = stopped (searches on NFS), no health request
+    """Scaled to 0 = stopped (searches on NFS), no health request
     and no connection error; its volume is reported so it can be freed."""
     import requests
     from src_new.api import admin
@@ -444,7 +444,7 @@ def test_stopped_blast_service_is_not_asked(monkeypatch):
 
 
 def test_campaign_limits_set_on_the_admin_page(env, client, monkeypatch):
-    # 2026-11-29: the campaign runner reads these every loop (scripts/campaign_rerun.py)
+    # The campaign runner reads these every loop (scripts/campaign_rerun.py)
     from src_new import campaign_limits
     h = token(client)
     r = client.put("/api/v1/admin/lanes/repository/campaign", json={"max_waiting": 96}, headers=h)
@@ -464,13 +464,13 @@ def test_campaign_limits_set_on_the_admin_page(env, client, monkeypatch):
 
 def test_campaign_progress_from_the_runner_state(tmp_path):
     from src_new import campaign_limits
-    d = tmp_path / "rerun-g2"
+    d = tmp_path / "rerun-a"
     d.mkdir()
     (d / "state.json").write_text(json.dumps({
         "1": {"status": "done:success"}, "2": {"status": "done:failed"}, "3": {"status": "submitted"},
-        "4": {"status": "waiting_retry"}, "5": {"run_id": "g2-5"}, "6": {"status": "lost"}}))
+        "4": {"status": "waiting_retry"}, "5": {"run_id": "a-5"}, "6": {"status": "lost"}}))
     (tmp_path / "rerun-broken").mkdir()
     (tmp_path / "rerun-broken" / "state.json").write_text("{not json")
     (arm,) = campaign_limits.campaigns(tmp_path)
-    assert arm["arm"] == "g2" and arm["done"] == 2 and arm["failed"] == 1
+    assert arm["arm"] == "a" and arm["done"] == 2 and arm["failed"] == 1
     assert (arm["submitted"], arm["waiting_retry"], arm["lost"]) == (1, 1, 1)

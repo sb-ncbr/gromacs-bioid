@@ -1,5 +1,5 @@
 /**
- * BLAST services with a copy of one database on node-local NVMe (2026-11-19):
+ * BLAST services with a copy of one database on node-local NVMe:
  * what each serves, what it is downloading, and whether workers use it.
  * Workers search a database on its service only while it is ready with the
  * release the NFS symlink points to; otherwise on NFS. The NVMe copy can be

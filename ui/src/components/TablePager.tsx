@@ -1,5 +1,5 @@
 /**
- * Paging for long technical tables (UI pass 2026-11-30): raw database hits
+ * Paging for long technical tables: raw database hits
  * run to thousands of rows. Rows are numbered across pages, so "#" in the
  * table and "Rows 101–200 of 2,345" here agree.
  */

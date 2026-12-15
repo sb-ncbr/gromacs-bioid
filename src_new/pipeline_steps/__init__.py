@@ -14,8 +14,7 @@ from ..signatures.generators._perceive_cache import (
 
 
 def _segment_flags(fragment) -> list:
-    """Per-segment signature provenance flags (B-10 h_inferred,
-    B-08 xbond_capped)."""
+    """Per-segment signature provenance flags (h_inferred, xbond_capped)."""
     flags = []
     if _h_deficiency(fragment) is not None:
         flags.append("h_inferred")
@@ -38,7 +37,7 @@ logger = logging.getLogger("base")
 
 
 # ---------------------------------------------------------------------------
-# Cooperative per-stage time budget (2026-09-19 stall fix)
+# Cooperative per-stage time budget
 #
 # The pipeline contract is ~10 minutes per entry even for heavy systems
 # (inputs are pre-downloaded). Postmortem evidence: individual compute
@@ -58,9 +57,9 @@ _STAGE_BUDGET_STATE_KEY = "stage_deadline_epoch"
 _STAGE_BUDGET_DEFAULT_S = int(os.environ.get("VALIDATION_STAGE_BUDGET_DEFAULT_S", "900"))
 
 # ---------------------------------------------------------------------------
-# Stage error persistence (N1 / F-N1e): generator and resolver failures were
+# Stage error persistence: generator and resolver failures were
 # previously only converted to log warnings, making whole dead-channel classes
-# invisible postmortem (N1 audit 2026-10-03). Errors are persisted to
+# invisible postmortem. Errors are persisted to
 # results.json under a SEPARATE top-level branch `stage_errors/signatures/{seg}`
 # and `stage_errors/identifiers/{frag}` — deliberately NOT nested inside
 # signatures/{seg}/ or identifiers/{frag}/ because the verification stage
@@ -98,17 +97,17 @@ def bounded_stage_errors(errors: list) -> list[dict]:
     return out
 
 # Generators whose None means "does not apply to this molecule", not a failure
-# (2026-11-29, g2 audit item 11; the parallel path already drops None):
-# lipid_shorthand for species outside its name map (895 g2 entries),
+# (the parallel path already drops None):
+# lipid_shorthand for species outside its name map,
 # fasta_map_protein on a residue graph it cannot walk (capped termini),
 # selfies for SMILES with valences SELFIES' constraints reject, and
 # inchi_key_standardized when the standardised key equals inchi_key.
 _NONE_IS_NOT_APPLICABLE = frozenset({"lipid_shorthand", "fasta_map_protein", "selfies",
                                      "inchi_key_standardized"})
 
-# 2026-11-29 (g2 audit item 9): verify_results 1200 -> 3600. 72 g2 entries
-# (median 52k atoms, glycoprotein spike systems) ran out of it and lost
-# protein hits (2250, 2252); the run cap (api/tasks.py) grew with it.
+# verify_results gets 3600 s: large glycoprotein systems (tens of thousands of
+# atoms) ran out of 1200 s and lost protein hits; the run cap (api/tasks.py)
+# grows with it.
 _STAGE_BUDGETS_DEFAULT = {
     "generate_signatures": 1200,
     "identify_molecules": 1200,
@@ -129,7 +128,7 @@ def _stage_budget_seconds(step_id: str) -> int | None:
     return int(mapping.get(step_id, _STAGE_BUDGET_DEFAULT_S))
 
 
-# NCBI nr / nt / core_nt (Deep search since 2026-11-18): one search reads
+# NCBI nr / nt / core_nt (Deep search): one search reads
 # hundreds of GB from NFS (~50 MB/s for the whole share) and may take the full
 # [blast] ncbi_timeout_s. With any of them on, the identify budget and the run's
 # wall-clock limit (api/tasks.py) grow by that limit; other runs keep theirs.
@@ -175,15 +174,15 @@ def _budget_exceeded(context) -> bool:
     return dl is not None and time.time() > dl
 
 
-# W3.1-3 (A6): grace granted to the MERGE phase after a generation cut
+# Grace granted to the MERGE phase after a generation cut
 _MERGE_GRACE_S = 60
 
 
 def structure_search_unavailable_reason(config) -> str | None:
-    """W3.1 item 4 (A9): why RCSB structure similarity search will be
+    """Why RCSB structure similarity search will be
     skipped for EVERY segment in this run, or None when it works.
 
-    Silent-skip defect: Celery-dispatched runs have no registry uuid
+    Celery-dispatched runs have no registry uuid
     (config.pdb.curr_uuid empty), so both structure-search resolvers
     skipped every query with only a log line ("curr_uuid is empty") —
     the results payload never said structure search was off. Adhoc
@@ -229,10 +228,10 @@ def _maybe_warn_structure_search(context, config) -> None:
 
 
 def _grant_merge_grace(context) -> None:
-    """W3.1-3 (A6): a budget cut during generation must still MERGE what
+    """A budget cut during generation must still MERGE what
     was already computed. Re-checking the exhausted generation deadline
-    in the merge loop discarded every partial (M05 with a 2 s budget: 2 s
-    of chemistry computed, 0 signatures persisted). Grant the merge a
+    in the merge loop would discard every partial (with a 2 s budget, 2 s
+    of chemistry computed but 0 signatures persisted). Grant the merge a
     fresh, bounded grace so partials survive — slow merges still cut."""
     try:
         context.set_value(_STAGE_BUDGET_STATE_KEY, time.time() + _MERGE_GRACE_S)
@@ -271,7 +270,7 @@ def _load_simulation(context):
 
     result = load_simulation(decision, bundle, context.config, context.results)
     if not result.success:
-        # bughunt BH-014: carry the structured failure reason (atom-count
+        # Carry the structured failure reason (atom-count
         # mismatch with both counts, content gates, first real exception)
         # into the critical error details instead of the generic message.
         summary = summarize_load_failure(result.attempts)
@@ -332,7 +331,7 @@ def _repair_topology(context):
                      "bonds_guessed": report.bonds_guessed}
         )
 
-    # 2026-11-21 (mdval audit item 5): Drude particles, lone pairs and
+    # Drude particles, lone pairs and
     # virtual sites are kept out of the chemistry — say so, unless they are
     # only the massless sites of 4/5-site water models (TIP4P MW, TIP5P EP),
     # which every such water box has.
@@ -410,7 +409,7 @@ def _unwrap_periodic_boundaries(context):
             f"Periodic boundary unwrapping failed: {report.error}"
         )
 
-    # BH-052 self-check: molecules still split across the box
+    # Self-check: molecules still split across the box
     if (context.config.loader.unwrap_periodic_boundaries
             and report.unwrap_incomplete):
         context.add_warning(
@@ -438,7 +437,7 @@ def _analyze_universe(context):
     if not universe:
         context.fail("missing_universe", "No universe loaded for analysis")
 
-    # W3 A6 (BH-047): facade/store construction records one results.json
+    # Facade/store construction records one results.json
     # write per segment fragment; defer to <= 1 per 10 s + final flush.
     with _deferred_writes(context.results):
         facade = LoadedUniverse(
@@ -473,7 +472,7 @@ def _analyze_universe(context):
 
 
 class _PinnedPropsFacade:
-    """OQ-9 routing proxy (2026-10-05): pin per-segment props into the serial
+    """Routing proxy: pin per-segment props into the serial
     signature loop so generators see the CURRENT segment's flags.
 
     Generators resolve segment properties via
@@ -511,12 +510,12 @@ def _pinned_props_facade(facade: Any, segment_name: str) -> Any:
     return _PinnedPropsFacade(facade, props)
 
 
-# 2026-11-29 (g2 audit item 6): the generators that run bond-order
+# The generators that run bond-order
 # perception (the DetermineBondOrders ladder, up to 1800 s for one segment)
 # run LAST, so a ladder that overruns the stage budget no longer leaves the
 # segment without its formula, skeleton_fp (the verification gate), names
-# and sequences (77 AMBER entries with large explicit-H peptides as one
-# residue had none). Signatures are still stored, and so identified, in
+# and sequences (large explicit-H peptides described as a single residue
+# are the typical case). Signatures are still stored, and so identified, in
 # registry order.
 _PERCEPTION_GENERATORS = frozenset({
     "smiles", "smiles_not_sanitized", "inchi_key", "inchi_key_standardized", "selfies"})
@@ -536,7 +535,7 @@ def _in_registry_order(generated: dict, generators) -> dict:
                        key=lambda kv: rank.get(kv[0].split("[", 1)[0], len(rank))))
 
 
-# B1 (BH-042): polymer-typed segments route to SEQUENCE/STRUCTURE
+# Polymer-typed segments route to SEQUENCE/STRUCTURE
 # resolvers only — chemistry signatures on protein/nucleic fragments
 # waste the whole identify stage on impossible lookups.
 _POLYMER_TYPES = frozenset({"protein", "nucleic"})
@@ -571,9 +570,8 @@ def _instance_residue_count(instance) -> int | None:
 
 def _polymer_chemistry_suppressed(instance, generator_name) -> bool:
     """True when generator_name must not run for a POLYMER-typed segment
-    (B1/BH-042).
 
-    W3.1 item 6: SHORT polymer-typed segments (<= 5 residues — e.g. a
+    SHORT polymer-typed segments (<= 5 residues — e.g. a
     ligand glycine zwitterion, C19, or a small peptide) keep their
     chemistry signatures; the suppression targets real polymers, whose
     sequence/structure resolvers are the right tool."""
@@ -588,9 +586,9 @@ def _polymer_chemistry_suppressed(instance, generator_name) -> bool:
 
 
 def _chemistry_size_skipped(atom_count, generated_keys, cap):
-    """bughunt BH-032: True when a molecule above the chemistry atom cap
-    produced no SMILES signature (the skip used to be completely silent —
-    M12 enramycin, 309 atoms vs the 250 cap, no message anywhere)."""
+    """True when a molecule above the chemistry atom cap
+    produced no SMILES signature (reported so the skip is never silent;
+    e.g. a 309-atom molecule against a cap of 250)."""
     if not atom_count or atom_count <= cap:
         return False
     return not any(k.split("[")[0] in ("smiles", "smiles_not_sanitized")
@@ -599,10 +597,10 @@ def _chemistry_size_skipped(atom_count, generated_keys, cap):
 
 
 def _deferred_writes(results, min_interval_s: float | None = None):
-    """Deferred-save window (W3 A6) when the results store supports it;
+    """Deferred-save window when the results store supports it;
     a null context otherwise (test fakes / lightweight contexts).
 
-    W3.2 item 2: `min_interval_s` lets long stages (export over thousands
+    `min_interval_s` lets long stages (export over thousands
     of segments) use a wider flush interval than the merge loops."""
     cm = getattr(results, "deferred_saves", None)
     if callable(cm):
@@ -614,7 +612,7 @@ def _deferred_writes(results, min_interval_s: float | None = None):
     return contextlib.nullcontext()
 
 
-# W3 A6 (BH-047): generators whose output is per-copy by construction
+# Generators whose output is per-copy by construction
 # (they embed the segment/chain identity). Everything else is shared
 # across copies of the same molecule.
 _PER_COPY_GENERATORS = {"mmcif", "name_chain", "name_segment"}
@@ -626,11 +624,11 @@ def _base_generator_name(out_key: str) -> str:
 
 
 def _snapshot_group_key(snapshot) -> tuple:
-    """Strengthened per-unique key for signature generation (W3 A6):
+    """Strengthened per-unique key for signature generation:
     bond topology + atom names + elements + residue names. Two copies of
     the same molecule differ only in placement, never in these."""
     try:
-        # W3.1-3 (A6): remap universe-level bond indices to FRAGMENT-LOCAL
+        # Remap universe-level bond indices to FRAGMENT-LOCAL
         # positions — two physical copies of one molecule must share the
         # key (universe-level indices made the dedup inert).
         pos_of = {int(ix): i for i, ix in
@@ -649,18 +647,17 @@ def _snapshot_group_key(snapshot) -> tuple:
         tuple(getattr(snapshot, "elements", ())),
         bonds,
         tuple(getattr(snapshot, "resnames", ())),
-        # W3.1-3 (A6): stereo signature — R vs S split into different
+        # Stereo signature — R vs S split into different
         # unique groups; copies of one enantiomer share the key.
         tuple(getattr(snapshot, "stereo_tags", ()) or ()),
     )
 
 
 def _smallest_segments_first(segments: list, props: dict) -> list:
-    """b33: verify segments in ascending atom count (stable for ties). A
+    """Verify segments in ascending atom count (stable for ties). A
     protein representative can spend the whole verify budget on structure
-    verification (7448: 1,264 s for 33 of 100 candidates, never finishing),
-    so the ligands and ions behind it were never verified (13 g1 deposits,
-    27 segments). Small segments verify in seconds, so going first costs
+    verification (e.g. 1,264 s for 33 of 100 candidates, never finishing),
+    so the ligands and ions behind it would never be verified. Small segments verify in seconds, so going first costs
     the protein almost nothing. Unknown sizes keep their place at the end."""
     def size(s):
         p = props.get(s) or {}
@@ -669,10 +666,10 @@ def _smallest_segments_first(segments: list, props: dict) -> list:
     return sorted(segments, key=size)
 
 
-#: dm1 audit (I2): share of the verify budget kept for proteins and nucleic
-#: acids. Small segments still go first (b33), but dozens of them (one per
-#: broken lipid copy: zenodo/14060756, 63 MEMB fragments) used up the whole
-#: budget and the protein (P46095 at 100% identity) was never verified.
+#: Share of the verify budget kept for proteins and nucleic
+#: acids. Small segments still go first, but dozens of them (e.g. one per
+#: broken lipid copy: 63 membrane fragments in one deposit) can use up the whole
+#: budget so that the protein is never verified.
 POLYMER_VERIFY_RESERVE = 0.4
 _POLYMER_TYPES = frozenset({"protein", "nucleic"})
 
@@ -701,10 +698,10 @@ def _with_polymer_reserve(items: list, segments_summary, deadline, clock=time.ti
 
 
 def _tiny_segments_first(reps: list) -> list:
-    """b31: tiny segments (ions, waters: <= 3 atoms, generated in moments)
+    """Tiny segments (ions, waters: <= 3 atoms, generated in moments)
     go first, so one heavy segment that spends the stage budget on bond-
-    order perception (8863: a 155-atom monomer ligand, 34 min) cannot
-    starve them — 12 g1 re-runs lost their Mg/Zn segment that way.
+    order perception (e.g. a 155-atom monomer ligand, 34 min) cannot
+    starve them and leave an Mg/Zn ion segment without signatures.
     Stable: every other segment keeps its previous order."""
     return sorted(reps, key=lambda s: 0 if (s.atom_count or 0) <= 3 else 1)
 
@@ -722,7 +719,7 @@ def _generate_signatures(context):
     if not facade or not store:
         context.fail("missing_facade", "No facade available for signature generation")
 
-    # W3.1 P24 follow-up / W3 BH-053: reset the run-level DBO ladder
+    # Reset the run-level DBO ladder
     # cap, scoped to THIS run (threaded callers share one interpreter;
     # runs must not drain one counter). The serial in-process path
     # shares this module state (the process-pool workers are
@@ -764,8 +761,8 @@ def _generate_signatures(context):
     if not snapshots:
         return StepResult(summary={"generated": True, "segments": 0, "signatures": 0})
 
-    # W3 A6 (BH-047): group segments by the strengthened uniqueness key
-    # and generate ONCE per unique fragment group (F14: 4x instead of
+    # Group segments by the strengthened uniqueness key
+    # and generate ONCE per unique fragment group (e.g. 4x instead of
     # 2952x), then copy results to the copies. Only mmcif/name_chain/
     # name_segment differ per copy and are recomputed at merge time.
     groups = {}
@@ -790,7 +787,7 @@ def _generate_signatures(context):
     deadline = budget_deadline(context)
     if deadline is not None:
         config_dict["_stage_deadline_epoch"] = deadline
-    # W3 BH-053: the run-scoped DBO ladder budget follows the run into
+    # The run-scoped DBO ladder budget follows the run into
     # the process-pool workers too (defensive: pools are spawn-fresh
     # today, but the budget must not silently belong to another run).
     config_dict["_dbo_run_id"] = getattr(context.results, "run_id", "") or ""
@@ -825,20 +822,20 @@ def _generate_signatures(context):
             fragment = facade.get_fragment(segment_name)
             if instance is None:
                 continue
-            # OQ-9: route THIS segment's props (virtual minority or flat) into
+            # Route THIS segment's props (virtual minority or flat) into
             # generator applicability/generation -> serial == parallel parity.
             segment_facade = _pinned_props_facade(facade, segment_name)
             generated = {}
             attempted = []
             errors = []
             for generator in _generation_order(generators):
-                # B1 (BH-042): polymers route to sequence/structure
+                # Polymers route to sequence/structure
                 # resolvers only — never run chemistry generators on them.
                 if generator.name in _POLYMER_SUPPRESSED_GENERATORS and \
                         _polymer_chemistry_suppressed(instance, generator.name):
                     continue
-                # B-07 (red-team 4.3): budget gate INSIDE the segment as well —
-                # previously checked only between segments, so one heavy
+                # Budget gate INSIDE the segment as well —
+                # not only between segments, so one heavy
                 # segment ran unbounded. Generators that already STARTED still
                 # finish (bounded by their own guards), later ones are skipped.
                 if _budget_exceeded(context):
@@ -857,7 +854,7 @@ def _generate_signatures(context):
                         if _spin_dbg:
                             print(f"[SPIN] {segment_name}/{generator.name} DONE {time.time()-_g_t0:.1f}s", flush=True)
                         if isinstance(sig, dict):
-                            # B-05 (red-team 4.6): per-chain fasta emission
+                            # Per-chain fasta emission
                             for _label, _val in sig.items():
                                 if _val:
                                     generated[f"{generator.name}[{_label}]"] = _val
@@ -873,30 +870,29 @@ def _generate_signatures(context):
                 "generated": _in_registry_order(generated, generators),
                 "attempted": attempted,
                 "errors": errors,
-                # B-10 (red-team 4.4) h_inferred; B-08 (red-team 4.7)
-                # xbond_capped: cross-fragment bonds are H-capped before
+                # h_inferred / xbond_capped: cross-fragment bonds are H-capped before
                 # perception (covalent ligands/heme/glycans)
                 "flags": _segment_flags(fragment),
             })
     
     # Merge results into context.results in main thread.
-    # W3 A6 (BH-047): each representative expands to its whole unique
+    # Each representative expands to its whole unique
     # group; per-copy generators (mmcif/name_chain/name_segment) are
     # recomputed per member; all writes go through a deferred-save
-    # window (<= 1 write / 10 s + final flush - F14 wrote 41.6k times,
+    # window (<= 1 write / 10 s + final flush; unbatched writes once took
     # 6146 s for 4.2 s of chemistry), and the stage budget is checked
     # INSIDE the merge loop (the generation loop ends long before the
     # unbounded merge used to).
     if budget_hit:
-        _grant_merge_grace(context)  # W3.1-3: keep the partials we paid for
+        _grant_merge_grace(context)  # keep the partials we paid for
 
-    # W3.1-3b: budget_hit carried over from the GENERATION phase must
+    # budget_hit carried over from the GENERATION phase must
     # NOT cut the merge — the grace above exists precisely so those
     # partials get written. Reusing the flag at the post-member-loop
     # break processed only the FIRST result and structurally discarded
     # the cut segment, i.e. exactly the result holding the partials
-    # the grace was meant to save (c13 item-3 in-pod: the fall-through
-    # ladder solved 9227's peptide, the merge then dropped it). Only a
+    # the grace was meant to save (e.g. a peptide solved by the fall-through
+    # ladder would then be dropped by the merge). Only a
     # budget hit measured DURING the merge stops further results.
     merge_cut = False
 
@@ -972,10 +968,10 @@ def _generate_signatures(context):
                 if flags:
                     context.results.set_data(f"signatures/{member_name}/flags", flags)
 
-                # bughunt BH-032: a molecule above the chemistry atom cap
-                # got no SMILES/InChI SILENTLY - make the skip visible.
-                # B2 (BH-043): only meaningful for NON-polymers (polymers
-                # have no chemistry signatures by design, B1) and at most
+                # A molecule above the chemistry atom cap
+                # gets no SMILES/InChI - make the skip visible.
+                # Only meaningful for NON-polymers (polymers
+                # have no chemistry signatures by design) and at most
                 # once per segment.
                 _inst = segment_to_instance.get(member_name)
                 if (_inst is not None
@@ -996,7 +992,7 @@ def _generate_signatures(context):
                                  "limit": _atom_cap},
                     )
 
-                # F-N1e: persist (bounded) generation errors for postmortem visibility
+                # Persist (bounded) generation errors for postmortem visibility
                 _sig_errs = bounded_stage_errors(errors)
                 if _sig_errs:
                     context.results.set_data(f"stage_errors/signatures/{member_name}", _sig_errs)
@@ -1015,16 +1011,16 @@ def _generate_signatures(context):
     )
 
 
-# --- W3 A7 (BH-046): content-key grouping for identification --------------
+# --- Content-key grouping for identification --------------------------------
 
-#: GitHub #13: PubChem water (H2O). Heavy-water segments get it too: the
+#: PubChem water (H2O). Heavy-water segments get it too: the
 #: D2O record (CID 24602) carries isotope-labelled H, whose skeleton
 #: fingerprint never matches the MD molecule's — it could not verify.
 WATER_PUBCHEM_CID = "962"
 
 
 def _write_local_water_hit(results, fragment_name: str, generated: dict) -> None:
-    """GitHub #13: the identification record of a water segment, written
+    """The identification record of a water segment, written
     without any resolver call (same shape as resolution_manager.resolve)."""
     signature = generated.get("smiles") or "O"
     base = f"identifiers/{fragment_name}/smiles"
@@ -1051,22 +1047,22 @@ def _water_groups(water_segments: list, generated_by_name: dict) -> dict:
 
 
 def _identify_group_key(fragment_name: str, generated: dict):
-    """Group key for identical-segment identification (W3 A7).
+    """Group key for identical-segment identification.
 
     polymer       -> ("polymer", canonical fasta sequence)
     small molecule-> ("small", inchi_key|canonical SMILES — tautomer-safe)
     formula-only  -> ("small_formula", formula|fp)
     water         -> None (skipped: nothing worth resolving)
-    no chemistry  -> ("all_other", fragment_name) SINGLETON (W3.1 item 9:
-                      the name-based fallback merged unrelated species)
+    no chemistry  -> ("all_other", fragment_name) SINGLETON (a
+                      name-based fallback would merge unrelated species)
     """
     from ..molecules.instances import WATER_RESNAMES
-    # W3.1 item 9 (A7): the water skip must fire on the REAL water
+    # The water skip must fire on the REAL water
     # signatures — name_molecule carries the common name ("water"),
     # the resname carries HOH/SOL/TIP3/..., and the formula is H2O
-    # (the heavy formula alone, "O", is never enough). The old check
-    # matched only resnames through name_molecule/name_segment, so the
-    # skip never fired (C05/P04 water was resolved as a small molecule).
+    # (the heavy formula alone, "O", is never enough). Matching only
+    # resnames through name_molecule/name_segment would let water be
+    # resolved as a small molecule.
     nm = str(generated.get("name_molecule")
              or generated.get("name_segment") or "").strip()
     rn = str(generated.get("resname") or "").strip()
@@ -1085,7 +1081,7 @@ def _identify_group_key(fragment_name: str, generated: dict):
             seqs.extend(v for _l, v in sorted(seq.items())
                         if isinstance(v, str) and len(v) >= 3)
     if not seqs:
-        # W3.1-1b / item 9 (A7 bracket keys): a union representative
+        # Bracket keys: a union representative
         # carries per-chain FLATTENED keys (fasta_map_protein[A], ...) —
         # match them; a union rep must never fall through to
         # ("ion", name).
@@ -1100,10 +1096,10 @@ def _identify_group_key(fragment_name: str, generated: dict):
         return ("polymer", "|".join(uniq))
     ik = generated.get("inchi_key")
     if ik:
-        # W3.1 item 9 (A7): tautomer-safe key — the standard InChIKey
-        # MERGES tautomers (C18: 2-pyridone vs 2-hydroxypyridine share
-        # UBQKCCHYAOITMY-UHFFFAOYSA-N but had different top-1 hits
-        # pre-W3); the canonical SMILES disambiguates them. True copies
+        # Tautomer-safe key — the standard InChIKey
+        # MERGES tautomers (2-pyridone vs 2-hydroxypyridine share
+        # UBQKCCHYAOITMY-UHFFFAOYSA-N but have different top-1 hits);
+        # the canonical SMILES disambiguates them. True copies
         # (identical payloads) still share the key.
         smi = str(generated.get("smiles")
                   or generated.get("smiles_not_sanitized")
@@ -1112,10 +1108,10 @@ def _identify_group_key(fragment_name: str, generated: dict):
     hf = generated.get("molecular_formula_heavy")
     if hf:
         return ("small_formula", f"{hf}|{generated.get('fingerprint', '')}")
-    # W3.1 item 9 (A7): the name-based fallback merged unrelated species
-    # that happen to share a display name — the fallback is now a
+    # A name-based fallback would merge unrelated species
+    # that happen to share a display name — the fallback is a
     # SINGLETON per fragment. Real ions carry molecular_formula_heavy
-    # (C13/C16/C17) and still merge through the formula branch above;
+    # and still merge through the formula branch above;
     # only species with NO chemistry and NO formula land here, and
     # merging those by name was the hazard.
     return ("all_other", fragment_name)
@@ -1123,13 +1119,13 @@ def _identify_group_key(fragment_name: str, generated: dict):
 
 def _identify_group_order(kind: str, key: str) -> tuple:
     """Polymers first (longest sequence first), then small molecules,
-    then ions, then unclassified singletons (W3 A7 step 3)."""
+    then ions, then unclassified singletons."""
     rank = {"polymer": 0, "small": 1, "small_formula": 2, "ion": 3}.get(kind, 4)
     return (rank, -len(key), key)
 
 
 def _group_segments(items_fragments: list) -> tuple:
-    """Split fragments into resolution groups (W3 A7 steps 1-2).
+    """Split fragments into resolution groups.
 
     Returns (reps, member_to_rep, rep_to_group): reps = ordered
     representative fragment names; member_to_rep = skipped members ->
@@ -1156,7 +1152,7 @@ def _group_segments(items_fragments: list) -> tuple:
 
 def _propagate_group_identifiers(results, rep_to_group) -> int:
     """Copy each group's rep identifiers payload to its members, with a
-    _shared_with marker (W3 A7 step 2)."""
+    _shared_with marker."""
     copied = 0
     for rep, members, _gk in rep_to_group:
         if len(members) < 2:
@@ -1175,9 +1171,8 @@ def _propagate_group_identifiers(results, rep_to_group) -> int:
 def _record_resolver_errors(context, fragment_name: str, errors) -> None:
     """identifier_resolver_failed warnings for real failures; not-applicable
     outcomes go to identification/_meta/not_applicable/<segment>, and so do
-    queries the service rejects as malformed (2026-11-29, g2 audit item 11:
-    PubChem "listkey is invalid", ChEMBL "Problem standardizing" - neither
-    retried nor a gap since 2026-11-21, but still 140+ warnings in g2)."""
+    queries the service rejects as malformed (PubChem "listkey is invalid",
+    ChEMBL "Problem standardizing" - neither retried nor a gap)."""
     from ..identification.outcomes import failure_class, is_not_applicable
     skipped = []
     for error in errors or []:
@@ -1198,7 +1193,7 @@ def _record_resolver_errors(context, fragment_name: str, errors) -> None:
 
 def _identify_molecules(context):
     """Identify molecules from generated signatures with optional parallelism."""
-    # GitHub #14/#18: the stage's chemical-query memo lives for this stage only
+    # The stage's chemical-query memo lives for this stage only
     from ..identification.base import clear_run_query_memo, end_run_query_memo
     clear_run_query_memo()
     try:
@@ -1217,10 +1212,10 @@ def _identify_molecules_stage(context):
     if not facade:
         context.fail("missing_facade", "No facade available for identification")
 
-    # W3.3 A.3: counters are per-run (snapshot lands in this run's results).
+    # Counters are per-run (snapshot lands in this run's results).
     reset_cache_stats()
 
-    # W3.1 item 4 (A9): loud once-per-run notice when structure search
+    # Loud once-per-run notice when structure search
     # will be silently skipped (no adhoc dir + no registry uuid).
     _maybe_warn_structure_search(context, context.config)
 
@@ -1240,18 +1235,18 @@ def _identify_molecules_stage(context):
             generated = fragment_data.get('generated', {})
             if isinstance(generated, dict):
                 for gen_name in generated.keys():
-                    # GitHub #20: per-chain keys ('fasta_map_protein[A]') map
+                    # Per-chain keys ('fasta_map_protein[A]') map
                     # through their base generator name
                     if _base_generator_name(gen_name) not in sig_type_map:
                         logger.warning(f"Signature type map missing entry for '{gen_name}'")
     
     # Build work items:
     #   parallel: (fragment_name, valid_sigs, config_dict, sig_type_map,
-    #              existing_identifiers)  # F-15: seed for overwrite_existing parity
+    #              existing_identifiers)  # seed for overwrite_existing parity
     #   serial:   (fragment_name, valid_sigs)
     items_parallel = []
     items_serial = []
-    items_fragments = []   # A7: (fragment, generated) for grouping
+    items_fragments = []   # (fragment, generated) for grouping
     valid_sigs_by_name: dict = {}
     for fragment_name in sorted(signatures_data.keys()):
         generated = signatures_data[fragment_name].get("generated", {})
@@ -1264,11 +1259,11 @@ def _identify_molecules_stage(context):
             continue
 
         items_fragments.append((fragment_name, generated))
-        # W3.1 item 9 (A7): keep every fragment's valid signatures for
+        # Keep every fragment's valid signatures for
         # the member-retry path (items_serial below is filtered to
         # group representatives).
         valid_sigs_by_name[fragment_name] = valid_sigs
-        # F-15: pass the fragment's already-persisted identifiers blob so the
+        # Pass the fragment's already-persisted identifiers blob so the
         # parallel worker (which resolves into a temp ResultsManager) can skip
         # present resolvers exactly like the serial path does.
         existing_ids = context.results.get_data(f"identifiers/{fragment_name}") or {}
@@ -1278,16 +1273,16 @@ def _identify_molecules_stage(context):
     if not items_parallel:
         return StepResult(summary={"identified": True})
 
-    # A7 (BH-046): resolve IDENTICAL segments once (P23: identical GroEL
-    # chains got three DIFFERENT assignments per-copy; F14: 2952 segments
-    # resolved per-copy in a projected 17 h). Group by content key, keep
+    # Resolve IDENTICAL segments once (identical GroEL
+    # chains otherwise got different assignments per copy, and 2952 segments
+    # resolved per copy would take hours). Group by content key, keep
     # the representative; members inherit after resolution.
     group_reps, member_to_rep, rep_to_group = _group_segments(items_fragments)
-    # GitHub #13: water is never sent to the resolvers. The A7 skip only
-    # applied when member_to_rep was non-empty, so water was resolved in full
-    # (137 candidates) in all-unique systems and DROPPED ("not identified")
+    # Water is never sent to the resolvers. Skipping it only
+    # when member_to_rep is non-empty would resolve water in full
+    # (137 candidates) in all-unique systems and drop it ("not identified")
     # whenever any two other segments were duplicates. Every water segment
-    # now gets one local identity hit, verified by the water_triatomic rule.
+    # gets one local identity hit, verified by the water_triatomic rule.
     water_segments = [fn for fn, gen in items_fragments
                       if _identify_group_key(fn, gen) is None]
     if water_segments:
@@ -1298,12 +1293,12 @@ def _identify_molecules_stage(context):
         with _deferred_writes(context.results):
             for fn in water_segments:
                 _write_local_water_hit(context.results, fn, generated_by_name[fn])
-            # dm2 failure analysis (F2): identical water segments share one
-            # representative, like every other species (A7), so verification
+            # Identical water segments share one
+            # representative, like every other species, so verification
             # checks one per water model. CHARMM-GUI topologies give each water
-            # its own segment (osf/2ah8r: 21,477 TIP3); verified one by one,
-            # smallest first, they used the whole stage budget before the
-            # POPC group (772 lipid identifications lost on 3 membranes).
+            # its own segment (e.g. 21,477 TIP3 segments); verified one by one,
+            # smallest first, they would use the whole stage budget before the
+            # lipid groups were reached.
             for members in _water_groups(water_segments, generated_by_name).values():
                 for member in members[1:]:
                     context.results.set_data(
@@ -1318,10 +1313,9 @@ def _identify_molecules_stage(context):
         items_parallel = [it for it in items_parallel
                           if it[0] in group_reps_set]
         items_serial = [it for it in items_serial if it[0] in group_reps_set]
-    # W3.1 item 9 (A7): APPLY the group ordering — polymers first
+    # Apply the group ordering — polymers first
     # (longest sequence first), then small molecules, then formula-keyed
-    # species, then singletons. The ordering was computed in
-    # _group_segments but never applied: the resolution order stayed
+    # species, then singletons. Without it the resolution order would stay
     # alphabetical, so a stage budget cut could starve polymers while
     # ions resolved first.
     if group_reps:
@@ -1364,7 +1358,7 @@ def _identify_molecules_stage(context):
         cache = ResolverCache(context.config)
         manager = IdentifierResolutionManager(registry, context.config, signature_type_map=sig_type_map)
 
-        # W3 A6 (BH-047): resolve() writes per (segment, generator, hit) -
+        # resolve() writes per (segment, generator, hit) -
         # defer saves across the serial resolve loop.
         results = []
         with _deferred_writes(context.results):
@@ -1398,10 +1392,10 @@ def _identify_molecules_stage(context):
                 results.append(fragment_result)
 
     # Merge results into context.results in main thread
-    # W3 A6 (BH-047): deferred-save window (parallel workers return one
+    # Deferred-save window (parallel workers return one
     # entry per segment per generator here).
     if budget_hit:
-        _grant_merge_grace(context)  # W3.1-3: keep the partials we paid for
+        _grant_merge_grace(context)  # keep the partials we paid for
 
     with _deferred_writes(context.results):
         for result in results:
@@ -1418,7 +1412,7 @@ def _identify_molecules_stage(context):
             # is a skip, recorded as data, not a warning (outcomes.py)
             _record_resolver_errors(context, fragment_name, result.get("errors", []))
 
-            # F-N1e: persist (bounded) resolution errors for postmortem visibility
+            # Persist (bounded) resolution errors for postmortem visibility
             _ident_errs = bounded_stage_errors(result.get("errors", []))
             if _ident_errs:
                 context.results.set_data(f"stage_errors/identifiers/{fragment_name}", _ident_errs)
@@ -1426,10 +1420,10 @@ def _identify_molecules_stage(context):
             for path, value in result["results"].items():
                 context.results.set_data(path, value)
     
-    # Supplementary databases (2026-11-09): a second pass over the same
+    # Supplementary databases: a second pass over the same
     # representatives, after every regular resolver has run, on whatever is
     # left of the stage budget. Only adds listings; returns [] (no-op) when
-    # no supplementary resolver is enabled, e.g. under the evaluation config.
+    # no supplementary resolver is enabled.
     # Never on a budget cut (the merge grace above is for pass-1 partials).
     if not budget_hit and not _budget_exceeded(context):
         from ..identification.supplementary import run_supplementary_pass
@@ -1440,17 +1434,16 @@ def _identify_molecules_stage(context):
                     lambda: _budget_exceeded(context)):
                 _record_resolver_errors(context, supp["fragment_name"], supp["errors"])
 
-    # A7 (BH-046) / W3.1-3: members inherit the group's identifiers (one
+    # Members inherit the group's identifiers (one
     # payload per group; _shared_with records the representative name).
-    # Runs INSIDE the deferred-writes window — per-member flushes were the
-    # slow path (F14 propagation target < 5 s).
+    # Runs INSIDE the deferred-writes window — per-member flushes are the
+    # slow path.
     with _deferred_writes(context.results):
         _propagate_group_identifiers(context.results, rep_to_group)
 
-    # W3.1 item 9 (A7): retry with the next member when the
+    # Retry with the next member when the
     # representative fails — a transient resolver failure on one copy
-    # must not unresolve its whole group (audit: "nothing retries with
-    # another member when the representative fails"). Bounded by the
+    # must not unresolve its whole group. Bounded by the
     # stage budget; the first member whose resolution produces
     # identifiers is promoted to the group's source.
     if (not _budget_exceeded(context)
@@ -1513,7 +1506,7 @@ def _identify_molecules_stage(context):
             if promoted:
                 _propagate_group_identifiers(context.results, promoted)
 
-    # A7 (BH-046): report budget-cut/dropped GROUPS, not fragments — a
+    # Report budget-cut/dropped GROUPS, not fragments — a
     # budget cut can never split a group (reps resolve atomically, members
     # only inherit).
     unresolved_groups = []
@@ -1539,7 +1532,7 @@ def _identify_molecules_stage(context):
             "identify_molecules exceeded its time budget; proceeding with partial identifications",
         )
 
-    # W3.3 A.3 (health record): per-run resolver cache counters persisted
+    # Health record: per-run resolver cache counters persisted
     # with the run + one log line (additive; thread-pool workers share the
     # module state, so both serial and parallel paths land here).
     try:
@@ -1564,7 +1557,7 @@ _ANNOTATION_SERVICES = {"chebi": "ChEBI", "chembl": "ChEMBL", "uniprot": "UniPro
 
 def _record_annotation_fetch_failures(context) -> None:
     """One annotation_fetch_failed warning per service whose annotation
-    records could not be fetched (2026-11-18): those matches' confidence
+    records could not be fetched: those matches' confidence
     lacks the annotation term, so the run is incomplete (retryable)."""
     from ..verification.base import fetch_failures
     by_service: dict[str, dict[str, int]] = {}
@@ -1596,7 +1589,7 @@ def _verify_results(context):
         context.fail("missing_facade", "No facade available for verification")
     reset_fetch_failures()
     
-    # W3.2 A7: fresh fetch memo per run (fetch results, including negative
+    # Fresh fetch memo per run (fetch results, including negative
     # ones, are memoized per (fetcher class, ident type, identifier) — the
     # firewalled workstation burned ~5 min per repeated InChIKey fetch).
     clear_run_memo()
@@ -1606,14 +1599,12 @@ def _verify_results(context):
     if not identifiers_data or not isinstance(identifiers_data, dict):
         return StepResult(summary={"verified": True})
     
-    # W3.2 A7: verify once per resolution GROUP. identify_molecules copies
+    # Verify once per resolution GROUP. identify_molecules copies
     # each group representative's identifiers to its members with a
     # ``_shared_with`` marker; verification runs only for representatives
     # and ungrouped segments, and the output is copied to the members the
     # same way (with their own ``_shared_with`` marker). A budget cut
     # therefore leaves whole groups unverified — never part of one.
-    # (Production shape at b954adc33: P23 = 4 identify groups but 35
-    # verify calls; the budget cut at D_1 left GroES O–U unanswered.)
     member_to_rep: dict[str, str] = {}
     for segment in identifiers_data:
         sd = identifiers_data[segment]
@@ -1635,7 +1626,7 @@ def _verify_results(context):
     # universe-aware verification rules (element ground truth) see real facts —
     # the worker builds a MINIMAL temp manager and would otherwise miss them.
     # segments_summary does the same for fragments/segments (water ground-truth
-    # rule, v3.140) — built once here so every worker sees the full type list.
+    # rule) — built once here so every worker sees the full type list.
     deadline = budget_deadline(context)
     segments_summary = context.results.get_data("fragments/segments") or None
     items = []
@@ -1675,7 +1666,7 @@ def _verify_results(context):
             results.append(result)
     
     # Merge results into context.results in main thread
-    # W3 A6 (BH-047): deferred-save window around per-segment writes.
+    # Deferred-save window around per-segment writes.
     with _deferred_writes(context.results):
         for result in results:
             if result is None:
@@ -1683,7 +1674,7 @@ def _verify_results(context):
         
             segment = result["segment"]
             verified_hits = result["verified_hits"]
-            # v3.143 (red-team E-01/D-04): the worker surfaces budget cuts on the
+            # The worker surfaces budget cuts on the
             # parallel path as partial=True; fold into the step-level flag.
             if result.get("partial"):
                 budget_hit = True
@@ -1695,7 +1686,7 @@ def _verify_results(context):
                                     details={"segment": segment})
         
             context.results.set_data(f"verification/{segment}/verified_hits", verified_hits)
-            # v3.142 (Phase 4): per-segment class sizes. The parallel worker path
+            # Per-segment class sizes. The parallel worker path
             # discards the per-segment temp ResultsManager (only hits return), so
             # verify_all's own additive writes never reach the final results.json —
             # the step must persist them itself from the returned hit dicts.
@@ -1710,7 +1701,7 @@ def _verify_results(context):
                 logger.warning("verify_results: class_sizes persist failed (additive only)",
                                exc_info=True)
 
-    # W3.2 A7: members inherit their group representative's verification
+    # Members inherit their group representative's verification
     # output — identical content means identical verification. Runs inside
     # its own deferred-writes window (same pattern as the rep merge above).
     if member_to_rep:
@@ -1730,14 +1721,14 @@ def _verify_results(context):
                 context.results.set_data(
                     f"verification/{member}/_shared_with", rep)
 
-    # v3.142 (Phase 3): composition provenance — identical dict verify_all
+    # Composition provenance — identical dict verify_all
     # writes; the step re-persists it on the REAL results manager because the
     # worker's temp-manager write is discarded in the parallel path.
     try:
         from ..verification.manager import build_confidence_meta
         context.results.set_data("verification/_meta",
                                  build_confidence_meta(context.config.verification))
-        # red-team wave-2 (item 1c): aggregate counted annotation-scorer
+        # Aggregate counted annotation-scorer
         # failures forwarded by the workers (additive).
         ann_scorer_errors: dict[str, int] = {}
         for result in results or []:
@@ -1760,7 +1751,7 @@ def _verify_results(context):
         )
     return StepResult(summary={
         "verified": True, "partial": budget_hit,
-        # W3.2 A7: verification units are groups (reps + uniques), members
+        # Verification units are groups (reps + uniques), members
         # inherit; segment count kept for continuity with older summaries.
         "groups": len(verify_targets), "segments": len(identifiers_data),
     })
@@ -1775,7 +1766,7 @@ def _export_results(context):
     output_dir = context.output_directory
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    # dm1 audit (I5): bead-model proteins are described (sequence + leads)
+    # Bead-model proteins are described (sequence + leads)
     try:
         from ..results.descriptions import describe_bead_proteins
         described = describe_bead_proteins(facade, {
@@ -1785,11 +1776,12 @@ def _export_results(context):
     except Exception as exc:
         logger.warning(f"bead-model description failed: {exc}")
 
-    # W3.2 item 2 (A6 corpus blocker): all results writes in ONE deferred
-    # window. F14 (2952 segments) burned 5675 s here — export_segment_mmcif
+    # All results writes go in ONE deferred window. export_segment_mmcif
     # does set_data + add_artifact per segment (2 synchronous full-payload
-    # rewrites each, ~1.3 s/segment measured) plus the render-path recording
-    # below (a third write per segment). Deferred: flushes at most every 30 s.
+    # rewrites each, ~1.3 s/segment measured), which adds up to thousands of
+    # seconds for systems with thousands of segments, plus the render-path
+    # recording below (a third write per segment). Deferred: flushes at most
+    # every 30 s.
     with _deferred_writes(context.results, min_interval_s=30.0):
         # Export whole system
         system_path = output_dir / "system.mmcif"
@@ -1838,7 +1830,7 @@ def _export_results(context):
 def _render_png(context):
     """Render transparent PNG previews (system + segments) from exported mmcifs.
 
-    v3.137 feature: the UI uses these images as static fallbacks whenever the
+    The UI uses these images as static fallbacks whenever the
     interactive Mol* view is unavailable, too slow, or the system is too large
     (>= render reduced-style threshold). This task NEVER fails a run: every
     image failure/skip/timeout becomes a warning, and if export produced no
@@ -1848,11 +1840,11 @@ def _render_png(context):
 
     cfg = RenderConfig.from_env()
     if cfg.disabled:
-        # 2026-11-21 (mdval audit item 8c): switched off for the deployment
+        # Switched off for the deployment
         # (repository workers); a choice, not a problem, so no warning.
         return StepResult(summary={"rendered": 0, "reason": "disabled"})
     if context.results.get_data("loading/coordinates_absent"):
-        # dm1 audit (L2): a topology-only load has no structure to draw
+        # A topology-only load has no structure to draw
         return StepResult(summary={"rendered": 0, "reason": "no_coordinates"})
 
     facade = context.get_value("facade")
@@ -1883,8 +1875,8 @@ def _render_png(context):
     stats = summarize(outcomes)
 
     # Record paths to results.json under data.render.* (same convention as
-    # mmcif). W3.2 item 2: inside a deferred-saves window — F14 spent ~48
-    # min in this loop AFTER render_budget_exhausted had fired (1998 ok
+    # mmcif). Inside a deferred-saves window: otherwise this loop could spend
+    # ~48 min after render_budget_exhausted had fired (about 2000 ok
     # outcomes x (set_data + add_artifact) synchronous full-payload
     # rewrites); with deferral the render budget bounds the whole stage.
     with _deferred_writes(context.results):

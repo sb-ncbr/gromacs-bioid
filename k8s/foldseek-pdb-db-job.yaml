@@ -7,7 +7,7 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: bat3-foldseek-pdb-db-20261109
-  namespace: ceitec-biodata-ns
+  namespace: <namespace>
   labels:
     app: bat3-foldseek-pdb-db
 spec:
@@ -27,7 +27,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: foldseek-pdb-db
-          image: "cerit.io/tomsko/bat3-validation-api@sha256:ae8df43f3f2e144c12c4fc832305135e83fe53112b7ea9a66a093c168a857645"
+          image: "<registry>/bat3-validation-api@sha256:ae8df43f3f2e144c12c4fc832305135e83fe53112b7ea9a66a093c168a857645"
           imagePullPolicy: IfNotPresent
           command:
             - sh

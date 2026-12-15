@@ -18,11 +18,10 @@ logger = logging.getLogger("identifier")
 def safe_tmp_dir(working_directory: str | None = None) -> str:
     """Return a writable directory for resolver temp files.
 
-    c13 S6: never the run's input directory. Resolvers used to write their
-    query files into working_directory (the input dir) whenever it was
-    writable; a run killed mid-query left them behind, and later runs
-    loaded the stray file as the system (see input.discovery
-    _STRAY_TEMP_RE). Every deployment stages structure-search queries via
+    Never the run's input directory. Writing query files into
+    working_directory (the input dir) would let a run killed mid-query leave
+    them behind, and later runs would load the stray file as the system (see
+    input.discovery _STRAY_TEMP_RE). Every deployment stages structure-search queries via
     BAT3_ADHOC_DIR, so nothing needs these files inside the input dir.
     working_directory is accepted for call compatibility and ignored.
     """
@@ -56,11 +55,11 @@ def _count(resolver, similarity: bool, outcome: str, seconds: float | None = Non
         pass
 
 
-# GitHub #14/#18: run-scoped memo of chemical queries. smiles,
-# smiles_not_sanitized and selfies of one molecule used to send the SAME query
+# Run-scoped memo of chemical queries. smiles,
+# smiles_not_sanitized and selfies of one molecule would otherwise send the SAME query
 # to PubChem/ChEMBL/IDSM up to three times (the decoded selfies differs only
 # in '[C@H1]'/'[O-1]' tokens, so the resolver caches, keyed by the signature,
-# never matched). Keyed by the exact query string after that token
+# would never match). Keyed by the exact query string after that token
 # normalization only — a different query (e.g. a kekulized aromatic) still
 # runs, so results are unchanged. clear_run_query_memo() at identify start;
 # pool threads share it through the copied context.
@@ -114,19 +113,18 @@ class IdentifierResolver(ABC):
             config: RunConfig instance containing feature toggles.
         """
         self.config = config
-        # F-21: enablement is read THROUGH PROPERTIES (below) at access time,
+        # Enablement is read THROUGH PROPERTIES (below) at access time,
         # never eagerly here — several subclasses assign ``self.name`` AFTER
         # ``super().__init__()`` (alphafind/foldseek/mmcif/name/pdb_struct),
-        # and eager reads keyed the toggles on the base default "" so their
-        # ini keys could never take effect. Reading on access fixes all of
-        # them at once. Nothing may assign these attributes (read-only).
+        # and eager reads would key the toggles on the base default "" so their
+        # ini keys could never take effect. Nothing may assign these attributes (read-only).
         # Wall-clock deadline for cooperative stage time budgets (set by the
         # resolution manager between calls; None = no budget). Resolvers with
         # expensive internal loops (network fan-out) MUST poll _over_budget().
         self._stage_deadline_epoch: float | None = None
         self._last_resolution_metadata: dict[str, dict] | None = None
         self._last_error: str | None = None
-        # 2026-11-21 (mdval audit item 6): the type of the signature being
+        # The type of the signature being
         # resolved (resolve(signature_type=...)); smiles/selfies resolvers
         # decode by it. None when the caller does not say.
         self._signature_type: str | None = None
@@ -140,7 +138,7 @@ class IdentifierResolver(ABC):
         return max(0.0, dl - _t.time())
 
     def _call_timeout(self, default: float) -> float:
-        """v3.143 (C-16): clamp a single subprocess/HTTP timeout to the
+        """Clamp a single subprocess/HTTP timeout to the
         remaining stage budget — the deadline was only enforced BETWEEN
         resolvers, so one long call (BLAST timeout=300) ran far past it."""
         rem = self._remaining_budget_seconds()
@@ -156,13 +154,13 @@ class IdentifierResolver(ABC):
     @property
     def enabled_identity(self) -> bool:
         """Identity-attempt enablement from ``[identifiers] <name>`` toggle
-        (default on). Read on access — see F-21 note in __init__."""
+        (default on). Read on access — see the note in __init__."""
         return getattr(self.config.identifiers, self.name, True)
 
     @property
     def enabled_similarity(self) -> bool:
         """Similarity-attempt enablement from ``[identifiers]
-        <name>_similarity`` toggle (default on). Read on access — see F-21
+        <name>_similarity`` toggle (default on). Read on access — see the
         note in __init__."""
         return getattr(self.config.identifiers, f"{self.name}_similarity", True)
 
@@ -199,7 +197,7 @@ class IdentifierResolver(ABC):
     
     def _run_query_key(self, signature: str, signature_type: str | None,
                        as_similarity: bool):
-        """GitHub #14/#18: the run-memo key of a SMILES-query resolver (only
+        """The run-memo key of a SMILES-query resolver (only
         resolvers that accept nothing but smiles/selfies), else None."""
         if not self.accepted_signatures or not set(self.accepted_signatures) <= _SMILES_ONLY:
             return None
@@ -261,7 +259,7 @@ class IdentifierResolver(ABC):
                 return result
 
         # Check cache first. Cache failures (e.g. sqlite corruption surfaced
-        # as DatabaseError "file is not a database", OQ-13) degrade to a cache
+        # as DatabaseError "file is not a database") degrade to a cache
         # MISS - live resolution must never die because of a poisoned cache.
         if cache is not None:
             try:
@@ -270,13 +268,13 @@ class IdentifierResolver(ABC):
                     cached = cache.fetch_similarity_identifiers(self.cache_name(), signature)
                 else:
                     cached = cache.fetch_identity_identifiers(self.cache_name(), signature)
-                # W3.3 A.3: health-record counters (hit vs miss per resolver).
+                # Health-record counters (hit vs miss per resolver).
                 record_cache_event(self.name, bool(cached))
                 if cached:
                     _count(self, as_similarity, "cache_local")
                     return cached
             except (sqlite3.Error, OSError) as exc:
-                # v3.143 (C-13): OSError from lazy cache init (unwritable/
+                # OSError from lazy cache init (unwritable/
                 # missing directory) must degrade to a MISS too, not zero the
                 # whole identification stage.
                 from .cache_manager import record_cache_event
@@ -302,7 +300,7 @@ class IdentifierResolver(ABC):
                                            copy.deepcopy(self._last_resolution_metadata))
             
             # Store in cache (best effort; cache corruption must not fail
-            # an otherwise successful live resolution, OQ-13)
+            # an otherwise successful live resolution)
             if cache is not None and result is not None and not self._uncacheable:
                 try:
                     if as_similarity:
@@ -320,7 +318,7 @@ class IdentifierResolver(ABC):
                             else:
                                 cache.save_identity_identifiers(self.cache_name(), signature, result)
                 except (sqlite3.Error, OSError) as exc:
-                    # v3.143 (C-13): same for the write side.
+                    # Same for the write side.
                     logger.warning(
                         "[Cache] write failed for resolver '%s' (%s); result kept uncached",
                         self.name, exc,
@@ -332,7 +330,7 @@ class IdentifierResolver(ABC):
             
             return result
         except IdentifierResolutionError as exc:
-            # OQ-10: resolution failures are external-world facts; record and
+            # Resolution failures are external-world facts; record and
             # return None per documented contract ("None if resolution fails").
             # The error record is preserved via _last_error (manager reads
             # get_last_error() on the not-result path for UI/log telemetry).

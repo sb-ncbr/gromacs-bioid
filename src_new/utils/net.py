@@ -1,7 +1,6 @@
 """Network transport preferences.
 
-PUG-REST's IPv6 endpoint blackholes our cluster traffic (2026-09-12:
-every request 503 ServerBusy via 2600:1901:... while IPv4 34.107.134.59
+PUG-REST's IPv6 endpoint blackholes cluster traffic (every request 503 ServerBusy via 2600:1901:... while IPv4 34.107.134.59
 returns 200 for the same URL). Prefer IPv4 for host resolution in
 processes that call NCBI/PUG endpoints.
 """

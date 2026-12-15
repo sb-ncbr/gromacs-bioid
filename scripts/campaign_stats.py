@@ -3,7 +3,7 @@
 
 S1 coverage - S2 failure taxonomy - S3 per-stage - S4 per-molecule -
 S5 exact-match hit@K (lower bound) - S6 health extras -
-S7 SIMILARITY hit@K vs MDDBR annotations (sequence identity via local
+S7 SIMILARITY hit@K vs MDposit annotations (sequence identity via local
 alignment; chemical InChIKey/PubChem fingerprint Tanimoto).
 
 Usage inside a pod with DATABASE_URL + NFS:
@@ -48,12 +48,12 @@ FAIL_CLASSES = [
 ]
 SIM_VALIDATED = 0.9
 # Per-family validated thresholds: sequences stay strict; skeleton-FP chemistry
-# uses the F7 gate band (junk<=0.29 | prodrug 0.73 | exact 1.0; probe-validated).
+# uses the verification gate band (junk<=0.29 | prodrug 0.73 | exact 1.0; probe-validated).
 SIM_VALIDATED_BY_TYPE = {"inchikey": 0.7}
 def validated_threshold(t):
     return SIM_VALIDATED_BY_TYPE.get(t, SIM_VALIDATED)
-# S7v2 family-aware scoring: post-F1 hit lists run into the hundreds, so a
-# global [:10] window buried each annotation's own family (P2-18 follow-up).
+# S7v2 family-aware scoring: hit lists run into the hundreds, so a
+# global [:10] window buried each annotation's own family.
 # Score each GT type only against mappable hit families; bounded depths.
 GT_FAMILIES = {
     "pdb": ("PDB", "ALPHAFOLD", "UNIPROT", "SWISSPROT"),
@@ -74,7 +74,7 @@ def norm_ident(ident_type, value):
     return v
 
 
-# S7_VERIFIED_ONLY=1 (2026-11-07, paper Methods): score only hits that passed
+# S7_VERIFIED_ONLY=1: score only hits that passed
 # verification (is_verified true), in the order BioID reports them. Each
 # segment's stored list is already verified-first and fidelity-sorted
 # (verification.manager._fidelity_order_hits), so the verified rows are its
@@ -97,7 +97,7 @@ def verified_hits(doc):
     out = []
     ver = (doc.get("data") or {}).get("verification") or {}
     for seg_name, seg in ver.items():
-        # g1 results carry a "_meta" bookkeeping entry next to the segments
+        # Result files carry a "_meta" bookkeeping entry next to the segments
         if str(seg_name).startswith("_") or not isinstance(seg, dict):
             continue
         rank = 0
@@ -165,7 +165,7 @@ def sql_section(con):
     out["entries_with_gt"] = cur.fetchone()[0]
     cur.execute("SELECT status, count(*) FROM batch_runs GROUP BY 1 ORDER BY 1")
     out["batches"] = dict(cur.fetchall())
-    # GitHub #34: ordered, mutually exclusive classes (first match wins) —
+    # Ordered, mutually exclusive classes (first match wins) —
     # '%timeout%' used to count every stale_timeout row a second time, so the
     # taxonomy summed above the failed-row count. The sum is checked below.
     fails = {}
@@ -231,7 +231,7 @@ def _ion_elements_of(doc):
     for any metal/halide symbol (ions get swallowed into system clusters, so
     presence in a key = presence evidence for ion-type GT annotations).
 
-    Channel 2 (F19, 2026-10-01): union with the metals pass payload
+    Channel 2: union with the metals pass payload
     (data.fragments.metals.present_elements). Coordinated metals are orphaned
     from connectivity segmentation and never appear in fragment keys; the
     metals pass scans universe atoms directly (presence-only semantics).
@@ -258,7 +258,7 @@ def _ion_elements_of(doc):
                             out.add(sym)
             except Exception:
                 continue
-    # F19 union (no fragments/metals key on pre-F19 results -> no-op there)
+    # Union with the metals channel (no fragments/metals key on older results -> no-op)
     try:
         metals = (((doc.get("data") or {}).get("fragments") or {})
                   .get("metals")) or {}

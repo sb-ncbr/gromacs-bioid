@@ -112,7 +112,7 @@ export default function UploadForm() {
   const submit = useMutation({
     mutationFn: async () => {
       // how long results are kept is the server default; the owner changes it
-      // on the results page, when the admin allows it (2026-12-01)
+      // on the results page, when the admin allows it
       const form = buildRunFormData(files, runName, configToPost, presetId);
       return api.postForm<RunCreateResponse>(endpoints.runs, form);
     },

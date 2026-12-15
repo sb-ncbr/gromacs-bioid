@@ -1,4 +1,4 @@
-"""Shared annotation scores and counted annotation fetch failures (2026-11-18)."""
+"""Shared annotation scores and counted annotation fetch failures."""
 from __future__ import annotations
 
 from unittest.mock import MagicMock

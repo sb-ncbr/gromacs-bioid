@@ -35,7 +35,7 @@ def _load_and_facade(data_dir: str, tmp_path: Path, filter_segments=None):
     if not load_result.success:
         pytest.skip(f"Could not load data from {data_dir}: {load_result.attempts[0].error_message if load_result.attempts else 'unknown'}")
     if load_result.final_strategy == LoadStrategy.GROMACS_GRO.value:
-        # A-07 (batch-2 3.3) un-skipped these fixtures: the degraded GRO-only
+        # The degraded GRO-only
         # path loads *something* but cannot reproduce topology-complete pins
         # (segment identities). Original intent: skip when forcefield
         # includes are unresolvable.
@@ -77,7 +77,7 @@ class TestFacade14976a:
         # HAS_ELEMENTS is True since MDAnalysis >= 2.9 element guessing
         # (TPR/ITP transition path, MDA issue #4698) plus loader repair
         # guessing deliver elements for lipids too; legacy expectation was
-        # False from the pre-guessing era (triaged 2026-10-20, A' wave).
+        # False from the pre-guessing era.
         assert popc.flags[SegmentProperty.HAS_ELEMENTS.value] is True
         assert popc.flags[SegmentProperty.HAS_MASSES.value] is True
         assert popc.flags[SegmentProperty.HAS_POSITIONS.value] is True  # positions in TPR
@@ -138,12 +138,11 @@ class TestFacade16319:
         facade, _ = _load_and_facade("tests/data/16319", tmp_path)
         
         segs = facade.get_segments()
-        # Per-molecule segid contract (triaged 2026-10-20, A' wave): with
+        # Per-molecule segid contract: with
         # MDAnalysis >= 2.9 the TOP/ITP load path of this fixture produces
         # one segment per molecule ('SOL_1', 'SOL_2', ...); species-level
         # aggregation lives in the molecules/discovery layer, NOT in the
-        # facade. The legacy aggregated expectation {'DPPC','SOL','Na','Cl'}
-        # predates that parser behavior (ledger entry 2026-10-02).
+        # facade (not aggregated {'DPPC','SOL','Na','Cl'}).
         assert len(segs) == 2952
         prefixes = {s.rsplit('_', 1)[0] for s in segs}
         assert prefixes == {"DPPC", "SOL", "Na", "Cl"}
@@ -236,7 +235,7 @@ class TestMoleculeExtraction:
     def test_molecule_instance_has_composition(self, tmp_path: Path):
         facade, _ = _load_and_facade("tests/data/16319", tmp_path)
         
-        # Per-molecule segment naming for this fixture (triaged 2026-10-20):
+        # Per-molecule segment naming for this fixture:
         # pick one water instance by species prefix instead of a legacy
         # aggregated 'SOL' segment.
         segs = facade.get_segments()

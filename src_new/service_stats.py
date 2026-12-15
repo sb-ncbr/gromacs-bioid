@@ -1,4 +1,4 @@
-"""Calls to databases and web services, counted per service (2026-11-18).
+"""Calls to databases and web services, counted per service.
 
 Measure only: nothing here changes a request, a result or an error. Two
 sources feed it:
@@ -7,7 +7,7 @@ sources feed it:
   local BLAST and Foldseek as well as remote searches), as "db:<resolver>";
 - every HTTP request a worker makes (requests.Session.send, patched once at
   worker start), as "http:<host>", which covers the verification stage's
-  fetches too. (ChEMBL's REST fallback uses requests since 2026-11-21.)
+  fetches too. (ChEMBL's REST fallback uses requests.)
 
 Counts are kept in memory and written every 10 s by a background thread to
 the cache-only Redis (BAT3_SHARED_CACHE_URL) in 5-minute buckets kept for
@@ -202,7 +202,7 @@ def _ensure_flusher() -> None:
 # -- HTTP ------------------------------------------------------------------------
 
 # Hosts that answer "not found" with a 5xx status: CACTUS returns 500 with a
-# "Page not found (404)" page for an InChIKey it does not know (2026-11-20).
+# "Page not found (404)" page for an InChIKey it does not know.
 NOT_FOUND_5XX = {"cactus.nci.nih.gov": "Page not found"}
 
 

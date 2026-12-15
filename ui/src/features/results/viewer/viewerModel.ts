@@ -1,12 +1,12 @@
 /**
- * Mol* canvas model (SPEC.md §3.5b) — pure scene planning: kind groups,
+ * Mol* canvas model — pure scene planning: kind groups,
  * colour modes, legend. No Mol* imports here; StageCanvas executes the plan.
  *
- * Gap G9 note: there is no per-segment selector into the system mmCIF in
- * today's /render, so per-molecule colouring works for chain-addressable
- * molecules (proteinnucleic chains, single-residue ligands by chain).
- * Virtual segments (__vN lipids/ions/water) share the neutral base until
- * the backend exposes a selector — never a wrong highlight.
+ * Without a per-segment selector into the system mmCIF (`/render`
+ * segment_selectors), per-molecule colouring works for chain-addressable
+ * molecules (protein/nucleic chains, single-residue ligands by chain).
+ * Virtual segments (__vN lipids/ions/water) share the neutral base then —
+ * never a wrong highlight.
  */
 import type { Molecule, MoleculeKind, RunStatus } from "../viewmodel";
 import { bucketOf } from "../list";
@@ -39,7 +39,7 @@ export const LIGHT_PALETTE: Palette = {
 /** MVS representation types (molstar mvs-tree-representations; no "point"/"licorice"). */
 export type Representation = "cartoon" | "ball_and_stick" | "spacefill";
 
-/** G9: per-segment selector into the system mmCIF (`/render` segment_selectors). */
+/** Per-segment selector into the system mmCIF (`/render` segment_selectors). */
 export interface SegmentSelector {
   chains: string[];
   /** 0-based [start, end) atom_site rows (MVS atom_index). */
@@ -64,15 +64,15 @@ export interface PlanComponent {
   /** MVS ComponentSelectorT values only — an unknown one fails MVS validation and the whole scene. */
   builtin?: "protein" | "nucleic" | "ligand" | "water" | "ion";
   chainAsymId?: string;
-  /** G9 fallback for segments without their own chain: MVS atom_index list. */
+  /** Fallback for segments without their own chain: MVS atom_index list. */
   atomIndices?: number[];
-  /** G9: every copy as auth_seq_id ranges [chain, beg, end] (inclusive). */
+  /** Every copy as auth_seq_id ranges [chain, beg, end] (inclusive). */
   residueRanges?: [string, number, number][];
   representation: Representation;
   colorHex: string;
 }
 
-/** Kind → representation (SPEC.md §3.5b). */
+/** Kind → representation. */
 export const KIND_REPRESENTATION: Record<MoleculeKind, Representation> = {
   protein: "cartoon",
   nucleic: "cartoon",
@@ -135,7 +135,7 @@ function basePlan(molecules: Molecule[], showWaterIons: boolean, p: Palette): Pl
 const VIRTUAL = /__v\d+$/;
 
 /**
- * Where a molecule is in the system mmCIF, every copy of it: the G9 residue
+ * Where a molecule is in the system mmCIF, every copy of it: the residue
  * ranges when present (exact, compact — and unlike a chain they never paint
  * the ligands/water sharing that chain), else its own chain (parsed
  * `_chain_X` name, or the selector's single chain for a non-virtual
@@ -163,7 +163,7 @@ export function addressOf(
  * Build the scene plan.
  * - highlight: everything neutral, the selected molecule's chain in accent.
  * - confidence: every addressable molecule in its label colour.
- * Molecules are addressed by chain, else through the G9 selectors.
+ * Molecules are addressed by chain, else through the segment selectors.
  */
 export function planScene(
   molecules: Molecule[],
@@ -181,7 +181,7 @@ export function planScene(
   // kind-level built-in layer only covers molecules that cannot be
   // addressed. Drawing a neutral built-in cartoon AND a coloured component
   // over the same residues z-fights — the protein stayed grey in both
-  // modes (live run c52b3df1, 2026-11-06).
+  // modes (seen on a real run).
   const address = new Map(molecules.map((m) => [m.id, addressOf(m, selectors)] as const));
   const components = basePlan(molecules.filter((m) => !address.get(m.id)), showWaterIons, palette);
 
@@ -224,7 +224,7 @@ export function planScene(
 /**
  * Segment lookup for Mol* clicks: loci give a chain's auth_asym_id; match it
  * back to a molecule (identical chains collapse to the first — two-way
- * selection stays exact for distinct chains, see G9).
+ * selection stays exact for distinct chains).
  */
 export function moleculeForChain(
   molecules: Molecule[],

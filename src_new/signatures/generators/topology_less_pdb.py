@@ -125,10 +125,10 @@ def fragment_to_pdb_topology_less(fragment: AtomGroup) -> str:
     fd.write("HEADER    export\n")
     
     serial = 1
-    # B-04: clean 1..n residue numbering (resSeq is a 4-column field)
+    # Clean 1..n residue numbering (resSeq is a 4-column field)
     resnum_map = _renumber_writer_residues(_atom_resnums(fragment.atoms))
 
-    # B-07 (red-team 4.3): hoist per-attr materializations out of the loop
+    # Hoist per-attr materializations out of the loop
     # (each fragment.atoms.<attr> access rebuilds an N-length array).
     _resnames = fragment.atoms.resnames
     _resnums = _atom_resnums(fragment.atoms)
@@ -176,10 +176,10 @@ def fragment_to_pdb_ca_only(fragment: AtomGroup) -> str:
     fd.write("HEADER    export\n")
     
     serial = 1
-    # B-04: clean 1..n residue numbering (resSeq is a 4-column field)
+    # Clean 1..n residue numbering (resSeq is a 4-column field)
     resnum_map = _renumber_writer_residues(_atom_resnums(fragment.atoms))
 
-    # B-07 (red-team 4.3): same hoisting as the full writer above.
+    # Same hoisting as the full writer above.
     _resnames = fragment.atoms.resnames
     _resnums = _atom_resnums(fragment.atoms)
     _names = fragment.atoms.names
@@ -217,7 +217,7 @@ def fragment_to_pdb_ca_only(fragment: AtomGroup) -> str:
 
 
 
-# v3.143 (B-04): hand-written PDB formatters pad but never TRUNCATE — 4-char
+# Hand-written PDB formatters pad but never TRUNCATE — 4-char
 # residue names (LYSH/CYS2/HISE/NALA/terminal variants) and resSeq >= 10000
 # shifted every following column and produced unparseable Foldseek/AlphaFind/
 # RCSB inputs. Normalize to canonical 3-letter codes and renumber per chain.
@@ -229,7 +229,7 @@ _STD_RESNAMES_3 = {
 
 
 def _std_resname3(name: str) -> str:
-    """Map a residue name to a canonical <=3-char code (B-04).
+    """Map a residue name to a canonical <=3-char code.
 
     Force-field variants -> PDB parent (FORCE_FIELD_RESIDUE_PARENTS:
     CYX/CYM/CYS2->CYS, HIE/HID/HIP/HSD/HISE->HIS, ASH->ASP, GLH->GLU,
@@ -238,7 +238,7 @@ def _std_resname3(name: str) -> str:
     names collapse to their first 3 chars so the fixed-width column layout
     survives.
 
-    c13 structure search (S1): 3-char names used to pass through unchanged,
+    3-char names used to pass through unchanged,
     so AMBER CYX reached RCSB, which then answered 204 for the whole query.
     """
     n = (name or "").strip().upper()
@@ -257,7 +257,7 @@ def _std_resname3(name: str) -> str:
 
 
 def _atom_resnums(ag):
-    """bughunt BH-018: resnums, falling back to resids — a PDBx/mmCIF
+    """Resnums, falling back to resids — a PDBx/mmCIF
     topology carries only resids, so .resnums raised NoDataError and the
     CA-only / topology-less / resname-FASTA signatures silently died for
     every CIF input (P15 lost three signatures incl. the Foldseek input).

@@ -109,13 +109,13 @@ def get_default_generators(config: SignaturesConfig) -> list[SignatureGenerator]
     generators.append(SimpleSmilesGenerator(config))
     generators.append(SimpleSmilesGeneratorNoSanitize(config))
     generators.append(InchiKeyGenerator(config))
-    if getattr(config, "inchi_key_standardized", True):  # g2 audit item 5
+    if getattr(config, "inchi_key_standardized", True):
         from .generators.inchi import InchiKeyStandardizedGenerator
         generators.append(InchiKeyStandardizedGenerator(config))
     if SelfiesGenerator:
         generators.append(SelfiesGenerator(config))
     generators.append(MolecularFormulaGenerator(config))
-    # B-10 (red-team 4.4): heavy-atom variant for UA/H-less fragments
+    # Heavy-atom variant for UA/H-less fragments
     from .generators.formula import MolecularFormulaHeavyGenerator
     if getattr(config, "molecular_formula_heavy", True):
         generators.append(MolecularFormulaHeavyGenerator(config))
@@ -129,7 +129,7 @@ def get_default_generators(config: SignaturesConfig) -> list[SignatureGenerator]
     if getattr(config, "fasta_parent_nucleic", True):
         generators.append(ParentBaseFastaGeneratorNucleotide(config))
     
-    # B-12 (red-team 4.8): sanitized and not-sanitized pdb variants are
+    # Sanitized and not-sanitized pdb variants are
     # byte-identical whenever verification parses OK — emit each kind once
     generators.append(PDBGeneratorSanitizeProtein(config))
     generators.append(PDBBackboneGeneratorSanitizeProtein(config))

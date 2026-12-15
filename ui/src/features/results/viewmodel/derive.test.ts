@@ -48,7 +48,7 @@ describe("kindOf", () => {
     expect(kindOf("solvent")).toBe("water");
     expect(kindOf("carbohydrate")).toBe("small_molecule");
   });
-  it("falls back to unknown (today's POPC quirk, gap G3 note)", () => {
+  it("falls back to unknown (the POPC quirk)", () => {
     expect(kindOf("unknown")).toBe("unknown");
     expect(kindOf(null)).toBe("unknown");
   });
@@ -100,7 +100,7 @@ describe("stateOf", () => {
   it("no verified hits means not identified", () => {
     expect(stateOf(null, false)).toBe("not_identified");
   });
-  // 2026-11-21 (mdval audit item 8b): mirrors best_hit.state_of
+  // mirrors best_hit.state_of in the API
   it("a coarse-grained molecule with nothing verified is coarse_grained", () => {
     expect(stateOf(null, false, true)).toBe("coarse_grained");
     expect(stateOf({ database: "uniprot", final_confidence: 84, is_verified: true }, true, true)).toBe("identified");
@@ -137,7 +137,7 @@ describe("evidence", () => {
 });
 
 describe("clause", () => {
-  it("rewrites rejection reasons into short clauses (COPY.md §4)", () => {
+  it("rewrites rejection reasons into short clauses", () => {
     expect(clause("alignment identity below 30%")).toBe("sequence identity below 30%");
     expect(clause("structure RMSD too large")).toBe("structure does not match");
     expect(clause("different chemical formula")).toBe("different chemical formula");
@@ -147,7 +147,7 @@ describe("clause", () => {
   });
 });
 
-describe("statusOf (G2 fallback)", () => {
+describe("statusOf", () => {
   const stage = (status: Stage["status"]): Stage => ({
     key: "search",
     label: "Search databases",
@@ -165,7 +165,7 @@ describe("statusOf (G2 fallback)", () => {
 });
 
 describe("HitView structural typing", () => {
-  it("accepts additive G5 fields the generated baseline lacks", () => {
+  it("accepts additive name/organism fields the generated baseline lacks", () => {
     const hit: HitView = { identifier: "5HVX", name: "Lysosome", organism: "Homo sapiens" };
     expect(hit.name).toBe("Lysosome");
   });

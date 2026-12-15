@@ -1,4 +1,4 @@
-"""Cancelling a running run (2026-11-23).
+"""Cancelling a running run.
 
 Workers run Celery with --pool=threads, which cannot terminate a task, so
 `revoke(terminate=True)` only ever removed queued messages: a cancelled (and

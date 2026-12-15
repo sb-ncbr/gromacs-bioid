@@ -16,7 +16,7 @@ class ChebiAnnotationScorer(AnnotationQualityScorer):
     """Scores annotation quality for ChEBI compounds."""
 
     def __init__(self) -> None:
-        # W3.3 item 2 (determinism): successful scores cached per numeric
+        # Determinism: successful scores cached per numeric
         # ChEBI id; transient failures (None) are never cached.
         self._score_cache: dict[str, AnnotationQuality] = {}
 
@@ -27,7 +27,7 @@ class ChebiAnnotationScorer(AnnotationQualityScorer):
     def score(self, identifier: str, ident_type: str) -> AnnotationQuality | None:
         """Score the annotation quality for a ChEBI identifier (cached).
 
-        W3.3 item 2: fetch failure -> None (annotation UNKNOWN; the blend
+        Fetch failure -> None (annotation UNKNOWN; the blend
         re-weights), never a real 0.0/lower score.
         """
         if not self.supports(ident_type):
@@ -76,9 +76,8 @@ class ChebiAnnotationScorer(AnnotationQualityScorer):
                 signals.append("smiles")
                 score += 20.0
             
-            # Check inchi_key. D-07: the API exposes it as
-            # 'standard_inchi_key' (live-verified 2026-10-23 on CHEBI:15377);
-            # the old 'inchi_key' read never fired.
+            # Check inchi_key. The API exposes it as
+            # 'standard_inchi_key'; reading only 'inchi_key' would never fire.
             inchi_key = (default_structure.get("standard_inchi_key")
                          or default_structure.get("inchi_key", ""))
             if inchi_key:

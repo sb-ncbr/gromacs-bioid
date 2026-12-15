@@ -6,8 +6,7 @@ import type { PlanComponent } from "./viewerModel";
  *
  * Every component, representation and colour value must be one MVS accepts:
  * a single invalid parameter fails MVS validation for the whole scene and the
- * viewer shows "Structural data not available" (live 2026-11-06: colour was
- * passed as `hex`, water as "point", lipids as selector "non_standard").
+ * viewer shows "Structural data not available" (for example colour passed as `hex`, water as "point", lipids as selector "non_standard").
  */
 export function buildMvs(url: string, components: PlanComponent[]) {
   const builder = MVSData.createBuilder();

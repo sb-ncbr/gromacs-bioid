@@ -6,8 +6,8 @@ import Examples from "../features/frontpage/Examples";
  * Frontpage: upload flow + IP-bound recent annotations.
  * Two columns on xl (form 7 / recents 5), stacked on smaller viewports.
  * With no runs from this address the recents column is left out and the
- * form stands alone (UI pass 2026-11-30: no empty panel).
- * Below: landing "Example analyses" cards (v3.137, /runs/examples).
+ * form stands alone (no empty panel).
+ * Below: landing "Example analyses" cards (/runs/examples).
  */
 export default function Frontpage() {
   const mine = useMyRuns();

@@ -1,13 +1,12 @@
 """Universal coordinate-scale guard (src_new/loader/scale_guard.py).
 
-Regression wave 2026-10-21 (run a5b785cc): MDAnalysis 2.10.0's new TPRReader
-delivers coordinates in *nanometres* (upstream MDAnalysis/mdanalysis#5374)
-and discards the box (#5466). The collapsed geometry then poisoned exports
-(OSM: 0.016 A^3/atom vs healthy 10-40) and blew up Mol* bond inference in the
-UI. Detection here is geometry-only (bond medians / bbox density) — reader
-`units` is native-file metadata and provably unreliable (GRO reports 'nm'
-while delivering angstroms).
-"""
+MDAnalysis 2.10.0's new TPRReader delivers coordinates in *nanometres*
+(upstream MDAnalysis/mdanalysis#5374) and discards the box (#5466). The
+collapsed geometry then poisoned exports (OSM: 0.016 A^3/atom vs healthy
+10-40) and blew up Mol* bond inference in the UI. Detection here is
+geometry-only (bond medians / bbox density) — reader `units` is native-file
+metadata and provably unreliable (GRO reports 'nm' while delivering
+angstroms)."""
 
 from __future__ import annotations
 
@@ -141,7 +140,7 @@ class TestAnomaliesAreReportedNeverMutated:
 # ------------------------------------------- strategy-level (real fixture) ----
 
 class TestRealTprFixtureEndToEnd:
-    """PE_CL_530Run.tpr (GROMACS 2018.3): the specimen from run a5b785cc."""
+    """PE_CL_530Run.tpr (GROMACS 2018.3): the PE_CL membrane specimen."""
 
     def test_tpr_only_load_rescaled_and_box_recovered(self, tmp_path: Path):
         bundle = inspect_directory(TPR_ONLY_DIR)

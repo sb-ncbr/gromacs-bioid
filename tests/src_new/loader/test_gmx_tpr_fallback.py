@@ -1,6 +1,6 @@
-"""dm1 audit (L1): a .tpr MDAnalysis cannot read (16 dm1 deposits:
-load_exception / unsupported version) is converted by GROMACS itself
-(gmx editconf -conect) and loaded as PDB with its topology bonds."""
+"""A .tpr MDAnalysis cannot read (load_exception / unsupported version)
+is converted by GROMACS itself (gmx editconf -conect) and loaded as PDB with
+its topology bonds."""
 from __future__ import annotations
 
 import os
@@ -13,7 +13,7 @@ import pytest
 pytest.importorskip("MDAnalysis")
 
 from src_new.loader import strategies  # noqa: E402
-from tests.src_new.loader.test_chainless_topology_w31 import _run_results  # noqa: E402
+from tests.src_new.loader.test_chainless_topology import _run_results  # noqa: E402
 
 PDB = Path(__file__).resolve().parents[2] / "data" / "charmm_psf_pdb" / "system.pdb"
 

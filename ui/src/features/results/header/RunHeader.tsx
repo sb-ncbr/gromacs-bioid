@@ -1,5 +1,5 @@
 /**
- * RunHeader (SPEC.md §2 actions table, §3.1): status chip, H1, meta line
+ * RunHeader: status chip, H1, meta line
  * with short id + [Copy link], state-dependent actions. Cancel asks for
  * confirmation in-page. All run-level; downloads never per molecule.
  */
@@ -61,7 +61,7 @@ export function RunHeader({ run, runStatus, downloads, onCopyLink, onCancel, can
       : CHIP[runStatus];
   const ChipIcon = chip.icon;
   const actions = headerActions(runStatus, downloads).filter((a) => a.kind !== "cancel" || canCancel);
-  // One labelled Download menu for the run-level files (UI pass 2026-11-30);
+  // One labelled Download menu for the run-level files;
   // every other file is on the Downloads tab.
   const downloadActions = actions.filter((a) => a.kind === "download");
   const firstDownload = actions.findIndex((a) => a.kind === "download");

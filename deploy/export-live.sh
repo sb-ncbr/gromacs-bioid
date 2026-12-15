@@ -1,6 +1,6 @@
 #!/bin/bash
 # Export BioID's production objects to deploy/live/*.yaml, the source of
-# truth since the helm chart was retired (2026-11-17). Run after any change
+# truth since the Helm chart was retired. Run after any change
 # made outside deploy/release.sh, review `git diff deploy/live`, commit.
 #
 # Cluster bookkeeping (status, uids, revisions, managed fields) is dropped.
@@ -8,10 +8,13 @@
 # named *PASSWORD*, *SECRET*, *TOKEN*, *_KEY or DATABASE_URL, or a URL with
 # a password in it): move it into the bioid-api-secrets Secret and reference
 # it with secretKeyRef first. Not exported: Secrets themselves, the
-# validation-* deployments and the dm1 dark-matter worker (separate projects).
+# validation-* deployments and separate projects' workers.
 set -euo pipefail
-NS=ceitec-biodata-ns
-OUT=$(cd "$(dirname "$0")" && pwd)/live
+# Site-specific values live in deploy/site.env (not tracked; see deploy/site.env.example).
+SITE_ENV=$(cd "$(dirname "$0")" && pwd)/site.env
+[ -f "$SITE_ENV" ] && . "$SITE_ENV"
+NS=${BIOID_NAMESPACE:?set BIOID_NAMESPACE in deploy/site.env}
+OUT=${BIOID_LIVE_DIR:-$(cd "$(dirname "$0")" && pwd)/live}
 OBJECTS=(
   deploy/bat3-ceitec-bat3-api deploy/bat3-ceitec-bat3-worker deploy/bat3-ui-worker deploy/bat3-repo-worker
   deploy/bat3-ceitec-bat3-web deploy/bat3-redis deploy/bioid-cache-redis
@@ -80,7 +83,7 @@ if problems:
 for f in sorted(src.glob("*.json")):
     obj = json.loads(f.read_text()); name = obj.pop("__file")
     (out / f"{name}.yaml").write_text(
-        "# Exported from ceitec-biodata-ns by deploy/export-live.sh; do not edit by hand\n"
+        "# Exported from <namespace> by deploy/export-live.sh; do not edit by hand\n"
         "# without applying the same change to the cluster.\n" + yaml.safe_dump(obj, sort_keys=False))
     print("wrote", out / f"{name}.yaml")
 EOF

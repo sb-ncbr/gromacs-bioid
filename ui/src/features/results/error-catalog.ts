@@ -1,7 +1,7 @@
 /**
  * Error catalog → plain-language copy binding.
  *
- * Source of truth: .tmp/tasks/ui-rework/errors/error-catalog.json v2 (planner-owned).
+ * The catalog mirrors the error codes the worker emits.
  * The worker emits `code` + `details` (and `step_id`) on warnings and
  * critical errors; this module maps each code to audience-safe copy and knows
  * which detail keys are worth surfacing. Unknown codes fall back to a friendly
@@ -183,9 +183,8 @@ export const CATALOG_CODES: CatalogCode[] = [
   },
   {
     code: "signature_generator_failed",
-    // E-22 (d2e4ca000): the executor flags genuinely dead channels with
-    // critical=true; the catalog floor is info. Aligned with the redesign
-    // copy (COPY.md §3: info) — superseding the a7d20a26c "warning" drift.
+    // The executor flags genuinely dead channels with critical=true; the
+    // catalog floor is info.
     kind: "info",
     stage: "signatures",
     user_title: "A signature could not be generated",

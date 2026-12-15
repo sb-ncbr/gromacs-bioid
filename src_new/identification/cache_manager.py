@@ -16,8 +16,8 @@ from ..config.loader import RunConfig
 logger = logging.getLogger("identifier")
 
 
-# GitHub #45: one integrity probe per process per cache file. Every parallel
-# identification item builds its own ResolverCache, so each fragment re-ran
+# One integrity probe per process per cache file. Every parallel
+# identification item builds its own ResolverCache, so each fragment would re-run
 # PRAGMA quick_check over the whole (growing) file. Keyed by inode: a file
 # quarantined and recreated is probed again. Corruption that appears later
 # in place degrades to cache misses (read/write guards in resolve()).
@@ -39,12 +39,11 @@ def _quarantine_once(cache_path: str) -> None:
 
 
 def _quarantine_if_corrupt(cache_path: str) -> None:
-    """OQ-13 (2026-10-06): integrity-probe an existing cache; corrupt -> quarantine + recreate.
+    """Integrity-probe an existing cache; corrupt -> quarantine + recreate.
 
-    "file is not a database" historically killed every identification on a
-    poisoned pod (cache reads were unguarded), and a stale corrupt relic even
-    sat on the shared NFS runs volume (.corrupt-20260910 sibling proves the
-    class recurs). Detection is cheap (PRAGMA quick_check at open). A corrupt
+    "file is not a database" would otherwise kill every identification on a
+    poisoned pod (cache reads were unguarded), and a stale corrupt file can
+    persist on a shared runs volume. Detection is cheap (PRAGMA quick_check at open). A corrupt
     file is NEVER deleted - renamed aside next to the original for forensics,
     then an empty cache is recreated so identification proceeds immediately.
     """
@@ -62,7 +61,7 @@ def _quarantine_if_corrupt(cache_path: str) -> None:
     aside = f"{cache_path}.corrupt-{ts}"
     logger.error(
         "[Cache] resolver cache at '%s' is corrupt ('file is not a database' class); "
-        "quarantining to '%s' and recreating empty (OQ-13 self-heal)",
+        "quarantining to '%s' and recreating empty (self-heal)",
         cache_path, aside,
     )
     try:
@@ -112,7 +111,7 @@ def create_empty_cache_if_not_exists(cache_path: str) -> None:
 
 
 # ---------------------------------------------------------------------
-# W3.3 corpus run (A.3 health record): per-resolver cache hit/miss
+# Health record: per-resolver cache hit/miss
 # counters. Purely additive observability — no cache behavior changes.
 # The identification step persists `cache_stats_snapshot()` under
 # identification/_meta so every results.json carries its own cache
@@ -148,14 +147,13 @@ def reset_cache_stats() -> None:
         _CACHE_STATS.clear()
 
 
-# c13 S3: the SIGNATURE column used to hold the full signature text, once
-# per cached hit and again in the primary-key index. Structure signatures
+# Storing the full signature text in the SIGNATURE column would repeat it
+# once per cached hit and again in the primary-key index. Structure signatures
 # are 100-400 KB and RCSB structure search returns thousands of hits per
-# query: b14 fleet 2026-11-04, 7,146 pdb_struct_protein rows from 3 query
-# structures = 1.7 GB, mmcif_struct 2,491 rows from 1 = 554 MB; the pod-local
-# 2 GiB emptyDir evicted the worker mid-run (also q4jc5/r87nt on 9227).
-# Long signatures are now stored under a sha256 key; lookups fall back to
-# the full text so pre-S3 rows (the warm-start seed) still hit.
+# query: 7,146 pdb_struct_protein rows from 3 query structures take 1.7 GB,
+# and 2,491 mmcif_struct rows from 1 take 554 MB, enough to exhaust a small
+# pod-local emptyDir. Long signatures are therefore stored under a sha256 key;
+# lookups fall back to the full text so older rows still hit.
 _SIGNATURE_HASH_MIN_LEN = 256
 
 
@@ -182,13 +180,13 @@ class ResolverCache:
         self._lock = threading.RLock()
         self._conn: sqlite3.Connection | None = None
         self._cache_path: str | None = None
-        # v3.143 (C-13): after the first init failure (unwritable/missing
+        # After the first init failure (unwritable/missing
         # directory) the cache goes no-op — log once, never retry the
-        # connect on every call (was: exception on EVERY resolver).
+        # connect on every call (rather than raising on EVERY resolver).
         self._disabled: bool = False
     
     def _get_connection(self) -> sqlite3.Connection | None:
-        """Connection or None when the cache is disabled (v3.143, C-13)."""
+        """Connection or None when the cache is disabled."""
         if self._disabled:
             return None
         try:
@@ -207,16 +205,16 @@ class ResolverCache:
         if self._disabled:
             raise OSError("cache disabled after prior initialization failure")
         if self._conn is None:
-            # BH-048 (W3 A7): an empty directory resolved as
+            # An empty directory would resolve as
             # "./resolver_cache.sqlite3" in the container's UNWRITABLE cwd,
-            # silently disabling the cache in ~80% of production runs.
+            # silently disabling the cache.
             # Fall back to a writable location instead of dying open.
-            # UI pass 2026-11-07: the deployment's own cache directory wins.
-            # API-created run configs carried directory=/app/runs (the shared
-            # NFS volume), so both UI workers wrote ONE SQLite file in WAL
-            # mode over NFS — unsupported by SQLite: it was corrupted and
-            # quarantined repeatedly and runs died with "disk I/O error" and
-            # SIGBUS (1KX5 nucleosome, twice). Workers set
+            # The deployment's own cache directory wins.
+            # API-created run configs carry directory=/app/runs (the shared
+            # NFS volume); if workers wrote ONE SQLite file in WAL
+            # mode over NFS (unsupported by SQLite) it would be corrupted and
+            # quarantined repeatedly and runs would die with "disk I/O error" or
+            # SIGBUS. Workers set
             # BAT3_IDENTIFIERS_CACHE_DIR to a pod-local emptyDir.
             cache_directory: str = (os.environ.get("BAT3_IDENTIFIERS_CACHE_DIR", "")
                                     or self._config.identifiers_cache.directory)
@@ -242,7 +240,7 @@ class ResolverCache:
             create_empty_cache_if_not_exists(self._cache_path)
             self._conn = sqlite3.connect(self._cache_path, timeout=30.0)
             # Enable WAL mode for better concurrent access.
-            # BH-054: the WAL switch is best-effort. PRAGMA
+            # The WAL switch is best-effort. PRAGMA
             # journal_mode=WAL returns SQLITE_BUSY immediately when
             # another connection holds a write lock (the busy timeout
             # does NOT apply to this pragma) — e.g. a concurrent run
@@ -323,7 +321,7 @@ class ResolverCache:
                      "WHERE RESOLVER_NAME=? AND SIGNATURE=?")
             key = _signature_key(signature)
             records = conn.execute(query, (resolver_name, key)).fetchall()
-            if not records and key != signature:  # pre-S3 full-text rows
+            if not records and key != signature:  # older full-text rows
                 records = conn.execute(
                     query, (resolver_name, signature)).fetchall()
             return [record[0] for record in records]
@@ -383,7 +381,7 @@ class ResolverCache:
                      "WHERE RESOLVER_NAME=? AND SIGNATURE=?")
             key = _signature_key(signature)
             records = conn.execute(query, (resolver_name, key)).fetchall()
-            if not records and key != signature:  # pre-S3 full-text rows
+            if not records and key != signature:  # older full-text rows
                 records = conn.execute(
                     query, (resolver_name, signature)).fetchall()
             return records

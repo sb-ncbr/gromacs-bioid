@@ -1,15 +1,14 @@
 /**
- * StageCanvas — the Mol* canvas of the stage card (SPEC.md §3.5b).
+ * StageCanvas — the Mol* canvas of the stage card.
  *
- * Kept from the legacy viewer: create-once plugin, 25 s load watchdog,
- * geometry pre-flight (server flag v3.139 or client probe), the 1M-atom
+ * Features: create-once plugin, 25 s load watchdog,
+ * geometry pre-flight (server flag or client probe), the 1M-atom
  * static-render gate with opt-in, static/unavailable fallbacks.
  *
- * New: scenes come from viewerModel.planScene (one component per kind,
- * A6 fix); highlight / by-confidence modes; water+ions, reset and
+ * New: scenes come from viewerModel.planScene (one component per kind); highlight / by-confidence modes; water+ions, reset and
  * full-screen controls floating on the canvas; legend pill; two-way
- * chain selection; camera focus on selection (G9 note: chain-addressable
- * molecules only until the backend exposes per-segment selectors).
+ * chain selection; camera focus on selection (chain-addressable
+ * molecules only unless the backend exposes per-segment selectors).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Toggle, ToggleGroup, ToggleGroupItem, Tooltip, TooltipContent, TooltipTrigger, Skeleton } from "@e-infra/design-system";
@@ -49,7 +48,7 @@ export interface StageCanvasProps {
 
 type Mode = "loading" | "interactive" | "static" | "unavailable";
 
-/** Resolve the handoff palette from the themed CSS custom properties. */
+/** Resolve the palette from the themed CSS custom properties. */
 function readPalette(): Palette {
   const cs = getComputedStyle(document.documentElement);
   const take = (name: string, fallback: string) => cs.getPropertyValue(name).trim() || fallback;
@@ -76,12 +75,12 @@ export function StageCanvas({ runId, runStatus, molecules, selectedId, onSelect,
   const [showWaterIons, setShowWaterIons] = useState(false);
 
   const finished = runStatus === "finished";
-  // G9 (additive): per-segment selectors into the system mmCIF; {} on runs
-  // exported before 2026-10-28 (or when the system export failed).
+  // Per-segment selectors into the system mmCIF; {} on runs
+  // exported before the selectors existed (or when the system export failed).
   const selectors = ((renderPaths ?? null) as { segment_selectors?: SegmentSelectors | null } | null)
     ?.segment_selectors ?? null;
 
-  // Create the Mol* plugin exactly once (unchanged from the legacy viewer).
+  // Create the Mol* plugin exactly once.
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -126,7 +125,7 @@ export function StageCanvas({ runId, runStatus, molecules, selectedId, onSelect,
     };
   }, []);
 
-  // Two-way selection: Mol* chain click → molecule selection (G9 note).
+  // Two-way selection: Mol* chain click → molecule selection.
   useEffect(() => {
     const plugin = pluginRef.current;
     if (!ready || !plugin) return;
@@ -170,8 +169,7 @@ export function StageCanvas({ runId, runStatus, molecules, selectedId, onSelect,
 
   // Rebuild the scene when the plan or structure changes; camera is kept so
   // selection-driven updates don't reset the view (a real reload happens
-  // only when the run's structure changes, per SPEC.md §3.5b + G9 follow-up:
-  // use destructive-free overpaint once per-segment selectors exist).
+  // only when the run's structure changes).
   useEffect(() => {
     if (!ready || !pluginRef.current) return;
     const gen = ++generationRef.current;
@@ -230,7 +228,7 @@ export function StageCanvas({ runId, runStatus, molecules, selectedId, onSelect,
     // ONE load per scene, raced against the timeout. The scene used to be
     // loaded twice concurrently (once inside the race, once on its own):
     // the two loadMVS calls replaced each other's state and, depending on
-    // timing, left an empty transparent canvas (w27, 2026-11-06).
+    // timing, left an empty transparent canvas.
     const timeout = new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Mol* load timeout")), LOAD_TIMEOUT_MS));
     void Promise.race([load(), timeout])
       .then(() => {

@@ -1,4 +1,4 @@
-"""Tests for the offline-PUBCHEM identification fallbacks (2026-09-23).
+"""Tests for the offline-PUBCHEM identification fallbacks.
 
 InchiKeySelfResolver: InChIKey signature is itself the identity candidate
 (cactus-first verification, no network). FormulaChEMBLResolver: exact-formula
@@ -135,7 +135,7 @@ class TestRegistryGating:
         from src_new.identification.registry import get_default_resolvers
         names = [r.name for r in get_default_resolvers(config)]
         assert "inchikey_self" in names
-        assert "formula_chembl" in names  # default on since 2026-12-15
+        assert "formula_chembl" in names  # default on
 
     def test_chembl_registered_with_config_flag(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.delenv("VALIDATION_SKIP_PUG", raising=False)
@@ -152,7 +152,7 @@ class TestRegistryGating:
         assert "formula_chembl" in names
 
     def test_chembl_flag_off_is_output_equivalent_containment(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """OQ-1 containment contract (ruling 2026-10-05): live ini
+        """Containment contract: live ini
         `formula_chembl: no` under SKIP_PUG must keep the resolver
         registered (no import/registration breakage) while excluding it
         from identity selection -- byte-equivalent outputs to the

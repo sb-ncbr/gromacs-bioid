@@ -1,5 +1,5 @@
 #!/bin/bash
-# BioID release (production: namespace ceitec-biodata-ns). Since 2026-11-17
+# BioID release (production: namespace <namespace>). Since the Helm chart was retired,
 # this script and deploy/live/*.yaml are how BioID is deployed; the helm
 # chart (bat3-chart/) is retired and refuses to render.
 #
@@ -9,7 +9,7 @@
 #
 #   --backend  API, fleet, UI and repository workers (one image). Refused while
 #              any queue holds work or a run is active: restarted workers
-#              kill running runs. Pause submitters first (mdval) and wait.
+#              kill running runs. Pause submitters first and wait.
 #   --allow-repository  with --backend: the repository queue (campaigns) may
 #              hold work and its runs are interrupted (with automatic retries
 #              on, they run again); the web queue must still be idle
@@ -20,18 +20,21 @@
 #   --mcp      the MCP server (bioid-mcp:<tag>)
 #
 # Build first (clean worktree of the commit), and smoke-test a backend image:
-#   docker build -f Dockerfile.full -t cerit.io/tomsko/bat3-validation-api:<tag> .
-#   deploy/smoke-worker.sh cerit.io/tomsko/bat3-validation-api:<tag>
+#   docker build -f Dockerfile.full -t <registry>/bat3-validation-api:<tag> .
+#   deploy/smoke-worker.sh <registry>/bat3-validation-api:<tag>
 #   docker push ...; digest: docker manifest inspect -v <image> (Descriptor.digest)
 #
 # Before changing anything it snapshots every touched deployment to
 # $BIOID_SNAPSHOTS (default ~/bioid-release-snapshots; NOT in the repo: the
 # specs carry environment values). Roll back with
-#   kubectl -n ceitec-biodata-ns apply -f <snapshot>.yaml
+#   kubectl -n <namespace> apply -f <snapshot>.yaml
 # (`rollout undo` steps back only one of the two revisions a backend release makes.)
 set -euo pipefail
-NS=ceitec-biodata-ns
-REG=cerit.io/tomsko
+# Site-specific values live in deploy/site.env (not tracked; see deploy/site.env.example).
+SITE_ENV=$(cd "$(dirname "$0")" && pwd)/site.env
+[ -f "$SITE_ENV" ] && . "$SITE_ENV"
+NS=${BIOID_NAMESPACE:?set BIOID_NAMESPACE in deploy/site.env}
+REG=${BIOID_REGISTRY:?set BIOID_REGISTRY in deploy/site.env}
 SNAP=${BIOID_SNAPSHOTS:-$HOME/bioid-release-snapshots}
 BACKEND= CODE= WEB= DOCS= MCP= ALLOW_REPO= FORCE=
 while [ $# -gt 0 ]; do
@@ -58,7 +61,7 @@ image_exists() {  # the registry sometimes answers non-JSON once: retry
   echo "REFUSE: image not found: $1" >&2; return 1
 }
 
-# GitHub #54: BioID's own ServiceAccounts; no-op once a deployment has its own.
+# BioID's own ServiceAccounts; no-op once a deployment has its own.
 kubectl -n $NS get sa bioid-api bioid-workload >/dev/null \
   || { echo "REFUSE: apply deploy/bioid-rbac.yaml first" >&2; exit 1; }
 identity() {  # identity <service account> <deployment>...
@@ -128,7 +131,7 @@ if [ -n "$BACKEND" ]; then
     kubectl -n $NS set image deploy/bat3-repo-worker repo-worker=$IMG
     kubectl -n $NS set env deploy/bat3-repo-worker -c repo-worker BAT3_CODE_VERSION=git-$CODE
   fi
-  # Workers first, API last (2026-11-23): a new API may send messages only
+  # Workers first, API last: a new API may send messages only
   # new workers understand (retries/requeues carry a dispatch id), while new
   # workers accept everything an old API sends.
   for d in bat3-ceitec-bat3-worker bat3-ui-worker ${REPO:+bat3-repo-worker}; do
@@ -152,9 +155,9 @@ done
 if [ -n "$BACKEND" ]; then
   # Large fleets: re-limit RCSB load (validation fleet tooling, outside the repo).
   replicas=$(kubectl -n $NS get deploy bat3-ceitec-bat3-worker -o jsonpath='{.spec.replicas}')
-  CONSUMERS=${BIOID_CONSUMERS_SH:-/home/tomsko/work/bat3_article_reviews/bioid_bughunt/rollout_b24/consumers.sh}
+  CONSUMERS=${BIOID_CONSUMERS_SH:-}
   if [ "$replicas" -gt 24 ]; then
-    if [ -x "$CONSUMERS" ]; then "$CONSUMERS" 20 4 | tail -1
+    if [ -n "$CONSUMERS" ] && [ -x "$CONSUMERS" ]; then "$CONSUMERS" 20 4 | tail -1
     else echo "WARNING: $replicas fleet workers; run consumers.sh 20 4 to re-limit RCSB load"; fi
   fi
 fi

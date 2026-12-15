@@ -1,5 +1,5 @@
 /**
- * Distribution bar + filter key (SPEC.md §3.4: the bar doubles as the filter).
+ * Distribution bar + filter key.
  * Pure presentation; counts and active bucket come from the parent.
  */
 import { ToggleGroup, ToggleGroupItem, Tooltip, TooltipContent, TooltipTrigger, cn } from "@e-infra/design-system";

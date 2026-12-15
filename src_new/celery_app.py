@@ -4,10 +4,9 @@ import socket
 
 
 def redis_broker_transport_opts() -> dict:
-    """Redis broker/result-backend transport hardening (shared by ALL Celery apps:
-    src_new.celery_app, root tasks.py validation app, queue_dispatcher producer).
+    """Redis broker/result-backend transport hardening (shared by ALL Celery apps).
 
-    2026-09-24/25 wedge class: cluster (CERIT) network resets half-kill long-lived
+    Wedge class: cluster network resets half-kill long-lived
     broker TCP sockets: the middlebox keeps flows ESTABLISHED and even answers TCP
     keepalive probes, while no data ever flows again. kombu then blocks *forever*
     inside BRPOP; pods look healthy (0 restarts), celery list grows, throughput
@@ -29,7 +28,7 @@ def redis_broker_transport_opts() -> dict:
       * retry_on_timeout         absorb one transient timeout inside redis-py;
                                  on a truly dead flow the retry WRITE hits
                                  EPIPE/RST and the consumer reconnects.
-      * keepalive + health_check_interval  (2026-09-24 fix, kept) defeat
+      * keepalive + health_check_interval  defeat
                                  NAT/conntrack idle reaping and PING before reuse.
       * visibility_timeout=6h    redelivery horizon for *reserved but not yet
                                  started* messages. Must exceed the longest
@@ -71,14 +70,14 @@ celery.conf.update(
     timezone="Europe/Prague",
     enable_utc=True,
     result_expires=86400 * 7,
-    # 2026-09-22 OOM-storm fix: threads pool already runs N tasks in parallel
+    # Threads pool already runs N tasks in parallel
     # per pod; prefetching a deep buffer on top stacks heavy multi-GB pipeline
     # tasks and OOMs the 10Gi container (poison entry class ~76.5k bonds).
     # Cap the buffer at one message per worker slot. Durable config; the
     # bat3-worker deployment command also pins --prefetch-multiplier=1 and
     # --concurrency=2 explicitly.
     worker_prefetch_multiplier=1,
-    # OQ-16 deadlock fix (2026-10-13 incident): a hard worker kill (SIGBUS,
+    # Deadlock fix: a hard worker kill (SIGBUS,
     # exit 135, NFS-mmap blast IO) used to EVAPORATE in-flight pipeline tasks
     # — celery's default early-ack had already acknowledged the message, the
     # run then claimed "running" forever over an idle fleet and the queue
@@ -89,8 +88,8 @@ celery.conf.update(
     # The fast guarantee stays with src_new/api/run_reaper.py (minutes).
     task_acks_late=True,
     task_reject_on_worker_lost=True,
-    # G-A compute telemetry (user, 2026-10-23): emit task-received/started/
-    # succeeded/failed events over the broker so the ga1 listener can
+    # Compute telemetry: emit task-received/started/
+    # succeeded/failed events over the broker so a listener can
     # attribute every run to its pod with exact wall-clock bounds; extended
     # results carry worker hostname + kwargs in the result backend for the
     # same attribution after the fact. Telemetry-only change — no task
@@ -107,10 +106,10 @@ celery.conf.update(
 
 
 def _install_crash_dump_hook():
-    """OQ-16 forensics: dump ALL thread stacks to stderr on fatal signals
+    """Forensics: dump ALL thread stacks to stderr on fatal signals
     (notably SIGBUS) so `kubectl logs --previous` shows exactly where a worker
-    died. The 2026-10-13 SIGBUS-on-NFS-mmap incident left zero traceback —
-    exit 135 and nothing else. Closing that blind spot: next hard-crash prints
+    died. A SIGBUS on NFS-mmap otherwise leaves no traceback —
+    exit 135 and nothing else. The next hard crash prints
     full task/thread context into the pod log. No-op where unavailable."""
     try:
         import faulthandler

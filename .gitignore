@@ -211,7 +211,7 @@ __pycache__/
 !ui/src/lib/
 !ui/src/lib/**
 
-# Local caches and test artifacts (2026-11-17)
+# Local caches and test artifacts
 /resolver_cache.sqlite3
 .*.xtc_offsets.lock
 .*.xtc_offsets.npz
@@ -219,67 +219,6 @@ tests/data/*/used_files.txt
 # git worktrees
 /.wt/
 
-# Kept on disk but not tracked (repository cleanup, 2026-12-15): legacy BAT2 code and
-# tests, the old web app and validation dashboard, agent tooling, internal notes,
-# retired deployment files and local artefacts.
-/web/
-/src/
-/cli/
-/bat3_validation/
-/validation
-/bat3-chart/
-/__old_deployment/
-/journal/
-/examples/
-/.opencode/
-/.codex
-/.tmp/
-/tests/signatures/
-/tests/executor/
-/tests/loader/
-/tests/verifier/
-/tests/identifiers/
-/tests/error_handling/
-/tests/output/
-/tests/utils/
-/docs/*
-!/docs/site/
-/main.py
-/main.py.backup
-/models.py
-/api_endpoint.py
-/api_endpoint_new.py
-/config.py
-/__init__.py
-/app.js
-/index.html
-/run_all.py
-/diagnose_rcsb.py
-/test_mdfind_*.py
-/test_output_*.txt
-/TREE.txt
-/TASKS.md
-/MDFIND_QUICKSTART.md
-/loading-strategy-pattern.md
-/wrapping_fix_context.md
-/DEPLOY*.md
-/deploy.sh
-/bat3.db
-/=0.0.12
-/package-lock.json
-/opencode.json
-/README_OPENCODE_QWEN_WORKFLOW.md
-/AGENTS.md
-/Dockerfile.api
-/Dockerfile.web
-/Dockerfile.worker
-/Dockerfile.ui
-/Dockerfile.validation-ui
-/deploy/nginx-validation-ui.conf
-/node_modules/
-/package.json
-/runs/
-/reports/
-/research_notes/
-/handoffs/
-/<1
+# Site-specific deployment values (see deploy/site.env.example)
+/deploy/site.env
+/private/

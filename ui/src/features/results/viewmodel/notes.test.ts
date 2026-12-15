@@ -8,12 +8,12 @@ const w = (code: string, message: string, step_id: string | null = null, details
   details,
 });
 
-describe("service extraction (DATA.md §3.2)", () => {
+describe("service extraction", () => {
   it("takes the message prefix before the first ' ('", () => {
     expect(service("blast_nr_protein (timeout after 300s)")).toBe("blast_nr_protein");
     expect(service("plain message")).toBe("plain message");
   });
-  it("maps prefixes to display names (COPY.md §3.1)", () => {
+  it("maps prefixes to display names", () => {
     expect(serviceLabel("blast_nr_protein")).toBe("NCBI nr protein");
     expect(serviceLabel("blast_swissprot_protein")).toBe("UniProt");
     expect(serviceLabel("pdb_struct")).toBe("PDB");
@@ -22,7 +22,7 @@ describe("service extraction (DATA.md §3.2)", () => {
   });
 });
 
-describe("notes (DATA.md §3)", () => {
+describe("notes", () => {
   it("merges repeated resolver failures into one note", () => {
     const input = Array.from({ length: 16 }, () => w("identifier_resolver_failed", "blast_nr_protein (timeout)"));
     const { notes: out, hidden } = notes(input);
@@ -76,7 +76,7 @@ describe("notes (DATA.md §3)", () => {
     expect(out).toHaveLength(2);
   });
 
-  it("fills affects from details.segment when the backend sends it (G4)", () => {
+  it("fills affects from details.segment when the backend sends it", () => {
     const { notes: out } = notes([
       w("verification_failed", "verification failed", "verify_results", { segment: "seg_1" }),
     ]);
@@ -113,7 +113,7 @@ describe("stepLabel", () => {
   });
 });
 
-describe("unidentifiedNote (DATA.md §3.4)", () => {
+describe("unidentifiedNote", () => {
   it("summarises missed molecules as one attention note", () => {
     const n = unidentifiedNote(["UNL", "POPC"], ["seg_3", "seg_5"])!;
     expect(n.severity).toBe("attention");
@@ -129,7 +129,7 @@ describe("unidentifiedNote (DATA.md §3.4)", () => {
   });
 });
 
-describe("notes merge what reads the same (live 3PTB, 2026-11-08)", () => {
+describe("notes merge what reads the same (real 3PTB run)", () => {
   const w = (service: string, generator: string) => ({
     code: "identifier_resolver_failed",
     message: `${service} (${generator}): BLAST timed out after 300s.`,

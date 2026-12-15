@@ -1,5 +1,5 @@
 /**
- * Molecule list model (SPEC.md §3.4) — pure logic: distribution counting,
+ * Molecule list model — pure logic: distribution counting,
  * filter/search, kind grouping, identification grouping, default selection.
  * The component stays a thin renderer over these functions.
  */
@@ -20,7 +20,7 @@ export const LIVE_BUCKETS: LiveBucket[] = ["searched", "searching", "waiting", "
 
 /**
  * The filter bucket a molecule falls into. For finished runs exact counts
- * under High (SPEC.md §4); live runs bucket by per-molecule status.
+ * under High; live runs bucket by per-molecule status.
  */
 export function bucketOf(m: Molecule, runStatus: RunStatus): Bucket {
   if (runStatus === "finished") {
@@ -178,7 +178,7 @@ export const KIND_ORDER: MoleculeKind[] = [
   "water",
 ];
 
-/** Ions and water start collapsed (SPEC.md §3.4). */
+/** Ions and water start collapsed. */
 const START_COLLAPSED: ReadonlySet<MoleculeKind> = new Set(["ion", "water"]);
 
 export interface KindGroup {
@@ -210,7 +210,7 @@ export function kindGroups(molecules: Molecule[], runStatus: RunStatus): KindGro
 }
 
 /* ------------------------------------------------------------------ */
-/* Identification grouping (finished runs only, SPEC.md §3.4)           */
+/* Identification grouping (finished runs only)                         */
 /* ------------------------------------------------------------------ */
 
 export interface IdentRow {
@@ -274,7 +274,7 @@ export function identGroups(molecules: Molecule[]): IdentRow[] {
 /* Selection + persistence                                              */
 /* ------------------------------------------------------------------ */
 
-/** Default selection: first molecule that is not an ion or water (SPEC.md §3.4). */
+/** Default selection: first molecule that is not an ion or water. */
 export function defaultSelection(molecules: Molecule[]): string | null {
   const solute = molecules.filter((m) => m.kind !== "ion" && m.kind !== "water");
   // Open on an answer: the first identified molecule, not a fragment that

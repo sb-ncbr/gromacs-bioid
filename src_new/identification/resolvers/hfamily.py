@@ -158,11 +158,11 @@ class FormulaHFamilyResolver(IdentifierResolver):
         candidates: list[str] = []
         seen: set[str] = set()
         total_cap = self._local_max_total if self._local_db is not None else _MAX_TOTAL_CANDIDATES
-        # v3.143 (C-11): iterate by |delta| (exact formula first) instead of
-        # H-range..H upwards — the old fill order exhausted the total cap on
+        # Iterate by |delta| (exact formula first) rather than
+        # H-range..H upwards — that fill order would exhaust the total cap on
         # H-4..H-2 variants, so the EXACT formula and the PROTONATED forms
-        # (simulations deprotonate acids; neutral PubChem = H+1/H+2) were
-        # exactly the rows that got dropped. The cap is shared per-delta.
+        # (simulations deprotonate acids; neutral PubChem = H+1/H+2) would be
+        # exactly the rows that get dropped. The cap is shared per-delta.
         deltas = [0] + [d for i in range(1, self.h_range + 1) for d in (-i, i)]
         per_delta_cap = max(1, total_cap // max(1, len(deltas)))
         truncated_variants: list[str] = []

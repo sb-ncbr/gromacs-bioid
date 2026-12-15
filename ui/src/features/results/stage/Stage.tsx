@@ -1,5 +1,5 @@
 /**
- * Stage — one card for the selected molecule (SPEC.md §3.5):
+ * Stage — one card for the selected molecule:
  * answer header → Mol* canvas slot → tabs. Selection is the parent's;
  * the last-used tab is remembered across selections when still valid.
  */

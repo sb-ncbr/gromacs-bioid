@@ -59,7 +59,7 @@ export function typicalDuration(caps: CapabilitiesResponse | undefined): string 
 }
 
 /**
- * v3.137 additive render fields (API wave C) — present in the live API ahead
+ * Additive render fields — present in the live API ahead
  * of baseline type regeneration, declared here per the QueueState pattern.
  *  - system_png / segment_pngs: static PNG previews (served via /files/)
  *  - total_atom_count: whole-system atom count for the interactivity gate
@@ -71,8 +71,8 @@ export interface RenderPathsV37 {
 }
 
 /**
- * v3.139 additive render field — server-side geometry status recorded at
- * export time (scale-guard wave). Absent for legacy runs; the Mol* viewer
+ * Additive render field — server-side geometry status recorded at
+ * export time. Absent for legacy runs; the Mol* viewer
  * then falls back to its client-side text probe (utils/geometry-check.ts).
  */
 export interface RenderGeometryStatus {
@@ -86,7 +86,7 @@ export interface RenderPathsV39 {
   geometry?: RenderGeometryStatus | null;
 }
 
-/** Atom ceiling for defaulting to interactive Mol* (user ruling 2026-10-19). */
+/** Atom ceiling for defaulting to interactive Mol* (a fixed ceiling). */
 export const ATOM_INTERACTIVE_LIMIT = 1_000_000;
 export type RunFilesResponse = components["schemas"]["RunFilesResponse"];
 export type TaskInfo = components["schemas"]["TaskInfo"];

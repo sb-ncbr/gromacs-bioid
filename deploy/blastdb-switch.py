@@ -1,4 +1,4 @@
-"""Switch nr, nt and core_nt to the NCBI snapshot 2026-10-22, unattended (2026-11-19).
+"""Switch nr, nt and core_nt to the NCBI snapshot 2026-10-22, unattended.
 
 Runs in the cluster (deploy/blastdb-switch.yaml: a Job with the databases
 volume and the shared cache), so the switch does not wait for anyone:

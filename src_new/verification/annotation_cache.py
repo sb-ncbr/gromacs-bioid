@@ -1,12 +1,12 @@
-"""Annotation scores shared between runs and worker pods (2026-11-18).
+"""Annotation scores shared between runs and worker pods.
 
 Each annotation scorer kept successful scores only in memory, and every run
 is a new process: the ChEBI entry of water was fetched again in every run.
-During an EBI slowdown (2026-11-18: ChEBI answering in 27-48 s or 504) each
-run then waited 10 s per entry and scored those matches without the
-annotation term. Successful scores are now kept in the cache Redis
-(BAT3_SHARED_CACHE_URL) with no expiry: the cache grows (owner's decision,
-2026-11-18; expiry once traffic grows). The cache Redis evicts only keys
+During an EBI slowdown (ChEBI answering in tens of seconds or 504) each
+run would wait 10 s per entry and score those matches without the
+annotation term. Successful scores are therefore kept in the cache Redis
+(BAT3_SHARED_CACHE_URL) with no expiry, so the cache grows (an expiry can be
+added once traffic grows). The cache Redis evicts only keys
 with an expiry (volatile-lru) and snapshots to disk, so these survive both
 memory pressure and restarts (deploy/bioid-cache-redis.yaml).
 

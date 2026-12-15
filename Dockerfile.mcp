@@ -1,5 +1,5 @@
 # BioID MCP server (mcp_server/): a thin MCP client of the BioID REST API.
-# Build from the repo root:  docker build -f Dockerfile.mcp -t cerit.io/tomsko/bioid-mcp:TAG .
+# Build from the repo root:  docker build -f Dockerfile.mcp -t <registry>/bioid-mcp:TAG .
 # Runs as a numeric non-root user (PodSecurity "restricted"), listens on 8080,
 # MCP endpoint /mcp, probe /healthz. Config: BIOID_API_URL, BIOID_PUBLIC_URL
 # (see mcp_server/config.py).

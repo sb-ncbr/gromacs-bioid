@@ -1,5 +1,5 @@
-"""W3 diagnosis: build mock objects for fixture segments (real snapshots), call
-FAILING generators directly, capture real tracebacks (W1 base now re-raises)."""
+"""Diagnosis: build mock objects for fixture segments (real snapshots), call
+FAILING generators directly, capture real tracebacks (the base class re-raises)."""
 import sys, os, traceback
 sys.path.insert(0, os.environ.get("BAT3_SRC", "/app"))
 from pathlib import Path

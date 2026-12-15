@@ -75,7 +75,7 @@ class PDBGenerator(SignatureGenerator):
             ):
                 return False
         else:
-            # Wave-7: atomistic NA rejected here before (multi-atom == the
+            # Atomistic NA rejected here before (multi-atom == the
             # vast majority of DNA/RNA simulations) -> pdb_nucleic never
             # fired for them, defeating PDB structure search for NA. The
             # multi-atom restriction is dropped: coarse-grained (single-
@@ -100,11 +100,11 @@ class PDBGenerator(SignatureGenerator):
         fragment: AtomGroup,
         facade: LoadedUniverse,
     ) -> str:
-        # Wave-7 B4: nucleic backbone trace uses the real guide atom
+        # Nucleic backbone trace uses the real guide atom
         # (C4' -> C3' -> P, PyMOL parity) at REAL coordinates instead of a
         # per-residue centroid pseudo-atom. Protein behavior is unchanged
         # (selector stays None).
-        # B-12 (red-team 4.8): protein backbone variant selects the real CA
+        # Protein backbone variant selects the real CA
         # per residue (mirroring the NA guide-atom selector) instead of a
         # centroid pseudo-atom (RCS search accuracy, ~1.5 A mean deviation).
         if self._backbone_only and self._is_nucleotide:
@@ -186,7 +186,7 @@ def fragment_to_pdb(
 
     Args:
         backbone_selector: optional callable(residue_atoms) -> Atom picking
-            the real backbone-tracing atom per residue (wave-7, nucleic
+            the real backbone-tracing atom per residue (nucleic
             acids). None preserves legacy pseudo-atom behavior exactly.
     """
     try:
@@ -210,7 +210,7 @@ def fragment_to_pdb(
 
 
 def _protein_backbone_atom(residue_atoms):
-    """B-12 (red-team 4.8): pick the REAL CA atom of one protein residue
+    """Pick the REAL CA atom of one protein residue
     (mirrors the NA guide-atom selector). None falls back to the legacy
     per-residue pseudo-centroid below."""
     try:
@@ -223,7 +223,7 @@ def _protein_backbone_atom(residue_atoms):
 
 
 def _per_chain_labels_resseq(fragment):
-    """B-12: residues keyed by (chain, resindex). Chain label from the
+    """Residues keyed by (chain, resindex). Chain label from the
     first atom's chainID (fallback 'A'); resSeq restarts 1..n per chain in
     residue order (numbering restarts between chains no longer collide,
     and the 4-column resSeq field cannot overflow)."""
@@ -293,12 +293,12 @@ def fragment_to_pdb_biopython(
     """Generate PDB string using Biopython.
 
     Bug fix: Use 1-based sequential serial numbers instead of mapping original IDs.
-    Wave-7: with backbone_selector, emits the real guide atom per residue
+    With backbone_selector, emits the real guide atom per residue
     (real coordinates/element) instead of the centroid pseudo-atom.
     """
     structure = Structure.Structure("export")
     model = Model.Model(0)
-    # B-12: key residues by (chain, resindex) — select_atoms("resid X")
+    # Key residues by (chain, resindex) — select_atoms("resid X")
     # merged same-numbered chains into one residue and crashed with
     # 'Atom N defined twice' (silent fallback to the direct writer).
     labels, resseq = _per_chain_labels_resseq(fragment)
@@ -312,7 +312,7 @@ def fragment_to_pdb_biopython(
         if chain is None:
             chain = chains_out[cid] = Chain.Chain(cid)
         atoms = residue.atoms
-        # c13 structure search (S1): PDB residue names (was [:3] truncation:
+        # PDB residue names (not a [:3] truncation:
         # CYX reached RCSB verbatim -> 204 for the whole query; NALA -> NAL).
         residue_out = Residue.Residue(
             (" ", resseq[rindex], " "), _std_resname3(str(residue.resname)), "")
@@ -389,11 +389,11 @@ def fragment_to_pdb_biopython(
 
 
 
-# v3.143 (B-04): hand-written PDB formatters pad but never TRUNCATE — 4-char
+# Hand-written PDB formatters pad but never TRUNCATE — 4-char
 # residue names (LYSH/CYS2/HISE/NALA/terminal variants) and resSeq >= 10000
 # shifted every following column and produced unparseable Foldseek/AlphaFind/
 # RCSB inputs. Normalize to canonical 3-letter codes and renumber per chain.
-# c13 structure search (S1): one normalizer for every PDB writer (was a
+# One normalizer for every PDB writer (not a
 # drifting copy here), also mapping 3-char force-field names (CYX, HIE, ...).
 from .topology_less_pdb import _std_resname3  # noqa: E402
 
@@ -422,7 +422,7 @@ def _pdb_atom_line(
     pos_z: float,
     chain_id: str = "A",
 ) -> str:
-    """Create ATOM line for PDB file (B-12: real chain column)."""
+    """Create ATOM line for PDB file (real chain column)."""
     return "{:6s}{:5d} {:^4s}{:1s}{:3s} {:1s}{:4d}{:1s}   {:8.3f}{:8.3f}{:8.3f}{:6.2f}{:6.2f}          {:>2s}{:2s}".format(
         "ATOM",
         atom_idx,
@@ -484,7 +484,7 @@ def fragment_to_pdb_direct(
 
     fd.write("HEADER    export\n")
 
-    # B-12: chain labels + per-chain 1..n resSeq; CONECT references the
+    # Chain labels + per-chain 1..n resSeq; CONECT references the
     # serials actually written on the ATOM records.
     labels, resseq = _per_chain_labels_resseq(fragment)
     serial_of: dict[int, int] = {}
@@ -494,8 +494,8 @@ def fragment_to_pdb_direct(
         atom_ids = None
 
     if only_backbone and backbone_selector is not None:
-        # Wave-7: real guide atom per residue at real coordinates
-        # (nucleic backbone trace; B-12 adds the protein CA selector).
+        # Real guide atom per residue at real coordinates
+        # (nucleic backbone trace; the protein CA selector is analogous).
         for residue in fragment.residues:
             selected = backbone_selector(residue.atoms)
             atom = selected if selected is not None else residue.atoms[0]
@@ -556,7 +556,7 @@ def fragment_to_pdb_direct(
     if include_bonds:
         conns = defaultdict(set)
         for atom_idx1, atom_idx2 in fragment.atoms.bonds.indices:
-            # B-12: reference written serials only (B-08: skip cross bonds)
+            # Reference written serials only (skip cross bonds)
             s1 = serial_of.get(int(atom_idx1))
             s2 = serial_of.get(int(atom_idx2))
             if s1 is None or s2 is None:

@@ -1,4 +1,4 @@
-"""Assemble the full statistics package for figure-building (v12 / nucleic N1 wave).
+"""Assemble the full statistics package for figure-building (v12).
 Reads official campaign_stats versions + audit + coverability probe baselines,
 emits /data/validation/stats_package_v12.json and .md.
 All numbers: absolute + percentage + denominator, never pct-only."""
@@ -137,7 +137,7 @@ frames = {v: ((stats[v] or {}).get("full", {}).get("S7_similarity_hit_at_k", {})
 
 pkg = {
     "generated_at": datetime.datetime.utcnow().isoformat() + "Z",
-    "wave": "nucleic-fix-wave-1 (N1 requeue, 797) -> S7 v12",
+    "wave": "S7 v12",
     "channels": channels,
     "entry_any_validated": entry_any,
     "stage_funnel": funnel,
@@ -157,7 +157,7 @@ with open(f"{D}/stats_package_v12.json", "w") as fh:
 # ---------- markdown ----------
 L = []
 ap = L.append
-ap(f"# BAT3 validation — full statistics package (v11, boxchem wave)")
+ap(f"# BAT3 validation — full statistics package (v12)")
 ap(f"generated {pkg['generated_at']}\n")
 ap("## 1. S7 hit@10 per channel (abs / %of-annotations / %of-attempted)")
 ap("| channel | version | annotations | attempted | att% | @1 est | @5 est | @10 est | @10 %ann | @10 %att |")

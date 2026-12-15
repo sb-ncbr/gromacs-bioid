@@ -33,11 +33,9 @@ from ..results.results_manager import ResultsManager
 
 logger = logging.getLogger("base")
 
-# F-27 (2026-10-05): single source of truth is src_new/constants.py
-# (byte-value-identical promotion from src.constants, md5-verified).
-# The old try/except "isolated execution" fallback carried SUBSET copies
-# (20/54 residues, 15/80 nucleic codes) = silent degraded classification;
-# deleted per ruling so this module always uses the canonical tables.
+# Single source of truth is src_new/constants.py. A try/except "isolated
+# execution" fallback with SUBSET copies of the tables would silently degrade
+# classification, so this module always uses the canonical tables.
 from ..constants import KNOWN_RESIDUE_CODES, KNOWN_NUCLEIC_ACIDS_CODES
 
 
@@ -68,7 +66,7 @@ class SegmentProperties:
     bond_count_fragment: int = 0
     molecule_count: int = 0
     flags: dict[str, bool] = field(default_factory=dict)
-    # Enhanced nucleic acid recognition audit trail (wave-7):
+    # Enhanced nucleic acid recognition trail:
     # "name" = tier-1 resname match, "structure" = tier-2 structural probe,
     # "legacy_*" = enhanced mode disabled, "none" = not nucleic.
     na_detection: str = "none"
@@ -88,7 +86,7 @@ class SegmentProperties:
         }
 
 
-# bughunt BH-001: only these single-atom elements may be typed ION (and
+# Only these single-atom elements may be typed ION (and
 # thereby reach the ELEMENT ground-truth rule): channel-vocab metals and
 # halides plus the noble gases. A lone C/O/N/P atom is a broken fragment,
 # not an ion. Uppercase to match the classifier's element normalisation.
@@ -97,7 +95,7 @@ _SINGLE_ATOM_ION_ELEMENTS: frozenset[str] = frozenset(
     | {"HE", "NE", "AR", "KR", "XE", "RN"}
 )
 
-# B4 (BH-002): free-ion coordination edge vocabulary for the segmentation
+# Free-ion coordination edge vocabulary for the segmentation
 # cut — the ion-channel METALS only. Halides are covalent substituents on
 # small molecules (gefitinib C-Cl/C-F) and must never be cut; noble gases
 # never coordinate.
@@ -113,7 +111,7 @@ class LoadedUniverse:
     MoleculeInstance objects for downstream deduplication.
     """
     
-    # Enhanced nucleic acid recognition thresholds (wave-7). The acceptance
+    # Enhanced nucleic acid recognition thresholds. The acceptance
     # fraction keeps its historic 0.8 semantics (atom-resname weighted).
     # Segments with less than probe_floor tier-1 coverage are never probed
     # structurally (pure-ligand systems must not pay or risk false hits).
@@ -137,12 +135,12 @@ class LoadedUniverse:
         self.enhanced_nucleic_recognition = enhanced_nucleic_recognition
         self._segments: set[str] = set()
         self._segment_properties: dict[str, SegmentProperties] = {}
-        # A-13 (red-team 3.8): caches — get_fragment was re-selecting whole
+        # Caches — get_fragment was re-selecting whole
         # segment AtomGroups and recomputing fragments and representatives on
         # every call (>=5 times per segment).
         self._selected_cache: dict[str, AtomGroup] = {}
         self._rep_cache: dict[str, AtomGroup] = {}
-        # 2026-11-21 (mdval audit item 5): pseudo particles (Drude, lone
+        # Pseudo particles (Drude, lone
         # pairs, virtual sites) never enter a fragment — signatures,
         # compositions and copy clustering see real atoms only. The atoms
         # stay in the universe (system export, selectors).
@@ -171,7 +169,7 @@ class LoadedUniverse:
         return mask
 
     def _chem_atoms(self, atoms: AtomGroup) -> AtomGroup:
-        """2026-11-21 (mdval audit item 5): `atoms` without pseudo
+        """`atoms` without pseudo
         particles; unchanged when it holds nothing else."""
         if self._pseudo_mask is None or len(atoms) == 0:
             return atoms
@@ -223,7 +221,7 @@ class LoadedUniverse:
             
             # Get representative fragment using same logic as get_fragment
             fragment = self.get_fragment(segment_name)
-            # 2026-11-21 (mdval audit item 5): compared and flagged without
+            # Compared and flagged without
             # pseudo particles (the fragment never holds them)
             chem = self._chem_atoms(selected)
             
@@ -245,10 +243,10 @@ class LoadedUniverse:
                     fragments = self._seg_fragments(selected)
                 except MDAnalysis.exceptions.NoDataError:
                     fragments = []
-                # A-09 (red-team 3.6): copies = size of the representative's
+                # Copies = size of the representative's
                 # own species cluster — not the raw fragment count, which
-                # swept unrelated ions/ligands into the copy number (1920:
-                # copies=80 incl. Cl/Na; 1567: copies=2 for one duplex).
+                # swept unrelated ions/ligands into the copy number (e.g.
+                # copies=80 incl. Cl/Na, or copies=2 for one duplex).
                 pool = self._polymer_fragments(selected, segment_name) or list(fragments)
                 rep_src = max(pool, key=lambda f: len(f.atoms))
                 rep_key = self._species_key(rep_src)
@@ -268,19 +266,19 @@ class LoadedUniverse:
     ) -> tuple[dict[str, bool], dict[str, Any]]:
         """Compute boolean flags for a segment.
 
-        Returns: (flags, na_meta) where na_meta carries the wave-7 nucleic
-        acid detection audit trail.
+        Returns: (flags, na_meta) where na_meta carries the nucleic
+        acid detection record.
         """
         flags = {}
         na_meta = {"na_detection": "none", "na_structural_promotions": 0}
         
         # Chemistry/typing flags are computed on the representative fragment
-        # (v3.143: was the whole segment — ions/waters/virtual sites sharing a
-        # segid silently untyped the real molecule, red-team A-01/A-03).
+        # (not the whole segment: ions/waters/virtual sites sharing a
+        # segid would silently untype the real molecule).
         flag_scope = representative if representative is not None else selected
         
-        # HAS_ELEMENTS: all non-empty over REAL atoms (v3.143: massless
-        # virtual sites no longer veto the representative's chemistry, A-11).
+        # HAS_ELEMENTS: all non-empty over REAL atoms (massless
+        # virtual sites must not veto the representative's chemistry).
         if hasattr(flag_scope.atoms, 'elements'):
             pseudo = self._pseudo_atom_indices(flag_scope.atoms)
             elems = flag_scope.atoms.elements
@@ -297,7 +295,7 @@ class LoadedUniverse:
             flags[SegmentProperty.HAS_MASSES.value] = False
         
         # HAS_POSITIONS
-        # dm1 audit (L2): placeholder coordinates of a topology-only load are not positions
+        # Placeholder coordinates of a topology-only load are not positions
         from .coordinates import coordinates_absent
         flags[SegmentProperty.HAS_POSITIONS.value] = (
             hasattr(selected.atoms, 'positions') and not coordinates_absent(selected))
@@ -322,7 +320,7 @@ class LoadedUniverse:
         
         # IS_PROTEIN (use 80% threshold like _is_polymer_segment). A lone
         # residue is a monomer: a free amino acid (or a ligand that merely
-        # carries an amino-acid resname, 4481's 114-atom "ASP") falls
+        # carries an amino-acid resname, e.g. a 114-atom "ASP") falls
         # through to the composition rules like any other small molecule.
         if hasattr(flag_scope.atoms, 'resnames'):
             resnames = flag_scope.atoms.resnames
@@ -336,7 +334,7 @@ class LoadedUniverse:
         else:
             flags[SegmentProperty.IS_PROTEIN.value] = False
         
-        # IS_NUCLEIC (80% atom-resname threshold; wave-7 two-tier logic)
+        # IS_NUCLEIC (80% atom-resname threshold; two-tier logic)
         is_nucleic, na_detection, na_promotions = self._classify_nucleic(
             flag_scope, representative
         )
@@ -359,7 +357,7 @@ class LoadedUniverse:
     def _classify_nucleic(
         self, selected: AtomGroup, representative: AtomGroup | None
     ) -> tuple[bool, str, int]:
-        """Classify a segment as nucleic acid (wave-7).
+        """Classify a segment as nucleic acid.
 
         Two modes:
           - enhanced_nucleic_recognition=False: bit-for-bit legacy behavior
@@ -382,9 +380,9 @@ class LoadedUniverse:
         if atom_total == 0:
             return False, "none", 0
 
-        # v3.143 (A-08): a single residue is NEVER a nucleic acid — free
+        # A single residue is NEVER a nucleic acid — free
         # nucleosides/nucleotides ('A', 'DA', 'G5') and ligands that collide
-        # with base codes (DTX = digitoxigenin, fixture 4725) typed as NUCLEIC.
+        # with base codes (DTX = digitoxigenin) would be typed as NUCLEIC.
         n_residues = len(set(int(r) for r in selected.atoms.resindices)) \
             if hasattr(selected.atoms, "resindices") else 0
         if n_residues < 2:
@@ -456,7 +454,7 @@ class LoadedUniverse:
         self.results.set_data("universe/segment_list", sorted(self._segments))
         truncated = getattr(self, "_virtual_truncated", None)
         if truncated:
-            # A-10: visible record of species dropped by the 64-per-segment cap
+            # Visible record of species dropped by the 64-per-segment cap
             self.results.set_data("universe/virtual_segments_truncated", truncated)
     
     _MAX_VIRTUAL_PER_SEGMENT = 64
@@ -465,7 +463,7 @@ class LoadedUniverse:
     def _species_key(frag) -> tuple:
         """Cheap structural identity for copy clustering.
 
-        A-10 (red-team 3.5): the formula-only key (atom count, residue count,
+        The formula-only key (atom count, residue count,
         sorted element counts) collides for ISOMERS — ATP vs dGTP
         (C10H16N5O13P3), glucose vs galactose, enantiomers — and only
         members[0] was ever identified. Extend with a sorted resname multiset
@@ -496,7 +494,7 @@ class LoadedUniverse:
         return (len(frag.atoms), len(frag.residues), comp, resnames, bond_pairs)
 
     def _are_broken_chain_pieces(self, poly: list) -> bool:
-        """F2 (A2) / W3.1-1: True only when the polymer fragments are
+        """True only when the polymer fragments are
         pieces of ONE broken chain — same polymer type, unique
         (resid, icode), consecutive-in-sequence ranges with gaps
         plausible for missing residues — while never mistaking
@@ -504,7 +502,7 @@ class LoadedUniverse:
 
         * a single chain-meaningless segid (prmtop/GRO "SYSTEM") holds
           the whole system, so its polymer fragments are separate
-          molecules (W3 regression: M01/M05/M07 collapsed);
+          molecules (an unrelated-molecule collapse);
         * chainIDs or topology molecule numbers (prmtop
           ATOMS_PER_MOLECULE) spanning > 1 chain/molecule mean
           different chains;
@@ -585,12 +583,12 @@ class LoadedUniverse:
         """
         self._virtual_fragments: dict = {}
         # every copy of each virtual species (frag0 above is the
-        # representative); used for whole-molecule selectors (G9)
+        # representative); used for whole-molecule selectors
         self._virtual_members: dict = {}
         self._virtual_truncated: list[dict] = []
         for segment_name in list(getattr(self, "_segments", ())):
             selected = self._selected_cache.get(segment_name)
-            if selected is None:  # A-13: compute once, reuse everywhere
+            if selected is None:  # Compute once, reuse everywhere
                 selected = self.universe.atoms[self.universe.atoms.segids == segment_name]
                 self._selected_cache[segment_name] = selected
             try:
@@ -607,18 +605,18 @@ class LoadedUniverse:
                 clusters.setdefault(self._species_key(frag), []).append(frag)
             if len(clusters) < 2:
                 continue
-            # A-09: skip the representative-generating clusters (polymer
+            # Skip the representative-generating clusters (polymer
             # fragments when present, else the largest fragment's kind);
             # ligands/ions/waters now form their OWN virtual segments.
             poly = self._polymer_fragments(selected, segment_name)
-            # W3.1-1: only the REPRESENTATIVE species is skipped — other
+            # Only the REPRESENTATIVE species is skipped — other
             # polymer species in the same segid (AMBER SYSTEM holds
             # protein + DNA of several species) become virtual segments
             # of their own instead of vanishing into the rep.
             if poly and len(poly) > 1 and self._are_broken_chain_pieces(poly):
                 rep_pool = poly
             elif poly:
-                # W3.1-1b: the representative is the UNION of the largest
+                # The representative is the UNION of the largest
                 # polymer class (get_fragment); skip exactly that class's
                 # species — the other class becomes virtual segments, so
                 # a protein representative never swallows the DNA (M05's
@@ -633,7 +631,7 @@ class LoadedUniverse:
             rep_key = next(iter(rep_keys))  # kept for key-compat below
             n = 0
             vidx = 0
-            # A-10: deterministic order so truncation is reproducible; dropped
+            # Deterministic order so truncation is reproducible; dropped
             # species are RECORDED (universe/virtual_segments_truncated) instead
             # of vanishing silently past the cap.
             ordered = sorted(clusters.items(),
@@ -687,16 +685,16 @@ class LoadedUniverse:
         return segs
     
     def _coordination_cut_enabled(self) -> bool:
-        """W3.1 item 7 (B4): the free-ion coordination cut applies only
+        """The free-ion coordination cut applies only
         to STRUCTURE-authored bonds — PDB/mmCIF loads, where CONECT
         records and distance guessing are the only bond sources. A
         topology-backed load (GROMACS/AMBER/CHARMM/LAMMPS: TPR, ITP/TOP,
         PRMTOP, PSF, LAMMPS data) carries parametrization-authored bonds:
         an MCPB-style heme has its Fe in a single-atom residue covalently
-        bonded to the porphyrin N atoms (M14: six FE2P residues, 6 bonds
-        each to LIG nitrogens) — cutting those bonds produced a Fe-free
-        porphyrin plus a stray Fe ion. Unknown provenance keeps the W3
-        behavior (the B4 pins ride on it)."""
+        bonded to the porphyrin N atoms (e.g. six FE2P residues with 6 bonds
+        each to ligand nitrogens) — cutting those bonds would produce a Fe-free
+        porphyrin plus a stray Fe ion. Unknown provenance keeps the
+        structure-authored behavior."""
         try:
             kind = self.decision.input_kind
         except Exception:
@@ -722,7 +720,7 @@ class LoadedUniverse:
         except MDAnalysis.exceptions.NoDataError:
             raise
         if self._pseudo_mask is not None:
-            # 2026-11-21 (mdval audit item 5): pseudo particles are no
+            # Pseudo particles are no
             # fragment's atoms (bondless after repair, each would be a
             # one-"atom" species of its own); per-atom arrays below are
             # read from the remaining atoms
@@ -733,17 +731,17 @@ class LoadedUniverse:
                     return []
                 selected = self.universe.atoms[idx]
         pos = {int(i): k for k, i in enumerate(idx)}
-        # B4 (BH-002): metal/ion coordination edges (a CONECT-authored
+        # Metal/ion coordination edges (a CONECT-authored
         # Na..GLN-OE1 / Na..HOH) are NOT covalent chain material — cutting
         # them from the SEGMENTATION graph lets the ion be its own
-        # segment instead of being absorbed into the chain (P10/S02 Na,
-        # P04/S20 Ca). Universe bonds are untouched (export/mmCIF keeps
-        # them), same treatment as A2's cross-segment bonds.
+        # segment instead of being absorbed into the chain. Universe bonds are
+        # untouched (export/mmCIF keeps them), same treatment as the
+        # cross-segment bonds.
         try:
             elems = [str(e or "").strip().upper() for e in selected.elements]
         except MDAnalysis.exceptions.NoDataError:
             elems = [""] * len(idx)
-        # B4 (BH-002): a coordination edge is cut only when the metal
+        # A coordination edge is cut only when the metal
         # endpoint is a FREE ion (single-atom residue). Metals inside a
         # multi-atom residue (heme Fe, [Fe-S] clusters) stay bonded —
         # their bonds define the cofactor species, they are not free ion
@@ -783,7 +781,7 @@ class LoadedUniverse:
         return out
 
     def _polymer_fragments(self, selected: AtomGroup, seg: str) -> list:
-        """A-09 (red-team 3.6): fragments that are polymer by resname content.
+        """Fragments that are polymer by resname content.
 
         A fragment counts as polymer when >=50% of its atoms carry residues
         from the protein/NA tables. Covalently attached ligands ride along
@@ -808,16 +806,16 @@ class LoadedUniverse:
             except Exception:
                 continue
             # one WHOLE residue is a monomer, never a chain: a free amino
-            # acid (DCY/ARG/TRP ligands, 261 curated g1 compounds) is all
+            # acid (DCY/ARG/TRP ligands) is all
             # table resnames, so it passed as polymer and the class-union
             # representative swallowed it like the nucleotides below. A
-            # residue PIECE cut off by a missed bond (2150: 4 atoms of a
+            # residue PIECE cut off by a missed bond (e.g. 4 atoms of a
             # chain MET) still belongs to its chain.
             whole_monomer = (len(residues) == 1
                              and len(residues[0].atoms) == len(f.atoms))
             # the sugar-phosphate signal admits CHAINS only: free nucleotides
             # (ATP, NAD, FAD, CoA) carry the same atom names but no 3'->5'
-            # link (g1: 901 deposits had their nucleotide ligand unioned into
+            # link (otherwise a nucleotide ligand gets unioned into
             # the protein representative and never identified)
             linked = None
             for res in residues:
@@ -827,7 +825,7 @@ class LoadedUniverse:
                     # universes carrying neither resname nor name attrs (raw
                     # LAMMPS data loads) — residue cannot be table-polymer
                     continue
-                # B4 (BH-002): MDAnalysis Residue.atoms spans the WHOLE
+                # MDAnalysis Residue.atoms spans the WHOLE
                 # residue — a coordination CONECT (Na..GLN-OE1) made a
                 # 1-of-9-atom GLN count as 9 polymer atoms and absorbed
                 # the ion cluster into the chain. Count only atoms that
@@ -860,8 +858,8 @@ class LoadedUniverse:
         return out
 
     # heavy-atom contact below which a lone residue is a chain residue whose
-    # bond the topology/guesser missed (4659: an ACE cap at 1.34 A), not a
-    # ligand — free amino-acid ligands sit >= 2.44 A from the chain (g1 probe)
+    # bond the topology/guesser missed (e.g. an ACE cap at 1.34 A), not a
+    # ligand — free amino-acid ligands sit >= 2.44 A from the chain
     _MISSED_BOND_A = 2.0
 
     def _bonded_to_chain(self, monomer: AtomGroup, chains: list) -> bool:
@@ -887,7 +885,7 @@ class LoadedUniverse:
 
     def _polymer_fragments_by_class(self, selected: AtomGroup,
                                     seg: str) -> dict[str, list]:
-        """W3.1-1b: polymer fragments of a segment grouped by class
+        """Polymer fragments of a segment grouped by class
         ('protein' | 'nucleic'). Membership follows the bond graph —
         fragments are connected components, so both strands of a duplex,
         strand copies and covalently attached partners ride with their
@@ -935,7 +933,7 @@ class LoadedUniverse:
         Returns:
             The representative AtomGroup (largest fragment or full segment for polymers).
         """
-        if segment_name in self._rep_cache:  # A-13: computed once per segment
+        if segment_name in self._rep_cache:  # Computed once per segment
             return self._rep_cache[segment_name]
         virtual = getattr(self, "_virtual_fragments", {})
         if segment_name in virtual:
@@ -955,8 +953,7 @@ class LoadedUniverse:
             fragments = []
         
         if not fragments:
-            # fallback when no bonds (2026-11-21, mdval audit item 5:
-            # without pseudo particles)
+            # fallback when no bonds (without pseudo particles)
             rep = self._chem_atoms(selected)
             self._rep_cache[segment_name] = rep
             return rep
@@ -964,11 +961,11 @@ class LoadedUniverse:
         # Get largest fragment
         largest = max(fragments, key=lambda f: len(f.atoms))
 
-        # F2 (BH-037) / W3.1-1: union ONLY pieces of ONE broken chain
+        # Union ONLY pieces of ONE broken chain
         # (the bond guesser misses long bonds in low-quality geometry).
         # Identical species keys = copies; different species = distinct
-        # molecules — never unioned (W3 regression: M01/M05/M07 AMBER
-        # SYSTEM collapse; F08/F09 homo-oligomers forced to copies=1).
+        # molecules — never unioned (otherwise an AMBER SYSTEM segid
+        # collapses and homo-oligomers are forced to copies=1).
         poly = self._polymer_fragments(selected, segment_name)
         if len(poly) > 1 and self._are_broken_chain_pieces(poly):
             import numpy as _np
@@ -980,14 +977,14 @@ class LoadedUniverse:
             return rep
 
         if poly:
-            # W3.1-1b: union per polymer CLASS (protein | nucleic).
+            # Union per polymer CLASS (protein | nucleic).
             # Membership follows the BOND GRAPH: fragments are connected
             # components, so both strands of a duplex, strand copies and
-            # covalently attached partners ride with their chain (A-09).
+            # covalently attached partners ride with their chain.
             # The representative is the union of the LARGEST class only —
-            # never protein+nucleic (the M01/M05/M07 SYSTEM-segid
+            # never protein+nucleic (a SYSTEM segid would otherwise
             # collapse); the other class is covered by virtual segments
-            # (W3.1-1's _discover_virtual_segments, nothing dropped).
+            # (_discover_virtual_segments, nothing dropped).
             by_class = self._polymer_fragments_by_class(selected, segment_name)
             cls = max(by_class,
                       key=lambda c: sum(len(f.atoms) for f in by_class[c]))
@@ -1037,12 +1034,11 @@ class LoadedUniverse:
             case _:
                 raise ValueError(f"Unknown parameter: {kind}")
     
-    # --- segment typing (v3.140 rewrite; V-36) ------------------------------
-    # Flat decision list — replaces a nested-if that had an unreachable-branch
-    # blind spot: molecules with C>10, O>4 but C/O outside (1,3) matched the
-    # OUTER if and fell through every branch as UNKNOWN (real phospholipids and
-    # cardiolipins live at C/O ~ 4.5-5: TOCL2 81/17=4.76, POPE 39/8=4.88 in the
-    # PE_CL regression run a5b785cc/b4813beb).
+    # --- segment typing ------------------------------------------------------
+    # Flat decision list — a nested-if would leave an unreachable-branch
+    # blind spot: molecules with C>10, O>4 but C/O outside (1,3) would match the
+    # OUTER if and fall through every branch as UNKNOWN (real phospholipids and
+    # cardiolipins live at C/O ~ 4.5-5: TOCL2 81/17=4.76, POPE 39/8=4.88).
     #
     # Order (first hit wins):
     #   1. protein/nucleic flags   2. monoatomic ion
@@ -1053,7 +1049,7 @@ class LoadedUniverse:
     #   6. small molecule           7. UNKNOWN (never silently guessed)
     @staticmethod
     def _pseudo_atom_indices(atoms) -> set[int]:
-        """v3.143 (A-11/B-13): virtual sites / massless particles (TIP4P MW,
+        """Virtual sites / massless particles (TIP4P MW,
         EPW, LP*, Drude) are not chemistry. Excluded from composition, water
         atom counts and element-completeness so four-site water is H2O, not
         H2O2 'hydrogen peroxide'. Masses are the robust signal; when absent,
@@ -1089,7 +1085,7 @@ class LoadedUniverse:
 
     @staticmethod
     def _classify_cg_molecule_type(composition, resnames, fragment) -> MoleculeType | None:
-        """2026-11-21 (mdval audit item 8b): bead-name typing for
+        """Bead-name typing for
         coarse-grained molecules (no elements, so composition is empty).
         None hands over to the generic rules (resname tables)."""
         if composition:
@@ -1118,7 +1114,7 @@ class LoadedUniverse:
         if props.flags.get(SegmentProperty.IS_NUCLEIC.value):
             return MoleculeType.NUCLEIC
 
-        # v3.143 (A-11/B-13): pseudo atoms out of composition and counts —
+        # Pseudo atoms out of composition and counts —
         # a TIP4P water (O,H,H + massless MW) is 3 real atoms and H2O.
         composition, real_atom_count = LoadedUniverse._real_composition(fragment.atoms)
         try:
@@ -1132,7 +1128,7 @@ class LoadedUniverse:
             if cg_type is not None:
                 return cg_type
 
-        # bughunt BH-001: water by RESIDUE, independent of bonds and atom
+        # Water by RESIDUE, independent of bonds and atom
         # count. Crystallographic waters carry only their O (H not resolved),
         # so the old atom_count==1 -> ION rule fired FIRST and every RCSB
         # water became "ELEMENT O" at confidence 100. A water-named residue
@@ -1143,7 +1139,7 @@ class LoadedUniverse:
                 and composition.get("H", 0) + composition.get("D", 0) <= 2):
             return MoleculeType.WATER
 
-        # bughunt BH-001: a single atom is an ION only for allowlisted
+        # A single atom is an ION only for allowlisted
         # elements (metals, halides, noble gases). A lone C/O/N/P atom is a
         # broken fragment (missing bonds or residue table), not an ion — it
         # falls through to UNKNOWN and emits no ELEMENT identity.
@@ -1156,7 +1152,7 @@ class LoadedUniverse:
                 # no elements attribute (raw fixtures / pre-repair
                 # universes): fall back to the atom NAME — repair
                 # normally guesses elements before classification.
-                # 2026-11-21 (mdval audit item 8b): never in coarse-grained
+                # Never in coarse-grained
                 # systems — a bead name is not an element (Martini water
                 # "W" became tungsten, typed ion).
                 try:
@@ -1177,26 +1173,26 @@ class LoadedUniverse:
             return MoleculeType.WATER
 
         # 4. Lipid nomenclature beats composition heuristics when known
-        # 2026-11-21 (mdval audit item 4): ... when the atoms can be a lipid
+        # ... when the atoms can be a lipid
         # (>= 10 carbons, or no elements at all): "PI" is also the CCD
         # phosphate ion, and a C2H5 fragment of a PBC-broken POPC got the
         # whole lipid's shorthand.
         if resnames & LIPID_RESNAMES and (not composition or composition.get("C", 0) >= 10):
             return MoleculeType.LIPID
-        # GitHub #16: DAG/TAG/cholesteryl-ester names, only when the atoms
+        # DAG/TAG/cholesteryl-ester names, only when the atoms
         # are exactly the named species (DOG is also CCD 2-deoxyglucose,
         # CHARMM TRIP tricosanoic acid) — never a bare-name verdict.
         if (len(resnames) == 1
                 and neutral_glycerolipid_shorthand(next(iter(resnames)), composition)):
             return MoleculeType.LIPID
-        # 2026-11-21 (mdval audit item 4): AMBER Lipid14/17/21 split one lipid
+        # AMBER Lipid14/17/21 split one lipid
         # into a head residue and tail residues (PC + PA + OL)
         if (resnames and resnames <= (LIPID21_HEADS | LIPID21_TAILS)
                 and resnames & LIPID21_HEADS and resnames & LIPID21_TAILS
                 and composition.get("C", 0) >= 10):
             return MoleculeType.LIPID
 
-        # 4b. (wave-2 item 8a) glycan NOMENCLATURE before the composition
+        # 4b. Glycan NOMENCLATURE before the composition
         # bands: a glycan polymer (>= 50% carbohydrate residue names) must
         # not be claimed by the O-rich lipid band. Names only — the
         # aborted composition-based sugar band provably misclassified
@@ -1211,7 +1207,7 @@ class LoadedUniverse:
             residue_names = []
         if residue_names:
             glycan_hits = sum(1 for rn in residue_names if rn in GLYCAN_RESNAMES)
-            # 2026-11-29 (g2 audit): truncated CHARMM names (BGL, AMA, ...)
+            # Truncated CHARMM names (BGL, AMA, ...)
             # and the CHARMM36 names added then (AGLCNA, ...; forcefield_maps)
             # only in a glycan-shaped fragment: several residues, no
             # phosphorus (lipid A), C/O <= 2 (hexoses 1, NeuAc 1.2)
@@ -1228,7 +1224,7 @@ class LoadedUniverse:
         o_cnt = composition.get("O", 0)
         if c_cnt > 10 and o_cnt > 4:
             ratio = c_cnt / o_cnt
-            # 2026-12-07 (deposit 6468): no lipid is as O-rich as a sugar;
+            # No lipid is as O-rich as a sugar;
             # without phosphorus, C/O <= 1.5 (hexoses 1.0, sucrose and
             # trehalose 1.09, cyclodextrins 1.2, NeuAc 1.22) falls through
             # to small molecule. A single RCD residue (gamma-cyclodextrin,
@@ -1260,7 +1256,7 @@ class LoadedUniverse:
         mtype = self._classify_molecule_type(props, fragment, coarse_grained=coarse_grained)
 
         # Element composition (recorded on the instance regardless of type)
-        # v3.143 (A-11/B-13): pseudo/virtual-site atoms excluded.
+        # Pseudo/virtual-site atoms excluded.
         composition, _real_n = self._real_composition(fragment.atoms)
         
         # resname-less engines (LAMMPS .data) carry no residue nomenclature:
@@ -1288,14 +1284,14 @@ class LoadedUniverse:
         )
 
     def is_coarse_grained(self) -> bool:
-        """2026-11-21 (mdval audit item 8b): the repair step's run-level
+        """The repair step's run-level
         verdict (elements were left blank for a coarse-grained topology)."""
         report = getattr(self, "repair_report", None)
         return bool(getattr(report, "coarse_grained", False)
                     or getattr(report, "elements_source", "") == "coarse_grained_blank")
 
     def _coarse_grained_provenance(self, composition, resnames) -> dict:
-        """2026-11-21 (mdval audit item 8b): per-molecule coarse-grained
+        """Per-molecule coarse-grained
         verdict — a CG run's molecule whose atoms carry no element (beads).
         {"coarse_grained": {"model", "residue", "by_name"?}}; by_name is the
         Martini name's all-atom parent (never verified, shown as by name)."""
@@ -1312,7 +1308,7 @@ class LoadedUniverse:
         return {"coarse_grained": verdict}
 
     def get_segment_all_atoms(self, segment_name: str) -> AtomGroup:
-        """Every atom of a segment across ALL its copies (G9 selectors).
+        """Every atom of a segment across ALL its copies (whole-molecule selectors).
 
         get_fragment() is one representative copy; colouring a molecule by
         confidence must reach all of them (145 POPC copies, 62 crystal
@@ -1342,6 +1338,6 @@ class LoadedUniverse:
 
     def extract_all_molecule_instances(self) -> list[MoleculeInstance]:
         """Extract MoleculeInstance for all segments. Consolidated on
-        get_segments() (wave-2 item 10a) — one enumeration path; the
+        get_segments() — one enumeration path; the
         method stays as the batch convenience used by the loader tests."""
         return [self.extract_molecule_instance(seg) for seg in sorted(self.get_segments())]

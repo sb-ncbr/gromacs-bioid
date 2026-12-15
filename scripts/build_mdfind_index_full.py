@@ -4,6 +4,7 @@ Build complete mdfind backup index with pagination to bypass 10K row limit.
 """
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -11,8 +12,12 @@ from datetime import datetime
 from collections import defaultdict
 import time
 
-DB_READONLY_SCRIPT = Path('/home/tomsko/work/bat3/validation/example_mdfind/db_readonly.py')
-OUTPUT_DIR = Path('/home/tomsko/work/bat3/validation/data')
+# Path of the read-only database export helper (required) and the output directory.
+_db_script = os.environ.get('MDFIND_DB_READONLY_SCRIPT', '')
+if not _db_script:
+    sys.exit('Set MDFIND_DB_READONLY_SCRIPT to the path of the read-only database export script.')
+DB_READONLY_SCRIPT = Path(_db_script)
+OUTPUT_DIR = Path(os.environ.get('MDFIND_OUTPUT_DIR', 'data'))
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 OUTPUT_FILE = OUTPUT_DIR / 'mdfind_backup_index_full.json'
 
@@ -148,7 +153,7 @@ def main():
     index = {
         'built_at': datetime.now().isoformat(),
         'source': 'mdfind PostgreSQL database (complete dump)',
-        'connection': 'db.mdfind.dyn.cloud.e-infra.cz:5432/mydb',
+        'connection': '<mdfind-db-host>:5432/<database>',
         'notes': 'One-time build. No refresh scheduled. mdfind is backup for MDDB.',
         'stats': {
             'total_datasets': len(datasets_list),

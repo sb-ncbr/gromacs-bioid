@@ -1,10 +1,10 @@
 """The SMILES a remote structure search is sent (IDSM, ChEMBL, PubChem).
 
-2026-11-21 (mdval audit item 6): bonds guessed from distances on a large
-system without a box gave SMILES such as ``C123456789%10%11%12%13%14[CH]%15``
-(one carbon with 17 bonds). Sent as they were, IDSM answered QueryBadFormed
+Bonds guessed from distances on a large
+system without a box give SMILES such as ``C123456789%10%11%12%13%14[CH]%15``
+(one carbon with 17 bonds). Sent as they are, IDSM answers QueryBadFormed
 ("CDKException: too high atom valence"), PubChem 400 PUGREST.BadRequest and
-ChEMBL 500, which counted as an outage: the run was marked incomplete and
+ChEMBL 500, which would count as an outage: the run would be marked incomplete and
 retried automatically for nothing. Such a SMILES is not a molecule; the
 searches now decline it with the not-applicable reason ``invalid_valence``.
 
@@ -45,9 +45,9 @@ _SELFIES_RE = re.compile(r"(?:\[[^\[\]]+\])+")
 def query_smiles(signature: str, signature_type: str | None) -> str:
     """The SMILES of a smiles or selfies signature.
 
-    2026-11-21 (mdval audit item 6): decided by the signature type. The
-    resolvers decoded every signature containing '[' as SELFIES, so SMILES
-    such as ``CC[C@H](N)O`` went through the SELFIES decoder first. Without
+    Decided by the signature type. Decoding every signature containing '['
+    as SELFIES would send SMILES such as ``CC[C@H](N)O`` through the SELFIES
+    decoder. Without
     a type (direct calls), only a string made of bracketed tokens alone is
     taken for SELFIES.
     """

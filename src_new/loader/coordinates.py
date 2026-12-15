@@ -1,4 +1,4 @@
-"""dm1 audit (L2): a Universe loaded from a topology alone carries
+"""A Universe loaded from a topology alone carries
 placeholder (all-zero) coordinates so every stage runs, and this mark so no
 stage takes them for geometry: no bond guessing, no PBC unwrap, no metal
 coordination, no stereo from 3D, no structure signatures, no render."""
@@ -17,7 +17,7 @@ _PERIODIC = "_bat3_periodic_bond_guess"
 
 
 def mark_periodic_bond_guess(universe) -> None:
-    """dm1 audit (L7): a topology-free GROMACS coordinate file (every atom
+    """A topology-free GROMACS coordinate file (every atom
     wrapped into the box): bonds are guessed under the box (minimum image),
     so molecules crossing a face are not cut into pieces."""
     setattr(universe, _PERIODIC, True)
@@ -47,12 +47,11 @@ def periodic_box_loose(u):
     periodic_box allows but by at most a quarter of the box edge (at least
     2 A), or None. Only for closing residues cut by a box face
     (repair._close_residues_across_faces): trjconv writes atoms a little
-    outside the box (dm2 coordinates check, 2026-12-06: zenodo/3965797
-    1.0 A, zenodo/4643899 1.7 A out), and without the box every lipid
-    crossing a face was cut into pieces. Such a box is not trusted for
-    anything else: files converted from other engines can carry a box that
-    is not the periodic one (zenodo/14713704: water oxygens 0.8 A from
-    each other's image)."""
+    outside the box (by 1.0-1.7 A in deposited examples), and without the
+    box every lipid crossing a face would be cut into pieces. Such a box is
+    not trusted for anything else: files converted from other engines can
+    carry a box that is not the periodic one (water oxygens 0.8 A from each
+    other's image)."""
     import numpy as np
     if not getattr(u, _PERIODIC, False) or periodic_box(u) is not None:
         return None

@@ -1,7 +1,7 @@
 """Tests for the local PubChem mirror DB builder and reader.
 
 Uses tiny synthetic gz fixtures shaped like the real Compound/Extras files
-(verified layouts 2026-09-24): ``CID-SMILES``: ``CID\tSMILES``;
+(layouts verified against the real files): ``CID-SMILES``: ``CID\tSMILES``;
 ``CID-InChI-Key``: ``CID\tInChI\tInChIKey``. No network, no large downloads.
 """
 
@@ -179,7 +179,7 @@ class TestThreadSafety:
 
 
 class TestAnnotationPrefill:
-    """Item-4 correction (user ruling 11-03): the mirror gains iupac_name
+    """The mirror gains iupac_name
     (CID-IUPAC.gz) and a has_synonyms flag (CID-Synonym-filtered.gz) — the
     pre-fill that removes the NCBI-throttle exposure for mirror-hit
     annotation rows (the only signals live fetch existed for)."""
@@ -281,7 +281,7 @@ class TestAnnotationPrefill:
 
     def test_scorer_full_schema_without_live_calls(
             self, ann_db: Path, monkeypatch) -> None:
-        """The item-4 pre-fill contract: a mirror-hit row with iupac_name +
+        """The pre-fill contract: a mirror-hit row with iupac_name +
         has_synonyms scores the FULL schema (100) with ZERO live calls —
         zero budget armed, so any live call would return None."""
         from src_new.verification.scorers import pubchem_scorer as mod
@@ -299,12 +299,12 @@ class TestAnnotationPrefill:
         assert set(quality.signals) == {
             "canonical_smiles", "isomeric_smiles", "molecular_formula",
             "iupac_name", "synonyms"}
-        # G5 for ligands: the mirror's IUPAC name rides on the quality
+        # For ligands: the mirror's IUPAC name rides on the quality
         assert quality.name == db.by_cid("2").iupac_name and quality.name
 
     def test_extended_mirror_absence_is_authoritative(
             self, ann_db: Path, monkeypatch) -> None:
-        """M7 (user ruling 11-04: mirror first, live only on failure): a
+        """Mirror first, live only on failure: a
         mirror hit the extended mirror records WITHOUT IUPAC/synonyms scores
         from the mirror — no live fill (zero budget would make it None)."""
         from src_new.verification.scorers import pubchem_scorer as mod
@@ -355,7 +355,7 @@ def _derive_hanging_on_sentinel(batch):
 
 
 class TestHungBatchIsolation:
-    """M3 (b16 mirror build 2026-11-04): a worker spun in RDKit for 2 h on one
+    """A worker spun in RDKit for 2 h on one
     SMILES while the parent blocked in AsyncResult.get() with no timeout."""
 
     def test_hanging_compound_is_isolated_and_build_completes(
@@ -395,7 +395,7 @@ def _derive_slow_batches_hang_sentinel(batch):
 
 
 class TestIsolationNotStarvedByResubmittedBatches:
-    """M5 (b19 build 2026-11-04): isolation probes queued behind the
+    """Isolation probes queued behind the
     resubmitted in-flight batches, timed out before starting, and ordinary
     compounds (consecutive CIDs from 157783726) were stored unparsed."""
 
@@ -434,7 +434,7 @@ def _derive_blowing_up_on_sentinel(batch):
 
 
 class TestRunawayAllocationIsCapped:
-    """M8 (b20 build 2026-11-04): one compound past CID ~164.67M made a
+    """One compound past CID ~164.67M made a
     worker allocate without bound; the container was OOMKilled at 32Gi and
     64Gi on every resume."""
 

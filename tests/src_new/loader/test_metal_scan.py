@@ -1,6 +1,6 @@
-"""Unit tests for src_new.loader.metal_scan (F19).
+"""Unit tests for src_new.loader.metal_scan.
 
-Synthetic-universe coverage per the approved design:
+Synthetic-universe coverage:
   * zinc-finger-class orphan Zn -> bound
   * Mg-ATP site -> associated (non-water, non-protein partners)
   * free Cl + bound Zn mix -> both visible; Cl presence-only (no context rec)
@@ -10,8 +10,7 @@ Synthetic-universe coverage per the approved design:
   * salt box (500 Na + 500 Cl) stays presence-only (no tree, no context recs)
   * vocab filtering (non-channel elements excluded)
   * newly_visible computation against instance-visible elements
-  * partner records capped at 8 and distance-sorted
-"""
+  * partner records capped at 8 and distance-sorted"""
 from __future__ import annotations
 
 import numpy as np

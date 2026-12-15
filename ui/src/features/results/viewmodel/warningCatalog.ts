@@ -1,5 +1,5 @@
 /**
- * Warning/error catalogue (bioid_ui_handoff/COPY.md §3, verbatim wording).
+ * Warning/error catalogue.
  *
  * Placeholders filled by notes.ts / adapter.ts:
  *   {service}  display name from SERVICE_LABELS
@@ -143,7 +143,7 @@ export const CATALOG_PREFIXES: { prefix: string; entry: CatalogEntry }[] = [
 
 /**
  * Codes never shown as notes: counted in hidden_note_count and visible only
- * under Technical details (COPY.md §3 "hidden" rows).
+ * under Technical details.
  */
 export const HIDDEN_CODES: ReadonlySet<string> = new Set([
   "signature_generator_not_applicable",
@@ -169,11 +169,11 @@ export function catalog(code: string): CatalogEntry {
  * Not-applicable reasons (src_new/identification/outcomes.py
  * NOT_APPLICABLE_REASONS). identifier_resolver_failed with
  * `na_mode_unsupported` is an RCSB structure search skipped for a pure
- * nucleic acid (RCSB has none; before 2026-11-21 also logged for every
+ * nucleic acid (RCSB has none; older runs also logged it for every
  * protein), and with `no_polymer_payload` a structure search on a small
  * molecule: both are declared "not applicable" outcomes, not failures, so
- * they are hidden (COPY.md §3 / DATA.md §3.1). In g1 they were the notes on
- * 96% and 48% of runs. 2026-11-21 (mdval audit item 6): `invalid_valence` (a
+ * they are hidden. Without this they would be the notes on
+ * most runs. `invalid_valence` (a
  * SMILES with an impossible valence, not sent) and `query_too_large` (every
  * chain above the RCSB size limit) are skips too.
  */

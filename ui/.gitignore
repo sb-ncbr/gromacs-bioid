@@ -3,3 +3,6 @@ dist
 *.local
 tsconfig.app.tsbuildinfo
 tsconfig.node.tsbuildinfo
+
+# full OpenAPI schema written by npm run gen:api
+openapi-full.json

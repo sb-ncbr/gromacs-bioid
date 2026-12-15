@@ -1,4 +1,4 @@
-"""Tests for the cooperative stage time budget mechanism (2026-09-19 stall fix)."""
+"""Tests for the cooperative stage time budget mechanism."""
 
 from __future__ import annotations
 

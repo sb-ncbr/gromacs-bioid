@@ -1,15 +1,12 @@
-"""Regression test (WAVE-7 refactor fallout): virtual-minority-segment
-SegmentProperties must carry a flags DICT.
+"""Regression test: virtual-minority-segment SegmentProperties must carry a
+flags DICT.
 
-_compute_flags() returns (flags_dict, na_meta) since the WAVE-7 signature
-change; the main-segment branch unpacks it, the virtual-minority branch
-(props.flags = self._compute_flags(...)) did not — so any *extract*
+_compute_flags() returns (flags_dict, na_meta) since the nucleic-recognition
+signature change; the main-segment branch unpacks it, the virtual-minority
+branch (props.flags = self._compute_flags(...)) did not — so any *extract*
 against a virtual segment crashed with
     AttributeError: 'tuple' object has no attribute 'get'
-First seen fleet-side by the F19 replay runner on __vN-shaped boxes; A/B
-checked pre-existing on master (same class as the test_fragment_store /
-test_universe_facade failures).
-"""
+Seen on __vN-shaped boxes."""
 from __future__ import annotations
 
 import tempfile
@@ -84,7 +81,7 @@ class TestVirtualSegmentFlags:
         props = facade.get_segment_properties("SYS__v1")
         assert isinstance(props.flags, dict), (
             f"flags is {type(props.flags).__name__}, expected dict "
-            "(WAVE-7 tuple-unpack regression)")
+            "(tuple-unpack regression)")
 
     def test_extract_molecule_instance_on_virtual_segment(self):
         facade = _mk_facade()

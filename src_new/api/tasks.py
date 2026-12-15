@@ -16,18 +16,18 @@ from src_new import cancellation, retries
 from src_new.api.run_reaper import read_pipeline, read_run_status
 from src_new.celery_app import celery
 
-# --- W3 A1 (BH-039): per-run execution lock -------------------------------
+# --- Per-run execution lock ------------------------------------------------
 # Broker Redis `timeout 60` closes idle consumer connections while both
 # pool slots are busy; Celery then restores the unacked message and a
 # second pod executes the SAME run concurrently into the same run
-# directory (g0a2091-1028: 32/125 tasks received 2-3x; M13 x3, F14 x2).
+# directory (a quarter of the tasks of one large batch were received 2-3x).
 _LOCK_PREFIX = "bat3:runlock:"
 _LOCK_TTL_S = 120
 _LOCK_HEARTBEAT_S = 30.0  # heartbeat cadence; also refreshes the lock TTL
-# 2026-11-23: after a cancel the pipeline gets this long to stop by itself
+# After a cancel the pipeline gets this long to stop by itself
 # (cancellation.py) before its process group is terminated.
 _CANCEL_GRACE_S = 20.0
-# 2026-11-23: graceful worker shutdown (SIGTERM: redeploy, scale-down,
+# Graceful worker shutdown (SIGTERM: redeploy, scale-down,
 # eviction). Celery's warm-shutdown handler sends worker_shutting_down in the
 # main process before it waits for running tasks; every running task then
 # stops its pipeline (SIGTERM, SIGKILL after _SHUTDOWN_STOP_S), puts the run
@@ -52,7 +52,7 @@ _REFRESH_LOCK_LUA = (
 
 
 def _execution_token() -> str:
-    """W3.1 item 5 (A1): hostname:pid:thread-ident. The fleet runs
+    """hostname:pid:thread-ident. The fleet runs
     Celery with --pool=threads --concurrency=2, where hostname:pid alone
     is IDENTICAL for two duplicate executions inside one worker process
     — the token check could not tell them apart (a refresh by either
@@ -74,7 +74,7 @@ def _run_lock_client():
 
 
 def _child_log_setup(run_dir: str):
-    """Forked-child log setup (bughunt W3 A4 / BH-007).
+    """Forked-child log setup.
 
     - SIGTERM back to SIG_DFL: the Celery pool worker installs a warm-
       shutdown SIGTERM handler; an inherited handler would swallow
@@ -95,7 +95,7 @@ def _child_log_setup(run_dir: str):
 
 def _run_pipeline_child(run_id: str, input_dir: str, results_path: str,
                         config_path: Optional[str], conn) -> None:
-    """Run the full pipeline in a CHILD process (bughunt BH-004).
+    """Run the full pipeline in a CHILD process.
 
     The threads-pool worker cannot be killed per-task: a C-level compute
     spin (bond-order ladder on capped glycan/coordinate-polymer fragments)
@@ -114,7 +114,7 @@ def _run_pipeline_child(run_id: str, input_dir: str, results_path: str,
     logger = logging.getLogger(f"pipeline_{run_id}")
     logger.setLevel(logging.INFO)
     run_dir = Path(input_dir).parent
-    # Attach THIS run's handlers ONLY (W3 A4): strips anything inherited
+    # Attach THIS run's handlers ONLY: strips anything inherited
     # from the fork parent first (removeHandler, never close).
     log_handlers = _child_log_setup(str(run_dir))
 
@@ -147,7 +147,7 @@ def _run_pipeline_child(run_id: str, input_dir: str, results_path: str,
         )
         conn.send(("ok", None))
     except cancellation.RunCancelled:
-        # 2026-11-23: the executor already marked the run cancelled (or the
+        # The executor already marked the run cancelled (or the
         # run was deleted); nothing to record here
         logger.warning("Pipeline %s cancelled", run_id)
         conn.send(("cancelled", None))
@@ -188,15 +188,15 @@ def run_pipeline_task(
 ) -> dict:
     """Run the BAT3 pipeline as a Celery task.
 
-    W3 A1 (BH-039): an atomic per-run Redis lock makes broker
-    redeliveries (the `timeout 60` consumer-drop class; 32/125 tasks in
-    g0a2091-1028 executed 2-3x) a no-op instead of a second concurrent
+    An atomic per-run Redis lock makes broker
+    redeliveries (the `timeout 60` consumer-drop class, which re-delivers a
+    running task) a no-op instead of a second concurrent
     execution into the same run directory. The lock is taken BEFORE the
     first heartbeat touch, so a skipped redelivery never modifies the run
-    directory. W3 A4 (BH-007): the parent attaches NO log handlers; all
+    directory. The parent attaches NO log handlers; all
     run-file handlers exist only inside the forked child.
 
-    2026-11-23: `dispatch` is set when the run was re-queued (retries.py);
+    `dispatch` is set when the run was re-queued (retries.py);
     a message older than the run's pipeline.dispatch ends skipped_superseded.
     A worker shutting down hands an unstarted message back to the broker and
     re-queues a started run (_WORKER_STOPPING).
@@ -209,7 +209,7 @@ def run_pipeline_task(
     run_dir = Path(input_dir).parent
     heartbeat_path = run_dir / HEARTBEAT_NAME
 
-    # BH-005 (sticky terminal): an acks_late redelivery of this message
+    # Sticky terminal: an acks_late redelivery of this message
     # (e.g. after the reaper marked the run failed, or after a worker
     # hard-kill where the run actually completed) must NOT flip a
     # terminal run back to running — exit without touching results.
@@ -223,12 +223,12 @@ def run_pipeline_task(
             run_id, status_now)
         return {"status": "skipped_terminal", "run_id": run_id,
                 "prior_status": status_now}
-    # 2026-11-23: cancelled or deleted while queued (revoke only reaches
+    # Cancelled or deleted while queued (revoke only reaches
     # workers that are up when it is sent)
     if cancellation.is_cancelled(run_id, run_dir):
         logger.info("run %s was cancelled or deleted — not started", run_id)
         return {"status": "skipped_cancelled", "run_id": run_id}
-    # 2026-11-23: the run was re-queued since this message was sent (worker
+    # The run was re-queued since this message was sent (worker
     # restart, worker lost): the newer message runs it, now or later
     current_dispatch = (pipeline_now or {}).get("dispatch")
     if current_dispatch and dispatch != current_dispatch:
@@ -236,12 +236,12 @@ def run_pipeline_task(
                     "skipped_superseded", run_id)
         return {"status": "skipped_superseded", "run_id": run_id,
                 "prior_status": status_now}
-    # 2026-11-23: the worker is shutting down: hand the message back
+    # The worker is shutting down: hand the message back
     if _WORKER_STOPPING.is_set():
         logger.info("run %s not started: the worker is shutting down", run_id)
         raise Reject("worker shutting down", requeue=True)
 
-    # W3 A1: per-run atomic execution lock (SET NX EX + token-checked
+    # Per-run atomic execution lock (SET NX EX + token-checked
     # refresh/release). Lock held => a duplicate execution is running
     # elsewhere: ACK (return) with skipped_running.
     lock_client = None
@@ -271,10 +271,10 @@ def run_pipeline_task(
                         "(fresh heartbeat)", run_id)
             return {"status": "skipped_running", "run_id": run_id}
 
-    # BH-005 (heartbeat): touch every 30 s while this task lives; the
-    # reaper judges running runs by this file's mtime. A1: only AFTER
+    # Heartbeat: touch every 30 s while this task lives; the
+    # reaper judges running runs by this file's mtime. Only AFTER
     # the lock decision. The loop also refreshes the lock TTL.
-    # 2026-11-23: and once now: a re-queued run's heartbeat is as old as its
+    # And once now: a re-queued run's heartbeat is as old as its
     # last execution, and the reaper must not take the new one for dead
     # before the first beat.
     try:
@@ -282,7 +282,7 @@ def run_pipeline_task(
     except Exception:
         pass
     _hb_stop = threading.Event()
-    # W3.1 item 5 (A1): set when the lock was lost mid-run to a re-took
+    # Set when the lock was lost mid-run to a re-took
     # duplicate execution — aborts the child, acks aborted_lock_lost.
     _lock_lost = threading.Event()
 
@@ -298,7 +298,7 @@ def run_pipeline_task(
                                           _LOCK_PREFIX + run_id,
                                           lock_token, _LOCK_TTL_S)
                     if not ok:
-                        # W3.1 item 5 (A1): the key vanished mid-run
+                        # The key vanished mid-run
                         # (Redis restart without persistence / eviction /
                         # failover — any outage > _LOCK_TTL_S). RE-TAKE
                         # it; if a redelivered duplicate already did, WE
@@ -338,10 +338,10 @@ def run_pipeline_task(
         except Exception as _spin_exc:
             print(f"[SPIN_DEBUG] failed to arm: {_spin_exc}", flush=True)
 
-    requeued = None  # 2026-11-23: the new dispatch after a worker restart
+    requeued = None  # the new dispatch after a worker restart
     try:
         if _WORKER_STOPPING.is_set():
-            # 2026-11-23: shutting down since the checks above: not started
+            # Shutting down since the checks above: not started
             raise Reject("worker shutting down", requeue=True)
         outcome = _spawn_pipeline_child(run_id, input_dir,
                                         thread_results_path, config_path,
@@ -351,7 +351,7 @@ def run_pipeline_task(
             # keep the ack truthful even if the child raced to finish
             outcome.setdefault("status", "aborted_lock_lost")
         if isinstance(outcome, dict) and outcome.get("status") == "interrupted":
-            # 2026-11-23: written while this execution still holds the run
+            # Written while this execution still holds the run
             # lock, so a stale message arriving meanwhile sees the new
             # dispatch; the task is sent only after the lock is released
             # (below), or the new message would end skipped_running.
@@ -375,7 +375,7 @@ def run_pipeline_task(
             queue = (getattr(self.request, "delivery_info", None) or {}).get("routing_key")
             retries.send_task(run_dir, requeued, queue=queue)
         except Exception as exc:
-            # 2026-11-23: no new message: this one stays the run's message
+            # No new message: this one stays the run's message
             # and goes back to the broker
             logger.error("run %s: cannot send the re-queued task (%s); handing "
                          "this message back", run_id, exc)
@@ -390,7 +390,7 @@ def run_pipeline_task(
 
 
 def _requeue_after_shutdown(run_id: str, run_dir: Path, results_path: Path):
-    """2026-11-23: the pipeline was stopped because the worker is shutting
+    """The pipeline was stopped because the worker is shutting
     down. Returns (task result, new dispatch or None). A cancelled run ends
     cancelled, a finished one keeps its status; when results.json cannot be
     rewritten the message goes back to the broker as it is (Reject)."""
@@ -435,14 +435,13 @@ def _spawn_pipeline_child(run_id: str, input_dir: str,
                           config_path: Optional[str],
                           abort_event: Optional[threading.Event] = None,
                           stop_event: Optional[threading.Event] = None) -> dict:
-    """BH-004 process isolation: run the pipeline in a CHILD process with
+    """Process isolation: run the pipeline in a CHILD process with
     a wall-clock limit. The threads pool cannot kill a C-level spin per
-    task (the bond-order ladder hung R01/P24/M13/F13 forever); the child
+    task (the bond-order ladder could hang forever); the child
     is terminated at the limit, the run is marked failed with code
-    "timeout", and the message is ACKED (no redelivery loop). Default 3h
-    matches the campaign watchdog horizon.
+    "timeout", and the message is ACKED (no redelivery loop).
 
-    2026-11-23: `stop_event` set (the worker is shutting down): the child is
+    `stop_event` set (the worker is shutting down): the child is
     stopped within seconds and {"status": "interrupted"} returned; the
     caller re-queues the run.
     """
@@ -450,7 +449,7 @@ def _spawn_pipeline_child(run_id: str, input_dir: str,
     from src_new.results.results_manager import ResultsManager
 
     logger = logging.getLogger(f"pipeline_{run_id}")
-    # 5 h (was 3 h) since verify_results got 3600 s (2026-11-29): the stage
+    # 5 h: verify_results gets 3600 s, and the stage
     # budgets on the workers sum to ~2.6 h before loading and export. Keep it
     # under the broker's 6 h visibility_timeout (celery_app.py).
     limit_s = float(os.environ.get("BAT3_PIPELINE_TIMEOUT_S", 5 * 3600)) \
@@ -465,11 +464,11 @@ def _spawn_pipeline_child(run_id: str, input_dir: str,
         daemon=True,
     )
     run_dir = Path(input_dir).parent
-    cancel_seen = None  # 2026-11-23: monotonic time the cancel was first seen
+    cancel_seen = None  # monotonic time the cancel was first seen
 
     child.start()
     child_conn.close()
-    # W3.1 item 5 (A1): poll instead of one blocking join so a mid-run
+    # Poll instead of one blocking join so a mid-run
     # lock loss (duplicate re-took the key) can abort the child. Same
     # wall-clock semantics for the timeout path as the old join().
     deadline = time.monotonic() + limit_s
@@ -496,7 +495,7 @@ def _spawn_pipeline_child(run_id: str, input_dir: str,
                 pass
             return {"status": "aborted_lock_lost", "run_id": run_id,
                     "error": "execution_lock_lost"}
-        # 2026-11-23: cancel/delete (cancellation.py; cached, so cheap here).
+        # Cancel/delete (cancellation.py; cached, so cheap here).
         # The pipeline stops by itself within seconds; if it does not (a
         # C-level compute, a wait not covered), stop its process group.
         if cancellation.is_cancelled(run_id, run_dir):
@@ -509,7 +508,7 @@ def _spawn_pipeline_child(run_id: str, input_dir: str,
                 _stop_child(child)
                 parent_conn.close()
                 return _finish_cancelled(run_id, run_dir, results_path)
-        # 2026-11-23: the worker is shutting down: stop now, the caller
+        # The worker is shutting down: stop now, the caller
         # re-queues the run (a cancel seen above wins, without its grace)
         if stop_event is not None and stop_event.is_set():
             logger.warning("run %s: the worker is shutting down; stopping the "
@@ -535,7 +534,7 @@ def _spawn_pipeline_child(run_id: str, input_dir: str,
                 detail=(
                     f"pipeline child process exceeded the "
                     f"{limit_s:.0f}s wall-clock limit and was "
-                    "terminated (bughunt BH-004 isolation). Inputs "
+                    "terminated (process isolation). Inputs "
                     "preserved — rerun the run to retry."
                 ),
             )
@@ -581,7 +580,7 @@ def _spawn_pipeline_child(run_id: str, input_dir: str,
 
 
 def _child_entry(target, *args) -> None:
-    """2026-11-23: the pipeline child leads its own process group, so stopping
+    """The pipeline child leads its own process group, so stopping
     it also stops the BLAST / Foldseek processes it started (_stop_child)."""
     try:
         os.setpgid(0, 0)
@@ -592,7 +591,7 @@ def _child_entry(target, *args) -> None:
 
 def _stop_child(child, grace_s: float = 30.0) -> None:
     """SIGTERM the pipeline child and its process group, SIGKILL after
-    `grace_s` (2026-11-23: terminate() alone left its BLAST runs behind)."""
+    `grace_s` (terminate() alone would leave its BLAST runs behind)."""
     try:
         group = os.getpgid(child.pid) == child.pid
     except OSError:
@@ -617,7 +616,7 @@ def _stop_child(child, grace_s: float = 30.0) -> None:
 
 
 def _finish_cancelled(run_id: str, run_dir: Path, results_path: Path) -> dict:
-    """2026-11-23: a cancelled run ends "cancelled" (a pipeline write may have
+    """A cancelled run ends "cancelled" (a pipeline write may have
     overwritten the API's status); a deleted run's directory stays deleted."""
     logger = logging.getLogger(f"pipeline_{run_id}")
     results_path = Path(results_path)

@@ -8,10 +8,10 @@ import largeFinished from "./fixtures/large-finished.json";
 import largeRunning from "./fixtures/large-running.json";
 
 /**
- * Conformance of the handoff fixtures (bioid_ui_handoff/fixtures/) to the
- * view-model contract, plus the SPEC.md §7 data-level facts the acceptance
- * checklist relies on. These fixtures drive Storybook-style states and the
- * redesigned page's component tests.
+ * Conformance of the fixtures in ./fixtures/ to the
+ * view-model contract, plus data-level facts the acceptance
+ * checks rely on. These fixtures drive Storybook-style states and the
+ * run-results page's component tests.
  */
 
 const FIXTURES: Record<string, unknown> = {
@@ -55,7 +55,7 @@ describe("fixture conformance to the view-model contract", () => {
   }
 });
 
-describe("fixture facts the acceptance checklist relies on (SPEC.md §7)", () => {
+describe("fixture facts the acceptance checklist relies on", () => {
   it("navms-finished: 10 rows, identified and exact only", () => {
     const vm = asViewModel(navmsFinished);
     expect(vm.molecules).toHaveLength(10);

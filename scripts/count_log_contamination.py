@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Count cross-run log contamination for a set of concurrently-run dirs.
 
-W3 A4 (BH-007) log-isolation evidence: after N concurrent runs on ONE
+Log-isolation evidence: after N concurrent runs on ONE
 worker, each run's results.log / results.json must contain only its own
 run's lines. The four contamination counts, all of which must be 0:
 

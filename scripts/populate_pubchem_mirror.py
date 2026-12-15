@@ -29,7 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 BASE_URL = "https://ftp.ncbi.nlm.nih.gov/pubchem/Compound/Extras"
 
 # Ordered manifest: (filename, required). Sizes recorded at populate time.
-# Item-4 correction (user ruling 11-03): CID-IUPAC + CID-Synonym-filtered
+# CID-IUPAC + CID-Synonym-filtered
 # extend the mirror with the two signals live fetch existed for
 # (iupac_name, has_synonyms) — the pre-fill that removes the NCBI-throttle
 # exposure for mirror-hit annotation rows.

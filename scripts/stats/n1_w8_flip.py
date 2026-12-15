@@ -1,6 +1,6 @@
-"""W8 flip accounting: per-entry verified-hit pre/post for nucleic-fix-wave-1.
-pre  = /data/validation/backups/n1_w8_prerequeue_results_20261003-180146.tgz (+9990 tgz)
-post = /data/validation/<eid>/results.json for batch-nucleic-fix-wave-1 entries
+"""Flip accounting: per-entry verified-hit counts before/after a re-queue of nucleic entries.
+pre  = a backup archive of the results files taken before the re-queue
+post = /data/validation/<eid>/results.json for the re-queued batch
        whose queue status == completed (settled only; 15 stuck excluded by design).
 Outputs /data/validation/n1_w8_flip.json + prints summary.
 """
@@ -14,9 +14,9 @@ eng = sa.create_engine("postgresql://validation@validation-postgres:5432/bat3_va
 with eng.connect() as c:
     done = [r[0] for r in c.execute(sa.text(
         "SELECT entry_id FROM validation_queue WHERE batch_id='nucleic-fix-wave-1' AND status='completed'"))]
-print("wave-completed:", len(done), flush=True)
+print("completed:", len(done), flush=True)
 
-# --- load pre-wave results from snapshot tars ---
+# --- load the earlier results from snapshot tars ---
 pre = {}
 for tgz in (f"{ROOT}/backups/n1_w8_prerequeue_results_20261003-180146.tgz",
             f"{ROOT}/backups/n1_w8_prerequeue_results_9990_20261003.tgz"):

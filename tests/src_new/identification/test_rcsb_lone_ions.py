@@ -1,5 +1,5 @@
 """RCSB structure search answers HTTP 500 for an uploaded structure holding a
-lone ion atom (dm2 osf/9yzjf, 2026-11-30: without its Na+ the same protein
+lone ion atom (without its Na+ the same protein
 returned 70 hits). The staged query drops single-atom non-polymer residues;
 a file with nothing to drop is staged byte-identical."""
 from __future__ import annotations
@@ -77,7 +77,7 @@ def test_staged_mmcif_query_has_no_lone_ion(tmp_path):
     assert url.endswith(hashlib.sha256(staged.read_bytes()).hexdigest() + ".pdb")
 
 
-# GROMACS virtual-site dummy masses (g2 entry 2371): boron by mass, RCSB 500
+# GROMACS virtual-site dummy masses (real deposit): boron by mass, RCSB 500
 LYS = [_pdb_atom(5, "NZ", "LYS", "A", 2, 5.0, "N"), _pdb_atom(6, "MN1", "LYS", "A", 2, 6.0, "B"),
        _pdb_atom(7, "MN2", "LYS", "A", 2, 7.0, "B"), _pdb_atom(8, "CE", "LYS", "A", 2, 8.0, "C")]
 # a five-character name pushes the residue name one column right
@@ -104,7 +104,7 @@ def test_dummy_masses_dropped_from_cif():
     assert out == CIF_HEAD + rows[0] + rows[3] + "#\n"
 
 
-# Overflowed PDB columns (dm2 zenodo 7013022, figshare 21737069): RCSB 500
+# Overflowed PDB columns (real deposits): RCSB 500
 OVER_RES = "ATOM   4344  N   MET S100000     124.430  67.670  48.800  1.00  0.00          N   \n"
 OVER_RES_CA = "ATOM   4348  CA  MET S100000     123.280  67.720  49.780  1.00  0.00          C   \n"
 OVER_NAME = "ATOM    343 HD111 LEU A  19      -9.487  -1.644  69.156  1.00  0.00          H   \n"
@@ -133,7 +133,7 @@ def test_four_digit_residue_numbers_are_not_overflow():
     assert not _malformed_pdb_record(line)
 
 
-# Martini box wider than 999.999 A (dm2 zenodo 3604139, BtuB beads): fused
+# Martini box wider than 999.999 A (BtuB beads): fused
 # coordinate fields and a five-digit residue number -> RCSB 500; the clean
 # query returned 200 with 1NQG (BtuB) on top
 CG_BEADS = (

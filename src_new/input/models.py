@@ -13,7 +13,7 @@ class InputKind(str, Enum):
     LAMMPS = "lammps"
     PDB = "pdb"
     MMCIF = "mmcif"
-    DESMOND = "desmond"  # dm1 audit (L6): Desmond/Maestro .cms/.mae
+    DESMOND = "desmond"  # Desmond/Maestro .cms/.mae
 
 
 @dataclass
@@ -29,11 +29,11 @@ class FileRecord:
     def from_path(cls, path: Path, file_id: str, file_type: str, role: str,
                   checksum: bool = True) -> FileRecord:
         # compute size and sha256 checksum from file contents
-        # A-05 (red-team 3.1): stream in 1 MiB chunks — read_bytes() slurps the
+        # Stream in 1 MiB chunks — read_bytes() slurps the
         # whole file, which OOM-killed pods on multi-GB trajectories.
-        # 2026-11-28: checksum=False for the API's submit-time check, which
-        # only needs names and sizes (g2: hashing 3 GB trajectories over NFS
-        # took 2-50 s per submission).
+        # checksum=False for the API's submit-time check, which
+        # only needs names and sizes (hashing 3 GB trajectories over NFS
+        # takes 2-50 s per submission).
         size_bytes = path.stat().st_size
         digest = ""
         if checksum:

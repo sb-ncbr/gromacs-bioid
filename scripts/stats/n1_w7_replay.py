@@ -1,8 +1,8 @@
-"""W7 identify+verify replay (measurement-only): clone of replay_identify_verify.py
+"""Identify+verify replay (measurement-only): clone of replay_identify_verify.py
 that (a) runs against a SHADOW root (REPLAY_ROOT, no campaign-data mutation),
 (b) emits per-entry JSONL deltas covering ALL resolvers (not only chem),
 (c) sets config.pdb.curr_uuid=validation-<eid>-<fixed-ts> so the revived RCSB
-structure channel exercises its real file-URL path post-W6b.
+structure channel exercises its real file-URL path.
 Usage: n1_w7_replay.py --root /tmp/w7root --entries-file F [--threads N]
 """
 import argparse, dataclasses, json, os, sys, time

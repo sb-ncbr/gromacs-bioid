@@ -1,4 +1,4 @@
-"""Unit tests for campaign_stats._ion_elements_of (F19 union semantics).
+"""Unit tests for campaign_stats._ion_elements_of (union semantics).
 
 Pure-function tests over synthetic results.json docs:
   * token channel keeps working (halides + metals from unique keys)
@@ -84,8 +84,8 @@ class TestRobustness:
     def test_empty_doc(self):
         assert cs._ion_elements_of({}) == set()
 
-    def test_pre_f19_results_noop(self):
-        """A results.json written before F19 has no fragments/metals; the
+    def test_pre_union_results_noop(self):
+        """A results.json written before the metals channel existed has no fragments/metals; the
         union must be a strict no-op (no-move regression guarantee)."""
         doc = _doc(unique={
             "type:protein|atoms:60|residues:6|elements:C=30,H=40,K=1": {},

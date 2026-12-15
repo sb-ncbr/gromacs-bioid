@@ -1,5 +1,5 @@
 /**
- * Sortable table columns (UI pass 2026-12-01, the candidate tables). A click
+ * Sortable table columns. A click
  * on a column head cycles best first -> worst first -> BioID's own order.
  * "Best" is high for scores and percentages, low for e-values (`firstDir`).
  * Rows keep their original rank (`rank`, 1-based) so the "#" column still

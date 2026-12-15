@@ -77,12 +77,10 @@ class TestFragmentStore14976a:
 
 
 class TestFragmentStore16319:
-    """TOP+GRO fixture. Per-molecule segment contract (triaged 2026-10-20,
-    A' wave): MDAnalysis >= 2.9 names each molecule its own segment
-    ('SOL_1', ...), so the store holds one instance per molecule segment;
-    species aggregation lives in the molecules/discovery layer. The former
-    aggregated {'DPPC','SOL','Na','Cl'} expectations predated that parser
-    behavior (ledger entry 2026-10-02)."""
+    """TOP+GRO fixture. Per-molecule segment contract: MDAnalysis >= 2.9 names
+    each molecule its own segment ('SOL_1', ...), so the store holds one
+    instance per molecule segment; species aggregation lives in the
+    molecules/discovery layer (not aggregated {'DPPC','SOL','Na','Cl'})."""
 
     def test_instances_count(self, tmp_path: Path):
         store, _, _ = _build_store("tests/data/16319", tmp_path)

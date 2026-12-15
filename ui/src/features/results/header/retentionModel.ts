@@ -1,7 +1,7 @@
 /**
- * The run's expiry line (2026-11-17): when the run is deleted, and which
+ * The run's expiry line: when the run is deleted, and which
  * "keep longer" choices its owner has (none when the admin turned owner
- * changes off, 2026-12-01). Pure, for tests; RetentionLine.tsx renders it.
+ * changes off). Pure, for tests; RetentionLine.tsx renders it.
  */
 
 export interface RetentionInfo {

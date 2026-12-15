@@ -76,7 +76,7 @@ html[data-theme="custom"] {
   --color-tertiary-950: #123a20;
 
   /* ------------------------------------------------------------------ */
-  /* Run-results redesign semantic tokens (bioid_ui_handoff/tokens.json) */
+  /* Run-results semantic tokens */
   /* Light values here; dark below. Referenced as e.g. text-(--vm-high). */
   /* ------------------------------------------------------------------ */
   --vm-surface: #ffffff;

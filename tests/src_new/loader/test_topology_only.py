@@ -1,6 +1,6 @@
-"""dm1 audit (L2): a deposit with a topology but no coordinates (14 dm1
-deposits: .itp, .psf, .prmtop only) loads from the topology alone; the
-placeholder coordinates are marked so no stage uses them as geometry."""
+"""A deposit with a topology but no coordinates (.itp, .psf, .prmtop
+only) loads from the topology alone; the placeholder coordinates are marked
+so no stage uses them as geometry."""
 import shutil
 from pathlib import Path
 
@@ -8,7 +8,7 @@ import pytest
 
 pytest.importorskip("MDAnalysis")
 
-from tests.src_new.loader.test_chainless_topology_w31 import _run_results  # noqa: E402
+from tests.src_new.loader.test_chainless_topology import _run_results  # noqa: E402
 
 PSF = Path(__file__).resolve().parents[2] / "data" / "charmm_psf_pdb" / "system.psf"
 COORDINATE_SIGNATURES = {"pdb_protein", "pdb_backbone_protein", "topology_less_pdb", "ca_only_pdb",

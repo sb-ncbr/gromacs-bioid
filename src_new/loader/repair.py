@@ -15,7 +15,7 @@ from ..constants import KNOWN_RESIDUE_CODES
 from ..molecules.nucleic_acid import normalize_nucleic_resname
 from .repair_constants import ATOMTABLE_ELEMENTS_MASSES, ATOMTABLE_ELEMENT_MASS_CONFIDENCE_THRESHOLD
 
-# --- wave-2 item 5 (GitHub #2): element guessing order + ion residue names --
+# --- element guessing order + ion residue names ------------------------------
 # CHARMM / AMBER / GROMACS single-atom ion RESIDUE names. These are only
 # consulted for single-atom residues (an ion floating in solvent), so a ligand
 # carbon legitimately named "CD" can never be hit by 'CD': 'Cd'.
@@ -37,11 +37,11 @@ _ION_RESNAME_ELEMENTS = {
     'PB': 'Pb', 'AG': 'Ag', 'AU': 'Au',
 }
 
-# W3 A3 (BH-038/BH-045): element symbols that may come from a multi-atom
+# Element symbols that may come from a multi-atom
 # residue's atom NAME only when the name IS the symbol (plus optional
 # digits/prime), e.g. CL, CL1, BR2, FE, FE1. Deliberately EXCLUDED
 # (ambiguous with organic names): CA, CD, CE, NA, NB, NE, HG, HO, OS, PO,
-# SC, CO (B12 cobalt is collateral; topology mass rescues it).
+# SC, CO (vitamin B12 cobalt is collateral; topology mass rescues it).
 EXACT_NAME_ELEMENTS = {"CL": "Cl", "BR": "Br", "FE": "Fe", "ZN": "Zn",
                        "MG": "Mg", "MN": "Mn", "CU": "Cu", "NI": "Ni",
                        "SE": "Se"}
@@ -53,14 +53,14 @@ _ORGANIC_FIRST = set("CNOSPHFI")
 _MARTINI_NAMES = {"BB", "SC1", "SC2", "SC3", "SC4", "SC5", "PO4", "NC3",
                   "NH3", "CNO", "GL1", "GL2", "ROH", "W", "WF", "PW",
                   "BAS", "TP1", "C1", "R1",
-                  # 2026-11-21 (mdval audit item 8b): polarizable / big
+                  # Polarizable / big
                   # water beads, sphingosine/sterol/PIP head beads
                   # (not C2/C3/P1: atomistic ligand names)
                   "WP", "WM", "BW", "AM1", "AM2", "R2", "R3", "R4", "R5",
                   "T1A", "T2A", "NA+", "CL-"}
-# 2026-11-21 (mdval audit item 8b): Martini lipid tail beads C1A..C5B /
-# D2A..D4B (zenodo/10612097: a Martini membrane in polarizable water, only
-# 30% of its names were in the set above, so its beads became C/N/P atoms)
+# Martini lipid tail beads C1A..C5B /
+# D2A..D4B (a Martini membrane in polarizable water has only
+# ~30% of its names in the set above, so its beads would become C/N/P atoms)
 _MARTINI_TAIL_RE = re.compile(r"^[CD][1-6][A-D]$")
 
 
@@ -74,7 +74,7 @@ _MASS_MATCH_TOLERANCE = 0.5
 
 
 def _element_from_mass(mass: float) -> str | None:
-    """Nearest element by mass (wave-2 item 5): unambiguous for Cl/C, Na/N
+    """Nearest element by mass: unambiguous for Cl/C, Na/N
     and Ca/C — Ca (40.078) beats K (39.098) by ~1 u, so accurate force-field
     masses resolve correctly."""
     best, best_delta = None, None
@@ -88,7 +88,7 @@ def _element_from_mass(mass: float) -> str | None:
 
 
 def _mass_candidates(mass: float) -> list[str]:
-    """W3.1-2: element candidates allowing united-atom masses
+    """Element candidates allowing united-atom masses
     (``m ≈ M(E) + k·1.008``) and HMR heavy atoms (``−2.016`` per
     repartitioned hydrogen). Plain force-field masses match at k=0.
     Returns candidate symbols sorted by closeness."""
@@ -107,7 +107,7 @@ def _element_from_mass_name(mass: float, name: str | None) -> str | None:
     letter as the tie-breaker between candidates (AMBER Trp 'NE1' at
     HMR mass 11.99 is N, not C). Only the LEADING letter is used —
     two-letter prefixes would collide with elements (HE1->He, NE2->Ne,
-    the audit's `never-from-name` class)."""
+    elements that must never be derived from a name)."""
     cands = _mass_candidates(mass)
     if not cands:
         return None
@@ -121,7 +121,7 @@ def _element_from_mass_name(mass: float, name: str | None) -> str | None:
     return cands[0]
 
 
-# W3.1-2: atom TYPE to element decodes only exact ion-style types —
+# Atom TYPE to element decodes only exact ion-style types —
 # never substrings (amber aromatic nitrogen 'NA'/'NB' is not sodium;
 # OPLS 'opls_135' is not oxygen).
 _EXACT_TYPE_IONS = {
@@ -134,7 +134,7 @@ _EXACT_TYPE_IONS = {
 }
 
 
-# 2026-11-21 (mdval audit item 5): elements a NAME prefix may never yield —
+# Elements a NAME prefix may never yield —
 # the transuranics. Drude ion 'DSOD' in a two-atom SOD residue went
 # through the two-letter rule to 'Ds' (darmstadtium); no simulation atom is
 # one of these unless its topology mass says so (the mass rules still can).
@@ -143,9 +143,9 @@ _NEVER_FROM_NAME = frozenset({
     "Rf", "Db", "Sg", "Bh", "Hs", "Mt", "Ds", "Rg", "Cn", "Nh", "Fl",
     "Mc", "Lv", "Ts", "Og"})
 
-# 2026-11-21 (mdval audit item 5): pseudo particles — Drude oscillators,
+# Pseudo particles — Drude oscillators,
 # lone pairs, virtual sites — are force-field devices, not atoms. CHARMM
-# Drude inputs (zenodo 7916287/7932361) gave every POPC 60 of them
+# Drude inputs give every POPC 60 of them
 # (DC21.., LPOA..) and SWM4 water OM + DOH2; their blank elements broke
 # every RDKit signature ("Element '' not found"). They stay in the
 # universe (exports, atom indices) but leave the chemistry: elements and
@@ -164,7 +164,7 @@ _DRUDE_PARENT_MAX_A = 0.5
 
 
 def is_pseudo_particle(mass, element) -> bool:
-    """2026-11-21 (mdval audit item 5): the shared post-repair predicate.
+    """The shared post-repair predicate.
     Whatever find_pseudo_particles identified leaves repair with mass < 0.5
     and no element (_detach_pseudo_particles); the RDKit builders
     (_perceive_cache.real_atoms, net charge, cut counts) test atoms by it."""
@@ -181,7 +181,7 @@ def _masses_trusted(u) -> bool:
 
 
 def find_pseudo_particles(u) -> list[int]:
-    """2026-11-21 (mdval audit item 5): universe indices of pseudo particles.
+    """Universe indices of pseudo particles.
 
     With topology masses: mass < 0.5 (Drude 0.4, lone pairs and virtual
     sites 0) — and a real mass makes an atom real whatever its name. A
@@ -274,7 +274,7 @@ logger = logging.getLogger("base")
 
 
 def element_based_vdwradii(u: Universe) -> dict[str, float]:
-    """A-04 (red-team 3.2): per-TYPE vdw radius table from repaired ELEMENTS.
+    """Per-TYPE vdw radius table from repaired ELEMENTS.
 
     `DefaultGuesser(vdwradii=None)` looks radii up by atom *type*: a single
     unknown type in the whole universe (DUMMY for MW/EP/LP sites, Martini
@@ -285,7 +285,7 @@ def element_based_vdwradii(u: Universe) -> dict[str, float]:
 
     - mass < 0.5 atom (massless virtual site)  -> 0.0 (never bonds)
     - known repaired element (per 2.7 logic)   -> Bondi radius from MDA tables
-    - anything else                            -> 1.5 A audit fallback
+    - anything else                            -> 1.5 A fallback
     """
     from MDAnalysis.topology.tables import vdwradii as _Bondi
 
@@ -306,24 +306,23 @@ def element_based_vdwradii(u: Universe) -> dict[str, float]:
             el = ""
             if elements is not None and i < len(elements):
                 raw = str(elements[i]).strip()
-                el = raw.upper() if raw else ""  # BH-021: MDA table keys are
+                el = raw.upper() if raw else ""  # MDA table keys are
                 # UPPERCASE ('CL','ZN'); the old .capitalize() lookup missed
-                # every two-letter element and fell back to the 1.5 A audit
+                # every two-letter element and fell back to the 1.5 A
                 # radius (Zn 1.39, Cl 1.75 in the table).
             radius = float(_Bondi[el]) if el in _Bondi else 1.5
         radii[t] = radius
-        # 2026-11-29: MDAnalysis >= 2.8 looks the radius up by the UPPERCASED
+        # MDAnalysis >= 2.8 looks the radius up by the UPPERCASED
         # type; a lowercase type ('l': trjconv's truncated Cl element column)
         # was missing from the table, the guesser raised and the whole system
-        # got no bonds (MDposit 3213, 3425, 3522, 3548, 3617, 4659, 4660: one
-        # unidentified "protein" each). A type spelled so wins its own key.
+        # got no bonds. A type spelled so wins its own key.
         if str(t).upper() not in seen:
             radii.setdefault(str(t).upper(), radius)
     return radii
 
 
 def bonds_insufficient(u) -> bool:
-    """wave-2 item 6a/6c: 'enough bonds' predicate — fully bonded systems
+    """'Enough bonds' predicate — fully bonded systems
     exceed 0.25 bonds per atom (same threshold repair._has_sufficient_bonds
     uses). Partial CONECT (e.g. 1XJR) fails this and must get guessed
     bonds UNIONED in, not skipped."""
@@ -332,7 +331,7 @@ def bonds_insufficient(u) -> bool:
     return len(u.atoms.bonds) < u.atoms.n_atoms * 0.25
 
 
-# W3.1 item 11: metals whose coordination distance exceeds the covalent
+# Metals whose coordination distance exceeds the covalent
 # fudge cutoff (heme Fe-N ~2.0 A vs ~1.68 A cutoff with correctly typed
 # elements)
 _COORDINATION_METAL_ELEMENTS = frozenset({
@@ -342,7 +341,7 @@ _COORDINATION_CUTOFF_A = 2.6
 
 
 def bond_stranded_residue_metals(u, report=None) -> int:
-    """W3.1 item 11: bond stranded residue metals to their coordination
+    """Bond stranded residue metals to their coordination
     partners.
 
     A metal atom inside a MULTI-ATOM residue can end up with zero
@@ -416,14 +415,14 @@ def bond_stranded_residue_metals(u, report=None) -> int:
 def guess_bonds_union(u, vdwradii, fudge_factor: float, logger=logging,
                       exclude_atoms=None) -> int:
     """Guess bonds from coordinates and UNION them with the existing
-    (CONECT) bonds — the guesser must never drop authored bonds (wave-2
-    item 6a; 1XJR-type partial CONECT). MDAnalysis' guess_TopologyAttrs
+    (CONECT) bonds — the guesser must never drop authored bonds
+    (1XJR-type partial CONECT). MDAnalysis' guess_TopologyAttrs
     skips attributes that already exist, so the union dance is:
     snapshot → del → guess → re-add (re-add replaces). On guesser failure
     the original bonds are restored.
 
     exclude_atoms: universe indices that never get a GUESSED bond
-    (2026-11-21, mdval audit item 5: pseudo particles; None = find them).
+    (pseudo particles; None = find them).
 
     Returns the final bond count (0 only when truly nothing could be made).
     """
@@ -433,9 +432,9 @@ def guess_bonds_union(u, vdwradii, fudge_factor: float, logger=logging,
     if hasattr(u.atoms, 'bonds') and len(u.atoms.bonds):
         existing = {tuple(sorted((int(a), int(b)))) for a, b in u.atoms.bonds.indices}
     if coordinates_absent(u):
-        return len(existing)  # dm1 audit (L2): no geometry to guess from
+        return len(existing)  # No geometry to guess from
     from .coordinates import periodic_box
-    box = periodic_box(u)  # dm1 audit (L7): .gro-only loads, minimum image
+    box = periodic_box(u)  # .gro-only loads, minimum image
     try:
         if hasattr(u.atoms, 'bonds'):
             u.del_TopologyAttr('bonds')
@@ -465,7 +464,7 @@ def guess_bonds_union(u, vdwradii, fudge_factor: float, logger=logging,
                     u, existing | guessed, loose, vdwradii, fudge_factor)
             except Exception as exc:  # never fail a load over this
                 logger.warning(f"closing residues across box faces failed: {exc}")
-    # bughunt BH-020: a GUESSED bond between two different residues is
+    # A GUESSED bond between two different residues is
     # solvent-solvent contamination, not chemistry — two crystal waters
     # 1.4 A apart (alternate positions) became O=O and verified as
     # PubChem 977 (molecular oxygen) at 84. Never guess bonds across a
@@ -486,7 +485,7 @@ def guess_bonds_union(u, vdwradii, fudge_factor: float, logger=logging,
             }
         except Exception:
             pass  # no residue table (LAMMPS .data): unchanged behaviour
-    # 2026-11-21 (mdval audit item 5): a Drude particle 0.1 A from its
+    # A Drude particle 0.1 A from its
     # parent bonds to everything around it — pseudo particles get no
     # guessed bonds (before the hydrogen pruning, which must not prefer
     # a lone pair over the real partner).
@@ -500,16 +499,16 @@ def guess_bonds_union(u, vdwradii, fudge_factor: float, logger=logging,
         if excluded:
             guessed = {(a, b) for a, b in guessed
                        if a not in excluded and b not in excluded}
-    # 2026-11-21 (mdval audit item 4): a GUESSED H-H bond is never chemistry
+    # A GUESSED H-H bond is never chemistry
     # outside H2 — geminal hydrogens 0.5-1.2 A apart in a strained frame
-    # (CHARMM-GUI step5_input, YiiP_system.pdb) bonded to each other, and
-    # every POPE copy became its own species (figshare/8202149: 50 POPE
-    # variants, identification ran out of time). Authored bonds are kept.
+    # (CHARMM-GUI step5_input) bonded to each other, and
+    # every POPE copy would become its own species (dozens of POPE
+    # variants, so identification would run out of time). Authored bonds are kept.
     if guessed:
         guessed = _drop_guessed_hydrogen_pairs(u, guessed - existing) | (guessed & existing)
     union = sorted(existing | guessed)
     if union:
-        # wave-2 item 6b: a guessed proton can sit within fudge of several
+        # A guessed proton can sit within fudge of several
         # donors (cetirizine N-H...O class) — keep only the shortest bond
         # per hydrogen. Skipped when elements are unknown.
         pruned = _prune_multi_bonded_hydrogens(u, set(union))
@@ -520,7 +519,7 @@ def guess_bonds_union(u, vdwradii, fudge_factor: float, logger=logging,
 
 def _close_residues_across_faces(u, bonds: set, box, vdwradii,
                                  fudge_factor: float) -> set:
-    """dm2 coordinates check (2026-12-06): bonds that close a residue cut by
+    """Bonds that close a residue cut by
     a face of a box only loosely trusted (coordinates.periodic_box_loose).
 
     For every residue whose atoms fall into several fragments of `bonds`,
@@ -575,7 +574,7 @@ def _close_residues_across_faces(u, bonds: set, box, vdwradii,
 
 
 def _drop_guessed_hydrogen_pairs(u, guessed: set) -> set:
-    """2026-11-21 (mdval audit item 4): drop guessed H-H bonds when BOTH
+    """Drop guessed H-H bonds when BOTH
     hydrogens also bond a heavy atom (H2, or a hydrogen whose only partner
     is the other H, keeps its bond — no stranded atoms). Unchanged when the
     universe has no elements."""
@@ -601,7 +600,7 @@ def _drop_guessed_hydrogen_pairs(u, guessed: set) -> set:
 
 
 def _prune_multi_bonded_hydrogens(u, bond_pairs: set) -> set:
-    """wave-2 item 6b: the radius guesser can bond one hydrogen to several
+    """The radius guesser can bond one hydrogen to several
     donors (the proton lies within the vdw fudge of both N and O, e.g.
     cetirizine's N-H...O). Keep at most ONE bond per hydrogen — the
     shortest. Applies uniformly to authored+guessed bonds; atoms without
@@ -630,12 +629,12 @@ def _prune_multi_bonded_hydrogens(u, bond_pairs: set) -> set:
 @dataclass
 class RepairReport:
     elements_guessed: int = 0
-    # W3.1-2: provenance of the element assignment — "topology" (real
+    # Provenance of the element assignment — "topology" (real
     # topology/PDB element data), "repaired" (re-derived by us from
     # names/masses because the source was missing or parser-guessed),
     # or "coarse_grained_blank".
     elements_source: str = ""
-    # 2026-11-21 (mdval audit item 8b): the coarse-grained verdict itself
+    # The coarse-grained verdict itself
     # (run level), why, and the model family when recognisable ("Martini")
     coarse_grained: bool = False
     coarse_grained_reason: str = ""
@@ -643,17 +642,17 @@ class RepairReport:
     masses_guessed: int = 0
     names_fixed: int = 0
     bonds_guessed: int = 0
-    # W3.1 item 11: coordination bonds added to stranded residue
+    # Coordination bonds added to stranded residue
     # metals (heme Fe, chlorophyll Mg, Fe-S clusters)
     metal_coordination_bonds: int = 0
-    # 2026-11-21 (mdval audit item 5): pseudo particles (Drude, lone pairs,
+    # Pseudo particles (Drude, lone pairs,
     # virtual sites) kept out of the chemistry. pseudo_indices is the
     # facade's input (universe indices; not serialised, can be large).
     pseudo_particles: int = 0
     pseudo_particle_names: list[str] = field(default_factory=list)
     pseudo_bonds_removed: int = 0
     pseudo_indices: list[int] | None = None
-    # 2026-11-21 (mdval audit item 6c): atoms whose blank segment id was
+    # Atoms whose blank segment id was
     # named (segids_named: the label used)
     blank_segid_atoms: int = 0
     segids_named: str = ""
@@ -687,7 +686,7 @@ class TopologyRepair:
 
     def run(self) -> RepairReport:
         """Run all enabled repairs."""
-        # 2026-11-21 (mdval audit item 5): pseudo particles first — element,
+        # Pseudo particles first — element,
         # mass and bond guessing must all leave them alone.
         self._find_pseudo_particles()
         if self.config.loader.guess_missing_elements:
@@ -696,18 +695,18 @@ class TopologyRepair:
             self.guess_masses()
         if self.config.loader.guess_missing_names:
             self.fix_names()
-        # 2026-11-21 (mdval audit item 1): guess whenever the topology has
+        # Guess whenever the topology has
         # too few bonds (a PDB without CONECT), not only when asked;
         # guess_bonds() leaves sufficient authored bonds alone.
         if self.config.loader.guess_missing_bonds or not self._has_sufficient_bonds():
             self.guess_bonds()
-            # W3.1 item 11: a stranded metal inside a multi-atom residue
+            # A stranded metal inside a multi-atom residue
             # (heme Fe, chlorophyll Mg, Fe-S clusters) must be bonded to
             # its coordination partners — see bond_stranded_residue_metals.
             self.bond_stranded_residue_metals()
         self._detach_pseudo_particles()
 
-        # 2026-11-21 (mdval audit item 6c): a blank segment id gets a name
+        # A blank segment id gets a name
         # before the duplicates are split
         self._name_blank_segids()
         # Deduplicate segids to prevent protein and water chains from merging
@@ -716,7 +715,7 @@ class TopologyRepair:
         return self.report
 
     def _find_pseudo_particles(self) -> set[int]:
-        """2026-11-21 (mdval audit item 5) — see find_pseudo_particles."""
+        """See find_pseudo_particles."""
         if getattr(self, "_pseudo", None) is not None:
             return self._pseudo
         try:
@@ -743,7 +742,7 @@ class TopologyRepair:
         return self._pseudo
 
     def _detach_pseudo_particles(self) -> None:
-        """2026-11-21 (mdval audit item 5): pseudo particles end with a blank
+        """Pseudo particles end with a blank
         element and no bonds. The PSF bonds every Drude particle and lone
         pair to its parent; left in place, the facade's fragments (which
         leave the particles out) would see those as bonds cut at the
@@ -781,10 +780,10 @@ class TopologyRepair:
         logger.info(f"pseudo particles: {dropped} bonds to them removed")
 
     def _name_blank_segids(self) -> None:
-        """2026-11-21 (mdval audit item 6c): a PDB with some chain IDs blank
+        """A PDB with some chain IDs blank
         loads those atoms into segment '' (MDAnalysis names the segment
         'SYSTEM' only when EVERY chain ID is blank). The empty name crashed
-        the mmCIF writer (figshare 24161301: no system mmCIF, no selectors)
+        the mmCIF writer (no system mmCIF, no selectors)
         and made a segment file '.mmcif'. Name it 'SYSTEM' as MDAnalysis
         does, or SYSTEM_<k> when that is taken."""
         if not hasattr(self.u, 'segments') or len(self.u.segments) == 0:
@@ -838,14 +837,14 @@ class TopologyRepair:
         if not self._has_bonds():
             return False
         bond_count = len(self.u.atoms.bonds)
-        # 2026-11-21 (mdval audit item 5): pseudo particles are not atoms
+        # Pseudo particles are not atoms
         atom_count = self.u.atoms.n_atoms - len(self._find_pseudo_particles())
         # Loose heuristic: fully bonded systems typically exceed 0.25 bonds/atom.
         return bond_count >= atom_count * 0.25
 
     def guess_elements(self) -> int:
         """Guess missing elements. Returns count of atoms guessed."""
-        # W3.1-2: parser-GUESSED elements (ITP atom-type guessing etc.)
+        # Parser-GUESSED elements (ITP atom-type guessing etc.)
         # are untrusted — re-derive them from names/masses below.
         attr = getattr(self.u._topology, 'elements', None)
         self._elements_were_guessed = bool(
@@ -866,7 +865,7 @@ class TopologyRepair:
         if (self._elements_were_guessed or not has_elements_attr
                 or has_blanks or has_invalid):
             # Use custom fallback to fill in blanks/invalid — and to
-            # RE-DERIVE parser-guessed elements (W3.1-2: ITP atom-type
+            # RE-DERIVE parser-guessed elements (ITP atom-type
             # guessing is not evidence).
             logger.debug("Elements missing/blank/invalid/guessed, using custom fallback")
             self._guess_elements_fallback(
@@ -879,7 +878,7 @@ class TopologyRepair:
                 self._guess_elements_fallback()
 
         count_after = sum(1 for e in self.u.atoms.elements if self._is_valid_element(e)) if hasattr(self.u.atoms, 'elements') else 0
-        # v3.143 (A-11): intentionally blanked virtual sites ARE resolved
+        # Intentionally blanked virtual sites ARE resolved
         # (they carry no chemistry); count them with the real guesses.
         guessed = count_after - count_before + getattr(self, "_virtual_sites_blanked", 0)
         self.report.elements_guessed += guessed
@@ -892,7 +891,7 @@ class TopologyRepair:
         """Custom element guessing when MDAnalysis fails.
         Tries: atom name prefix → atom type prefix → mass match.
         Only fills in blank/invalid elements, preserves valid ones —
-        unless ``force_all`` (W3.1-2: parser-guessed elements are
+        unless ``force_all`` (parser-guessed elements are
         untrusted, re-derive every atom)."""
         n_atoms = self.u.atoms.n_atoms
         
@@ -907,7 +906,7 @@ class TopologyRepair:
         masses = list(self.u.atoms.masses) if hasattr(self.u.atoms, 'masses') else [None] * n_atoms
         resnames_arr = list(self.u.atoms.resnames) if hasattr(self.u.atoms, 'resnames') else [None] * n_atoms
 
-        # W3 A3 (BH-038/BH-045): mass provenance + once-per-universe
+        # Mass provenance + once-per-universe
         # coarse-grained detection. MDAnalysis name-derives guessed masses
         # on element-less PDB/GRO (`topology.masses.is_guessed`); those are
         # not evidence. CG systems keep elements blank entirely.
@@ -927,11 +926,11 @@ class TopologyRepair:
                 "elements left blank (no atomistic chemistry to guess)")
             logger.warning("coarse-grained topology detected (%s); elements left blank", _cg_why)
 
-        # wave-2 item 5: residue context for element guessing — single-atom
+        # Residue context for element guessing — single-atom
         # (ion) vs polymer residues decide the name-prefix strategy. Group by
-        # resindex (true residue identity, v3.143 A-02).
+        # resindex (true residue identity).
         resindex_arr = self.u.atoms.resindices if hasattr(self.u.atoms, 'resindices') else None
-        # 2026-11-21 (mdval audit item 5): real atoms only — a Drude ion
+        # Real atoms only — a Drude ion
         # (SOD + DSOD, CLA + DCLA) is a single-atom residue, not 'C' of CLA.
         pseudo = self._find_pseudo_particles()
         if resindex_arr is not None:
@@ -946,7 +945,7 @@ class TopologyRepair:
 
         for i in range(n_atoms):
             if i in pseudo:
-                # 2026-11-21 (mdval audit item 5): a pseudo particle has no
+                # A pseudo particle has no
                 # element ('DC21'/'LPOA' -> '', 'DSOD' -> Ds, 'OM' -> O before)
                 if elements[i]:
                     elements[i] = ""
@@ -971,7 +970,7 @@ class TopologyRepair:
                     elements[i] = element
                 elif names[i] is not None and str(names[i]).upper().strip().startswith(
                         ("MW", "EPW", "EP", "LP", "DP", "VS", "DUM")):
-                    # v3.143 (A-11/B-13): _guess_single_element returns '' for
+                    # _guess_single_element returns '' for
                     # virtual-site names — that's an INTENTIONAL blank (no
                     # chemistry), so replace the leftover invalid string.
                     elements[i] = ""
@@ -984,7 +983,7 @@ class TopologyRepair:
             self.u.atoms.elements = elements
 
     def _masses_with_drude_returned(self, masses: list) -> list:
-        """2026-11-21 (mdval audit item 5): a CHARMM Drude particle carries
+        """A CHARMM Drude particle carries
         0.4 u of its parent's mass (C 11.611, Cl 35.053, Na 22.590) and the
         united-atom/HMR mass rule read the remainder as S+3H for Cl and
         Mg-2H for Na. For element guessing only, each parent gets its
@@ -1018,7 +1017,7 @@ class TopologyRepair:
         return elem.strip().capitalize() in ATOMTABLE_ELEMENTS_MASSES
 
     def _looks_coarse_grained(self, masses_trusted: bool) -> tuple[bool, str]:
-        """W3 A3 (BH-038): once-per-universe coarse-grained detection.
+        """Once-per-universe coarse-grained detection.
 
         True when ANY holds:
          - trusted topology masses match an element for < 50% of atoms
@@ -1035,7 +1034,7 @@ class TopologyRepair:
             resnames0 = {str(r).strip().upper() for r in self.u.atoms.resnames}
         except Exception:
             resnames0 = set()
-        # W3.1-2: all-atom systems (incl. HMR — heavy masses shifted by
+        # All-atom systems (incl. HMR — heavy masses shifted by
         # −2.016/H) are NOT coarse-grained when their atom names are
         # organic and the residues are standard biomolecule residues.
         if names0:
@@ -1068,7 +1067,7 @@ class TopologyRepair:
             frac = sum(1 for nm in names if _is_martini_name(nm)) / max(n, 1)
             if frac > 0.5:
                 return True, f"martini bead names {frac:.0%}"
-        # 2026-11-21 (mdval audit item 8b): lipids of a dozen beads. An
+        # Lipids of a dozen beads. An
         # all-atom lipid has >= 50 atoms (united-atom POPE 52, C6 DHPC 60),
         # a Martini one 8-20 beads.
         lipid_sizes = self._lipid_residue_sizes()
@@ -1101,7 +1100,7 @@ class TopologyRepair:
         return sizes
 
     def _coarse_grained_model(self) -> str:
-        """2026-11-21 (mdval audit item 8b): 'Martini' when Martini bead
+        """'Martini' when Martini bead
         names make up a fifth of the atoms (Martini 2 and 3 share them),
         otherwise '' (an unrecognised coarse-grained model)."""
         try:
@@ -1121,7 +1120,7 @@ class TopologyRepair:
                               coarse_grained: bool = False) -> str:
         """Guess element for a single atom from multiple sources.
 
-        Wave-2 item 5 (GitHub #2): the old order (1-letter name prefix first,
+        The older order (1-letter name prefix first,
         then a 2-letter lookup that compared ``.upper()`` against title-case
         keys — i.e. NEVER matched — then atom type, mass LAST) turned CHARMM
         ions into wrong elements: SOD → S, CLA → C, NA → N, CL → C even with
@@ -1146,7 +1145,7 @@ class TopologyRepair:
                 return 'O'
             if name_upper.startswith('HW') or name_upper.startswith('H1') or name_upper.startswith('H2'):
                 return 'H'
-            # v3.143 (A-11/B-13): virtual sites / lone-pair / massless
+            # Virtual sites / lone-pair / massless
             # particles (TIP4P MW*, AMBER EPW, CGenFF LP*, Drude DP*) carry
             # NO chemistry. Guessing 'O' for MW turned TIP4P water into
             # H2O2 (hydrogen peroxide) for formula resolvers; leave them
@@ -1154,7 +1153,7 @@ class TopologyRepair:
             # keeps them out of composition and completeness checks.
             if name_upper.startswith(('MW', 'EPW', 'EP', 'LP', 'DP', 'VS', 'DUM')):
                 return ''
-            # 2026-11-21 (mdval audit item 5): SWM4/TIP4P 'OM' is the
+            # SWM4/TIP4P 'OM' is the
             # massless M site, not oxygen — unless the topology gives it
             # an atom's mass. Drude particles (D<parent>) need residue
             # context: find_pseudo_particles blanks them in the caller.
@@ -1162,7 +1161,7 @@ class TopologyRepair:
                     and not (mass_trusted and mass is not None and mass > 0.5)):
                 return ''
 
-        # W3 A3: coarse-grained systems keep elements blank upstream.
+        # Coarse-grained systems keep elements blank upstream.
         if coarse_grained:
             return ''
 
@@ -1171,7 +1170,7 @@ class TopologyRepair:
         # element-less PDB/GRO: trusting them inverted every ambiguity
         # (IRE CAL -> Ca, HEM NA -> Na, Martini -> Sc/Po).
         if mass_trusted and mass is not None and mass > 0.5:
-            # W3.1-2: united-atom/HMR-aware mass rule, name breaks ties.
+            # United-atom/HMR-aware mass rule, name breaks ties.
             elem = _element_from_mass_name(float(mass), name)
             if elem:
                 return elem
@@ -1189,7 +1188,7 @@ class TopologyRepair:
             if ion:
                 return ion
 
-        # 4. Name prefixes, residue-context aware (W3 A3 restructure):
+        # 4. Name prefixes, residue-context aware:
         #    4a. exact-name allowlist ^(CL|BR|FE|ZN|MG|MN|CU|NI|SE)digit*'?$;
         #    4b. organic first letter (C N O S P H F I) after leading digits;
         #    4c. the legacy residue-capitalisation ladder — but NEVER a
@@ -1232,7 +1231,7 @@ class TopologyRepair:
                 return prefix
 
         # 5. From atom type: exact ion-style types only — never
-        # substrings (W3.1-2: amber 'NA' is aromatic N, not sodium;
+        # substrings (amber 'NA' is aromatic N, not sodium;
         # SDS/OPLS 'opls_*' says nothing reliable) then first letter.
         if atom_type:
             t = atom_type.strip().upper()
@@ -1242,7 +1241,7 @@ class TopologyRepair:
                 return t[0]
 
         # 6. From mass (only when topology-trusted; name-derived masses on
-        # element-less PDB/GRO are not evidence - W3 A3).
+        # element-less PDB/GRO are not evidence).
         if mass_trusted and mass is not None:
             for elem, elem_mass in ATOMTABLE_ELEMENTS_MASSES.items():
                 if abs(elem_mass - mass) <= ATOMTABLE_ELEMENT_MASS_CONFIDENCE_THRESHOLD:
@@ -1288,7 +1287,7 @@ class TopologyRepair:
             masses = [0.0] * n_atoms
 
         elements = list(self.u.atoms.elements) if hasattr(self.u.atoms, 'elements') else [None] * n_atoms
-        # 2026-11-21 (mdval audit item 5): a virtual site's 0 is its mass
+        # A virtual site's 0 is its mass
         # (SWM4 OM became 16 u once guessed as O)
         pseudo = self._find_pseudo_particles()
         for i in range(n_atoms):
@@ -1320,10 +1319,9 @@ class TopologyRepair:
         # O(n) loop: atomgroup.resids[i]/resnames[i] per-iteration triggers a
         # full-array materialization per access (O(n^2)) — measured 60.6 s on
         # an 82k-atom GROMACS TPR fixing 0 names; hoisted form is sub-second
-        # (empirical A'-wave diagnosis, 2026-10-20).
         resids_arr = self.u.atoms.resids if hasattr(self.u.atoms, 'resids') else None
         resnames_arr = self.u.atoms.resnames if hasattr(self.u.atoms, 'resnames') else None
-        # v3.143 (red-team A-02): group by true residue identity (resindex),
+        # Group by true residue identity (resindex),
         # not (resid, resname) — homo-oligomers / per-chain numbering must not
         # have chain B atoms renamed (name CA needed intact for ca_only_pdb).
         resindex_arr = self.u.atoms.resindices if hasattr(self.u.atoms, 'resindices') else None
@@ -1364,9 +1362,9 @@ class TopologyRepair:
     def guess_bonds(self) -> int:
         """Guess bonds from positions using DefaultGuesser.
 
-        Wave-2 item 6a: guess when bonds are INSUFFICIENT, not only when
-        absent — partial CONECT coverage (1XJR class) got no guessing at
-        all before, leaving later topology consumers disconnected. Guessed
+        Guess when bonds are INSUFFICIENT, not only when
+        absent — partial CONECT coverage (1XJR class) would otherwise get no
+        guessing at all, leaving later topology consumers disconnected. Guessed
         bonds are UNIONED with the authored CONECT set (never replaced)."""
         if self._has_sufficient_bonds():
             return 0
@@ -1385,7 +1383,7 @@ class TopologyRepair:
         return count
 
     def bond_stranded_residue_metals(self) -> int:
-        """W3.1 item 11 — see the module-level function."""
+        """See the module-level function."""
         return bond_stranded_residue_metals(self.u, self.report)
 
     def _deduplicate_segids(self) -> None:

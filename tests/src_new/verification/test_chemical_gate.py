@@ -1,4 +1,4 @@
-"""F7 chemical-verification gate tests (skeleton-FP corroboration). No network."""
+"""Chemical-verification gate tests (skeleton-FP corroboration). No network."""
 
 from __future__ import annotations
 
@@ -198,7 +198,7 @@ def test_chebi_caches_and_reuses(monkeypatch, tmp_path):
 
 
 def test_high_skeleton_outranks_high_consensus():
-    """F13 rerank: skeleton-proximity now dominates ranking over consensus."""
+    """Rerank: skeleton-proximity now dominates ranking over consensus."""
     mgr, reg = _mk_manager()
     # CID-A: high consensus but structurally distant; CID-B: low consensus, correct
     reg.get_fetcher.return_value.fetch.side_effect = lambda nid, it: (

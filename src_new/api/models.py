@@ -7,7 +7,7 @@ from typing import Any, Dict, List, Optional, Union
 from pydantic import BaseModel, Field
 
 
-# 2026-11-21 (mdval audit item 7): next to `status` (which stays "success"
+# Next to `status` (which stays "success"
 # for a partial run) in the status, summary and run list (completeness.state).
 COMPLETENESS = ("How complete a successful run is: complete, partial (a stage ran out of time, "
                 "see partial_stages) or incomplete (remote lookups failed, see incomplete); "
@@ -77,7 +77,7 @@ class EventItem(BaseModel):
 
 
 class RunStageProgress(BaseModel):
-    """Per-molecule identification progress (v3.143, BACKEND_GAPS G2).
+    """Per-molecule identification progress.
 
     Computed read-side from persisted state: a segment is "searched"
     once its identifiers block exists, "searching" while the
@@ -151,7 +151,7 @@ class AttemptInfo(BaseModel):
 
 
 class RestartInfo(BaseModel):
-    """2026-11-23: a time the run's worker shut down mid-run (redeploy,
+    """A time the run's worker shut down mid-run (redeploy,
     scale-down) and the run was queued again under the same run id. Not an
     attempt: it is not counted against the automatic retries."""
 
@@ -171,7 +171,7 @@ class RunStatusResponse(BaseModel):
     critical_errors: List[ErrorItem] = Field(default_factory=list, description="List of critical errors")
     events: List[EventItem] = Field(default_factory=list, description="List of events")
     updated_at: Optional[str] = Field(None, description="ISO 8601 timestamp when results were last updated")
-    # v3.143 (BACKEND_GAPS G2): additive — null while identification has
+    # Additive — null while identification has
     # no segments planned yet (pre-analysis / no identifiable molecules).
     progress: Optional[RunStageProgress] = Field(
         None, description="Per-segment identification progress")
@@ -219,7 +219,7 @@ class MoleculeInstanceInfo(BaseModel):
     """Information about a molecule instance."""
 
     segment_ids: List[str] = Field(default_factory=list, description="Segment ids of the copies")
-    # v3.143 (BACKEND_GAPS G7): additive — the full segment list of the
+    # Additive — the full segment list of the
     # unique group (all identical instances, e.g. chains A–D), as stored
     # under fragments/unique/<key>/segment_names. segment_ids remains the
     # representative instance's segments for legacy consumers; empty on
@@ -247,7 +247,7 @@ class MoleculeSummaryResponse(BaseModel):
 
 
 class RenderSegmentSelector(BaseModel):
-    """Per-segment selector into the system mmCIF (BACKEND_GAPS G9, additive).
+    """Per-segment selector into the system mmCIF (additive).
 
     Persisted at export under ``render/segment_selectors``.
     ``atom_index_ranges`` are merged ``[start, end_exclusive)`` ranges of
@@ -286,13 +286,13 @@ class RenderPathsResponse(BaseModel):
     geometry: Optional[Dict[str, Any]] = Field(
         None,
         description=(
-            "Geometry status of the exported system mmCIF (v3.139). Keys: status "
+            "Geometry status of the exported system mmCIF. Keys: status "
             "('ok'|'degenerate'|'unknown'), density_a3_per_atom, atom_count, span. "
-            "Absent for runs predating the scale-guard wave — the UI falls back "
+            "Absent for older runs — the UI falls back "
             "to its client-side probe."
         ),
     )
-    # v3.143 (BACKEND_GAPS G9, additive): per-segment selectors into the
+    # Additive: per-segment selectors into the
     # system mmCIF, persisted at export. Empty for runs predating the
     # selector export — the UI keeps its chain-id highlight fallback.
     segment_selectors: Dict[str, RenderSegmentSelector] = Field(
@@ -301,7 +301,7 @@ class RenderPathsResponse(BaseModel):
 
 
 class ExampleRun(BaseModel):
-    """One landing-page example card (v3.137)."""
+    """One landing-page example card."""
 
     run_id: str
     title: str
@@ -382,13 +382,13 @@ class VerifiedHitItem(BaseModel):
         None, description="0-100: how well the record is annotated (names, organism, references)"
     )
     final_confidence: Optional[float] = Field(None, description="0-100: summary of the evidence that this record is this molecule (resolver support, measured similarity, annotation quality); not a probability. Labels: >= 80 high, >= 50 medium")
-    # v3.143 (D-17): additive — without a segment filter the endpoint
+    # Additive — without a segment filter the endpoint
     # concatenates all segments' hits into one list; each item now carries
     # its own segment (None for legacy single-segment payloads).
     segment: Optional[str] = Field(None, description="The molecule it identifies")
     is_verified: bool = Field(..., description="Passed verification; rejected hits say why in rejection_reason")
     rejection_reason: Optional[str] = Field(None, description="Why verification rejected it")
-    # v3.143 (BACKEND_GAPS G5): additive — display metadata threaded by the
+    # Additive — display metadata threaded by the
     # verification manager from already-fetched annotation payloads; null
     # for older runs and unsupported ident types (UI falls back to db+id).
     name: Optional[str] = Field(None, description="What the record is, e.g. the protein or compound name")
@@ -479,8 +479,8 @@ class RunSummaryResponse(BaseModel):
     started_at: Optional[str] = Field(None, description="ISO 8601 timestamp when pipeline started")
     finished_at: Optional[str] = Field(None, description="ISO 8601 timestamp when pipeline finished")
     input_kind: Optional[str] = Field(None, description="How the input was read: tpr, gro, amber, charmm, lammps, pdb, cif, ...")
-    # v3.143 (BACKEND_GAPS G1): additive — passthrough of the custom run
-    # name persisted in results.json since v3.137; null for older runs.
+    # Additive — passthrough of the custom run
+    # name persisted in results.json; null for older runs.
     run_name: Optional[str] = Field(None, description="Custom run name provided at submission")
     task_count: int = Field(..., description="Number of pipeline stages")
     warning_count: int = Field(..., description="Number of warnings (see /status)")

@@ -259,12 +259,12 @@ def test_results_manager_migrates_legacy_shape_on_load(tmp_path: Path) -> None:
 
 
 # ---------------------------------------------------------------------------
-# OQ-2 (ruling 2026-10-05): critical_errors lifecycle semantics
+# critical_errors lifecycle semantics
 #   requeue(resume) = errors KEPT ; delete+requeue(clean re-run) = errors CLEARED
 # ---------------------------------------------------------------------------
 
 
-def test_oq2_resume_reopen_keeps_critical_errors(tmp_path: Path) -> None:
+def test_resume_reopen_keeps_critical_errors(tmp_path: Path) -> None:
     """Resume semantic: re-instantiating the manager on an existing
     results.json preserves prior critical_errors (the 'keep them' side)."""
     results_path = tmp_path / "run" / "results.json"

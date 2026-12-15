@@ -1,4 +1,4 @@
-"""CHARMM/NAMD loading coverage (loading-strategy widening, Phase 1).
+"""CHARMM/NAMD loading coverage.
 
 Covers discovery (kind detection, {psf,pdb} -> CHARMM precedence over the
 generic PDB branch, psf-only honest-failure decision), strategy validation /
@@ -88,7 +88,7 @@ class TestCharmmDiscovery:
 
     def test_psf_only_decision_warns_and_loads_topology_only(self, tmp_path: Path):
         """psf with no coordinate source: CHARMM decision + warning; it loads
-        from the topology alone (dm1 audit L2: was an honest failure)."""
+        from the topology alone (previously an honest failure)."""
         d = tmp_path / "psf_only"
         d.mkdir()
         shutil.copy(PSF_PDB_DIR / "system.psf", d / "system.psf")

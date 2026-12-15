@@ -1,4 +1,4 @@
-"""Is a run incomplete for reasons another attempt could fix? (2026-11-18)
+"""Is a run incomplete for reasons another attempt could fix?
 
 A finished run can lack answers because a remote database was down, busy or
 slow, or because a stage ran out of time. Those gaps are already recorded as
@@ -67,8 +67,8 @@ def is_incomplete(data: dict[str, Any]) -> bool:
     return bool(gaps(data))
 
 
-# 2026-11-21 (mdval audit item 7): a run cut by a stage's time budget used to
-# end plain "success", and the run list and API clients (mdval reads only
+# A run cut by a stage's time budget used to
+# end plain "success", and the run list and API clients (that read only
 # `status`) could not tell it from a complete one. `status` keeps its values;
 # `completeness` says how complete a successful run is:
 #   partial    - a stage ran out of time (partial_stages), its results are partial

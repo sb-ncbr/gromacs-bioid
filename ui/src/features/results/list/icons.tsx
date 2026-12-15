@@ -1,8 +1,8 @@
 /**
- * Confidence-status and molecule-kind icons (SPEC.md §4; icons/icons.json).
+ * Confidence-status and molecule-kind icons.
  *
  * Lucide provides status-high/waiting/searching/searched/not-searched/failed
- * and several kinds; the handoff's custom SVGs cover the ones with no Lucide
+ * and several kinds; custom SVGs cover the ones with no Lucide
  * equivalent (status-medium/low/exact, kind-protein/lipid/unknown) — copied
  * verbatim, stroke="currentColor", aria-hidden by default.
  */
@@ -90,7 +90,7 @@ export const CONFIDENCE_ICONS: Record<IconKey, Svg | LucideIcon> = {
   failed: CircleX,
 };
 
-/** Icon colour role per confidence key (SPEC.md §4 — colour only reinforces). */
+/** Icon colour role per confidence key. */
 export const CONFIDENCE_COLOR: Record<"high" | "medium" | "low" | "none" | "exact", string> = {
   high: "text-(--vm-high)",
   medium: "text-(--vm-medium)",

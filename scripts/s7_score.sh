@@ -1,21 +1,20 @@
 #!/bin/bash
-# The paper's S7 pass (campaign_stats.py --full --sim) for one campaign arm,
-# sharded across the repository-worker pods (idle after a rerun), using the
-# scripts inside the deployed image (/app/scripts: the F-7 similarity
-# engine). Successor of bioid_bughunt/scripts/g1_exports/{recompute_final,
-# s7_verified}.sh, which ran on the retired bat3-ceitec-bat3-worker pods.
+# The similarity-scoring pass (campaign_stats.py --full --sim) for one campaign
+# arm, sharded across the repository-worker pods (idle after a rerun), using
+# the scripts inside the deployed image (/app/scripts: the similarity
+# engine).
 #
-#   ARM=g2 [VERIFIED=1] [N=8] DATABASE_URL=postgresql://... s7_score.sh launch
-#   ARM=g2 [VERIFIED=1] s7_score.sh status
-#   ARM=g2 [VERIFIED=1] s7_score.sh merge OUT.json
+#   ARM=<arm> [VERIFIED=1] [N=8] DATABASE_URL=postgresql://... s7_score.sh launch
+#   ARM=<arm> [VERIFIED=1] s7_score.sh status
+#   ARM=<arm> [VERIFIED=1] s7_score.sh merge OUT.json
 #
 # VERIFIED=1 = S7_VERIFIED_ONLY (verified hits only, BioID's order: the
-# paper's headline table). REVALIDATE_ZEROS=1 recomputes cached 0.0
-# similarities as they are read (GitHub #36) - back up
+# headline table). REVALIDATE_ZEROS=1 recomputes cached 0.0
+# similarities as they are read - back up
 # /data/validation/sim_cache/pairs.jsonl first.
 set -eu
-NS=${NS:-ceitec-biodata-ns}
-ARM=${ARM:?set ARM (e.g. g2)}
+NS=${NS:?set NS to the Kubernetes namespace}
+ARM=${ARM:?set ARM (campaign arm name)}
 VERIFIED=${VERIFIED:-1}
 TAG=$([ "$VERIFIED" = 1 ] && echo s7v || echo s7f)_$ARM
 T=/data/validation/rerun-$ARM/s7

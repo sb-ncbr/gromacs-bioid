@@ -1,6 +1,6 @@
 """Server-side display-name helpers for segment metadata.
 
-BACKEND_GAPS G3: mirrors the UI's client-side derivation EXACTLY
+Mirrors the UI's client-side derivation EXACTLY
 (ui/src/features/results/viewmodel/derive.ts — stripSeg / chainOf /
 baseName), so the redesigned page can flip from client-side munging to
 the additive `display_name` / `chain` keys without any visible change.

@@ -33,7 +33,7 @@ def _safe(val, default="."):
     return str(val).strip()
 
 
-# 2026-11-21 (mdval audit item 6c): chain id for an atom whose segid is
+# Chain id for an atom whose segid is
 # blank. Repair names blank segments (TopologyRepair._name_blank_segids);
 # this keeps the writer alive when one gets here anyway — Biopython's
 # mmCIF writer indexes val[0] and crashed the whole system export on ''.
@@ -119,7 +119,7 @@ def _build_biopython_structure(universe: MDAnalysis.Universe, filter_segment: st
     """Build a Biopython Structure from an MDAnalysis Universe.
 
     residue_ids, when given, is filled with atom index -> (chain id,
-    written auth_seq_id, insertion code) for the G9 residue-range selectors.
+    written auth_seq_id, insertion code) for the residue-range selectors.
     positions, when given, replaces the universe positions (indexed by atom
     index; input_image_positions)."""
     if not BIOPYTHON_AVAILABLE:
@@ -149,7 +149,7 @@ def _build_biopython_structure(universe: MDAnalysis.Universe, filter_segment: st
             chain = chains[chain_id]
         
         resid = int(atom.resid) if hasattr(atom, 'resid') else 0
-        # v3.143 (A-14): key the cache by true residue identity — (resid,
+        # Key the cache by true residue identity — (resid,
         # resname) collides across chains, so chain B's MET-1 landed in chain
         # A's residue and Biopython raised 'Atom N defined twice' on every
         # homo-oligomer whole-system export (recorded as system_export_failed).
@@ -184,10 +184,10 @@ _ICODE_FALLBACK = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 def _free_residue_id(chain, resid: int, icode) -> tuple:
     """Biopython residue id (hetfield, resseq, icode) not yet used in chain.
 
-    g1 (2026-11-06, 3PTB trypsin): the insertion code was dropped, so
-    chymotrypsin-numbered 184/184A became two (' ', 184, ' ') residues and
-    Biopython aborted the WHOLE system export ("defined twice") — no system
-    mmCIF, no protein segment export, no G9 selectors. The deposited icode
+    Dropping the insertion code would turn chymotrypsin-numbered 184/184A
+    (e.g. 3PTB trypsin) into two (' ', 184, ' ') residues and Biopython would
+    abort the WHOLE system export ("defined twice"): no system mmCIF, no
+    protein segment export, no selectors. The deposited icode
     is kept; any remaining clash (two molecules sharing a number in one
     chain) gets the first free insertion letter instead of failing."""
     code = str(icode or "").strip()[:1] or " "
@@ -260,7 +260,7 @@ def _segment_atoms(facade, segment: str):
 
 
 def _segment_selectors(facade: LoadedUniverse, residue_ids: dict | None = None) -> dict[str, dict]:
-    """Per-segment selectors into the exported system mmCIF (BACKEND_GAPS G9).
+    """Per-segment selectors into the exported system mmCIF.
 
     ``_build_biopython_structure`` groups atoms into chains by segid
     (first-seen order), and Biopython's MMCIFIO renumbers
@@ -295,10 +295,10 @@ def _segment_selectors(facade: LoadedUniverse, residue_ids: dict | None = None) 
             row_of_atom[aidx] = row
             row += 1
 
-    # W3 A2/B4 (BH-002): each segment's OWN atoms — a segid can hold several
+    # Each segment's OWN atoms — a segid can hold several
     # species (chain + stray atom); selecting by segid would leak a virtual
     # sibling's atoms into the parent's ranges (cytc: HEM Fe -> B__v1 inside
-    # seg B). G9 follow-up (user 2026-11-06): ALL copies of the molecule, so
+    # seg B). ALL copies of the molecule are included, so
     # 145 POPC / 62 crystal waters colour fully, not just the first copy.
     universe_segids = {str(s) for s in universe.atoms.segids}
     seg_atoms: dict[str, object] = {}
@@ -369,7 +369,7 @@ def export_system_mmcif(facade: LoadedUniverse, output_path: Path, results: Resu
     if results is not None:
         results.add_artifact("SYSTEM", output_path, description="Whole-system mmCIF export", kind="mmcif")
         results.set_data("exports/system_mmcif", str(output_path))
-        # v3.143 (BACKEND_GAPS G9, additive): per-segment selectors into the
+        # Per-segment selectors into the
         # system mmCIF (auth chain + exact atom-index ranges; 0-based
         # universe atom id = _atom_site.id). Best-effort: selector failure
         # must not fail the export.
@@ -391,13 +391,13 @@ def export_segment_mmcif(facade: LoadedUniverse, segment_name: str, output_path:
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     
-    # v3.143 (A-14): virtual segments carry the PARENT segid on their atoms —
+    # Virtual segments carry the PARENT segid on their atoms —
     # filtering the universe by the virtual name matched nothing and wrote
     # empty mmCIFs; export the facade's fragment directly instead.
     if segment_name is not None and segment_name not in set(facade.universe.segments.segids):
         structure = _build_biopython_structure_from_atoms(facade.get_fragment(segment_name))
     else:
-        # A-13 (red-team 3.8): vectorized mask first — no all-universe Python
+        # Vectorized mask first — no all-universe Python
         # iteration per segment (was O(S x N))
         seg_atoms = facade.universe.atoms[facade.universe.atoms.segids == segment_name]
         structure = _build_biopython_structure(seg_atoms)

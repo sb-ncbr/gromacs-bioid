@@ -17,8 +17,7 @@ logger = logging.getLogger("base")
 
 def _normalised(composition: dict) -> dict:
     """A single atom's element in its standard case: ions typed in capitals
-    (CL, ZN) gave formulas PubChem rejects with HTTP 500 (g2 entries
-    2071-2119). Molecules keep their raw symbols: there a capital pair is
+    (CL, ZN) gave formulas PubChem rejects with HTTP 500. Molecules keep their raw symbols: there a capital pair is
     usually a leaked atom type (AMBER NA is an aromatic N, not sodium)."""
     if len(composition) != 1 or sum(composition.values()) != 1:
         return composition
@@ -63,7 +62,7 @@ class MolecularFormulaGenerator(SignatureGenerator):
                     composition[elem] = composition.get(elem, 0) + 1
         composition = _normalised(composition)
         
-        # bughunt BH-001: heavy-only water. A crystallographic water typed
+        # Heavy-only water. A crystallographic water typed
         # WATER whose hydrogens were simply not resolved still IS water —
         # emit the H2O formula instead of "O" so the water identity path
         # can fire (crystal waters used to answer ELEMENT O at 100).
@@ -78,7 +77,7 @@ class MolecularFormulaGenerator(SignatureGenerator):
                 and composition.get("H", 0) + composition.get("D", 0) < 2):
             return "H2O"
 
-        # B-10 (red-team 4.4): united-atom masses carry their implicit H;
+        # United-atom masses carry their implicit H;
         # without this cholesterol queries as "C27O". Mass-less H-less
         # systems (open-valence mode) keep raw counts: an implicit-H count
         # cannot be inferred without perception.
@@ -88,14 +87,14 @@ class MolecularFormulaGenerator(SignatureGenerator):
             if inferred_h:
                 composition["H"] = composition.get("H", 0) + inferred_h
         
-        # v3.143 (B-16): Hill system — C first, H second, then alphabetical
+        # Hill system — C first, H second, then alphabetical
         # (no C: fully alphabetical). The local PubChem mirror normalises to
         # Hill, and ChEMBL's exact-string lookup was missing every compound
         # containing B/Br/Cl/F because our output was plain alphabetical.
         def _hill_order(elems):
-            # Deploy-gate fix (v3.143-b1 E2E): the no-carbon branch previously
-            # did rest.remove("H") on a list that excludes H -> water crashed
-            # the generator ('list.remove(x)' error on TIP3). Hill without C
+            # The no-carbon branch must not
+            # do rest.remove("H") on a list that excludes H (water would crash
+            # the generator with a 'list.remove(x)' error). Hill without C
             # is plain alphabetical (H2O -> H,O).
             if "C" in elems:
                 out = ["C"] + (["H"] if "H" in elems else [])
@@ -116,7 +115,7 @@ class MolecularFormulaGenerator(SignatureGenerator):
 
 
 class MolecularFormulaHeavyGenerator(MolecularFormulaGenerator):
-    """B-10: heavy-atom formula variant, emitted ONLY for H-deficient
+    """Heavy-atom formula variant, emitted ONLY for H-deficient
     (united-atom / H-less) fragments so resolvers keep the raw counted
     string next to the H-inferred canonical one."""
 

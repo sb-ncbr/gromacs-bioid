@@ -1,6 +1,6 @@
 /**
- * When the run will be deleted (2026-11-17). Its owner changes that here,
- * and only here (2026-12-01: not at submission), when the admin allows it:
+ * When the run will be deleted. Its owner changes that here,
+ * and only here (not at submission), when the admin allows it:
  * the line then reads "... Click to change" and opens a dialog with the
  * choices that extend the expiry. Hidden until the run has finished.
  */

@@ -120,14 +120,14 @@ class IDSMResolver(IdentifierResolver):
         Raises:
             IdentifierResolutionError: If resolution fails.
         """
-        # v3.143 (red-team C-17): RETIRED. "Identity" was Tanimoto == 1.0,
+        # RETIRED. "Identity" was Tanimoto == 1.0,
         # which lumps stereoisomers, isotopologues, tautomers and charge
-        # forms (live probe: L-alanine -> 141 PubChem CIDs as 'identity').
+        # forms (L-alanine -> 141 PubChem CIDs as 'identity').
         # Exact matches still surface through the SIMILARITY channel with
         # score 100, where they compete on evidence — not on a mislabeled
         # identity belief bump. Real identity here is defined by full
         # InChIKey equality, which the inchikey resolvers already provide.
-        logger.debug("IDSM identity lookup retired (Tanimoto 1.0 is not identity, C-17)")
+        logger.debug("IDSM identity lookup retired (Tanimoto 1.0 is not identity)")
         return []
 
     def _resolve_similarity(self, signature: str, working_directory: str) -> list[tuple[str, float]]:
@@ -145,8 +145,8 @@ class IDSMResolver(IdentifierResolver):
         """
         # Decode SELFIES to SMILES if needed
         smiles = self._decode_selfies(signature)
-        # 2026-11-21 (mdval audit item 6): an impossible valence is declined
-        # here (IDSM answered QueryBadFormed, "too high atom valence")
+        # An impossible valence is declined
+        # here (IDSM answers QueryBadFormed, "too high atom valence")
         reason = refusal(smiles)
         if reason:
             logger.info(f"{self.name}: query declined ({reason})")
@@ -173,7 +173,7 @@ class IDSMResolver(IdentifierResolver):
         Returns:
             SMILES string.
         """
-        # 2026-11-21 (mdval audit item 6): by the signature type, not by
+        # By the signature type, not by
         # '[' in the string (bracket atoms are SMILES too)
         return query_smiles(signature, getattr(self, "_signature_type", None))
 
@@ -301,8 +301,8 @@ def idsm_fetch_similarity_match(
                 else:
                     ret.append(id_val)
 
-        # v3.143 (red-team C-23): cap + rank client-side as well — aspirin@0.8
-        # flooded 3430 rows (2878 CIDs) into the candidate window.
+        # Cap + rank client-side as well — aspirin@0.8
+        # would flood 3430 rows (2878 CIDs) into the candidate window.
         if include_similarity:
             ret.sort(key=lambda t: t[1], reverse=True)
         return ret[:200]

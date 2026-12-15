@@ -1,11 +1,10 @@
 /**
  * Human-readable names, groups, and file extensions for signature generators.
  *
- * Source of truth: .tmp/tasks/ui-rework/CONTEXT.md ("Display mappings" section).
  * Unknown generator keys fall back to a title-cased rendering of the raw key.
  */
 
-/** Exact human names keyed by generator id (CONTEXT human-names table). */
+/** Exact human names keyed by generator id (human-names table). */
 const HUMAN_NAMES: Record<string, string> = {
   smiles: "SMILES",
   smiles_not_sanitized: "SMILES (raw)",

@@ -1,5 +1,5 @@
 """Repository-queue campaign runs read a campaign input directory in place
-(g2 rerun): token-gated, confined to BAT3_CAMPAIGN_INPUT_ROOT, linked into
+(campaign rerun): token-gated, confined to BAT3_CAMPAIGN_INPUT_ROOT, linked into
 the run's own input directory."""
 import os
 
@@ -33,13 +33,13 @@ def env(tmp_path, monkeypatch):
 
 def test_campaign_input_links_files_and_queues_repository(env):
     c, runs, campaign, token = env
-    r = c.post("/api/v1/runs?run_id=g2-1234", data={"queue": "repository", "campaign_input": "1234/input"},
+    r = c.post("/api/v1/runs?run_id=camp-1234", data={"queue": "repository", "campaign_input": "1234/input"},
                headers={"X-Queue-Token": token})
     assert r.status_code == 200, r.text
-    linked = runs / "g2-1234" / "input" / "structure.pdb"
+    linked = runs / "camp-1234" / "input" / "structure.pdb"
     assert linked.is_symlink() and linked.resolve() == (campaign / "1234/input/structure.pdb").resolve()
     assert c.sent[-1]["queue"] == "validation.repo.celery"
-    assert c.sent[-1]["kwargs"]["input_dir"] == str(runs / "g2-1234" / "input")
+    assert c.sent[-1]["kwargs"]["input_dir"] == str(runs / "camp-1234" / "input")
 
 
 @pytest.mark.parametrize("rel", ["../outside", "/etc", "1234/../../outside", "9999/input", ""])

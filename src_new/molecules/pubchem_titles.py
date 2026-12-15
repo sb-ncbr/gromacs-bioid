@@ -1,6 +1,6 @@
 """PubChem compound titles (common names) beside the local mirror.
 
-UI pass 2026-11-07: chemical hits were named by their IUPAC name ("[[(2R,3S,
+Chemical hits would otherwise be named by their IUPAC name ("[[(2R,3S,
 4R,5R)-5-(6-aminopurin-9-yl)-3,4-dihydroxyoxolan-2-yl]methoxy-hydroxy-
 phosphoryl] phosphono hydrogen phosphate" for ATP). PubChem's Title is the
 compound's common name ("Adenosine-5'-triphosphate", "Cholesterol").

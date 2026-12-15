@@ -1,13 +1,13 @@
 """Supplementary databases: a second identify pass that can only add evidence.
 
-UniRef50, Foldseek-vs-PDB, SwissLipids, local ChEBI and SIFTS (2026-11-09,
-UI runs). They are kept out of get_default_resolvers on purpose:
+UniRef50, Foldseek-vs-PDB, SwissLipids, local ChEBI and SIFTS (UI
+runs). They are kept out of get_default_resolvers on purpose:
 
 - the existing resolvers run first on every segment, in the same order and
   with the same stage budget as before; these run afterwards on what is left,
   so a slow new database never costs an existing search its time;
 - each is built only when its [identifiers] toggle is on (declared OFF, so
-  the MDDBR evaluation config enables none) and its data is present;
+  a default config enables none) and its data is present;
 - verification picks its window from the existing evidence first and
   verifies groups found only by these sources after it (manager.py).
 
@@ -43,7 +43,7 @@ _SIFTS_MAX_ACCESSIONS = 25
 # of identify for a protein PDB 5EF9_A had matched exactly).
 _EXACT_SOURCES_FOR_DEFERRED = {
     "blast_nr_protein": ("blast_pdb_protein", "blast_swissprot_protein", "blast_uniprot"),
-    # 2026-11-22: an exact blast_pdb_nucleic_dc match (same pdbnt) counts too
+    # An exact blast_pdb_nucleic_dc match (same pdbnt) counts too
     "blast_nt": ("blast_pdb_nucleic", "blast_pdb_nucleic_dc"),
     "blast_core_nt": ("blast_pdb_nucleic", "blast_pdb_nucleic_dc"),
 }
@@ -292,8 +292,8 @@ def run_supplementary_pass(
                         deadline_epoch, budget_exceeded, _sifts if sifts_on else None)
     if deferred:
         names = [r.name for r in deferred]
-        # 2026-11-23: nt (1.1 TB, a ~30 min disk pass) only where core_nt, its
-        # curated 261 GB subset, found nothing: in 300 Deep runs nt never found
+        # nt (1.1 TB, a ~30 min disk pass) only where core_nt, its
+        # curated 261 GB subset, found nothing: nt practically never finds
         # anything core_nt missed. nt then sweeps after the rest.
         nt_last = (bool(getattr(config.identifiers, "blast_nt_only_without_core_nt", True))
                    and {"blast_nt", "blast_core_nt"} <= set(names))

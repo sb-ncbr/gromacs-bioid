@@ -25,7 +25,7 @@ _SEQUENCE_SIG_TAGS = ("residue_sequence",)
 _STRUCTURE_SIG_TAGS = ("pdb_protein", "pdb_nucleic", "ca_only_pdb")
 
 
-# D-08 (F-track): evidence families that could report each ident-type
+# Evidence families that could report each ident-type
 # class, used only when `verification.belief_source_normalize` is enabled.
 # chemical: pubchem-structure, inchikey, pubchem-formula, chembl-structure,
 #   lipidmaps (5); uniprot-family: uniprot-seq + foldseek-struct (2);
@@ -38,7 +38,7 @@ _N_POSSIBLE_SOURCES = {
 
 
 def _normalize_family_belief(n_families: int, family: str) -> float:
-    """D-08 F-track: belief as the fraction of reportable evidence
+    """Belief as the fraction of reportable evidence
     families actually seen (B = 100 * n_seen / n_possible)."""
     n_possible = _N_POSSIBLE_SOURCES.get(family, 1)
     return min(100.0, 100.0 * max(0, n_families) / max(1, n_possible))
@@ -48,20 +48,20 @@ def _equivalence_class_id(ident_type: str, identifier: str,
                           signature_type: str | None,
                           canonical_signature: str | None,
                           donor: VerificationScore | None) -> str:
-    """v3.142 Phase 4: visual-collapse class id for ONE hit.
+    """Visual-collapse class id for ONE hit.
 
     Same verified structure => same class id, regardless of which database
     record (or resolver) proposed it — presentation owns the collapse;
-    rows/order/counts are never changed by this (per plan):
+    rows/order/counts are never changed by this:
       - chemical: candidate skeleton-fp hex (the fp already computed for
-        the F7 Tanimoto; same value), prefixed "skeleton:"
+        the skeleton Tanimoto; same value), prefixed "skeleton:"
       - sequence-verified: round(identity×coverage, 2), prefixed "align:"
       - structure-verified: round(TM, 2), prefixed "tm:"
       - element: the element symbol, prefixed "element:"
       - fallback (no proof): the record itself ("record:{type}:{id}")
-    Computed from keys already threaded to the manager (V-36 doctrine:
-    no new results keys needed). The chemical class id uses fp_to_hex of
-    the candidate's skeleton fp — the same hex the F7 Tanimoto compares
+    Computed from keys already threaded to the manager (no new results
+    keys needed). The chemical class id uses fp_to_hex of
+    the candidate's skeleton fp — the same hex the skeleton Tanimoto compares
     against the molecule's stored skeleton signature ("skelfp:v1:<hex>").
     """
     if ident_type in CHEMICAL_IDENT_TYPES and canonical_signature:
@@ -70,7 +70,7 @@ def _equivalence_class_id(ident_type: str, identifier: str,
             fp = _skel_fp(cand_mol)
             if fp is not None:
                 key = "skeleton:" + _fp_to_hex(fp)
-                # D-05: tier-2 content discriminator — DPPC and DMPC share
+                # Tier-2 content discriminator — DPPC and DMPC share
                 # a skeleton (tier-1 1.0) but are different compounds; the
                 # class id must not collapse them.
                 t2 = _t2key(cand_mol)
@@ -81,12 +81,11 @@ def _equivalence_class_id(ident_type: str, identifier: str,
             pass  # fall through to record-level id
     if ident_type == "ELEMENT":
         return f"element:{identifier}"
-    # Red-team batch-4 (D-06): classes are keyed on the REFERENCE CONTENT
+    # Classes are keyed on the REFERENCE CONTENT
     # that produced the score (workers emit details['ref_seq_sha1']) — never
-    # on a rounded alignment/TM bucket. The old align:/tm: classes collapsed
-    # unrelated records sharing only a score (all structure hits were tm:0.0
-    # under the fetcher-routing bug, forming one giant class). Two records
-    # pointing at the SAME reference sequence/structure now share a class
+    # on a rounded alignment/TM bucket, which would collapse
+    # unrelated records sharing only a score. Two records
+    # pointing at the SAME reference sequence/structure share a class
     # regardless of their alignment score.
     if donor is not None:
         ref_sha = (donor.details or {}).get("ref_seq_sha1")
@@ -95,10 +94,10 @@ def _equivalence_class_id(ident_type: str, identifier: str,
     return f"record:{ident_type}:{identifier}"
 
 
-# v3.142 (Phase 3): confidence formula version for results provenance.
+# Confidence formula version for results provenance.
 # Bump whenever the composition changes so old-run comparisons have an
 # explicit version marker (stored in verification/_meta).
-# v3.143.1 (W3.3 item 2): annotation scorers return None (UNKNOWN) on
+# Annotation scorers return None (UNKNOWN) on
 # remote-fetch failure / budget-incompleteness instead of degraded real
 # scores (85-floors / 0.0); None re-weights the blend over measured terms.
 CONFIDENCE_FORMULA_VERSION = "v3.144.0"
@@ -106,7 +105,7 @@ CONFIDENCE_FORMULA_VERSION = "v3.144.0"
 
 def normalize_weights(w_resolver: float, w_similarity: float,
                       w_annotation: float) -> tuple[float, float, float]:
-    """Normalize confidence term weights by their sum (v3.142 Phase 3).
+    """Normalize confidence term weights by their sum.
 
     Users may supply un-normalized weights in the run config (e.g. 0.5/0.5/0.5);
     the composition must stay a weighted average bounded by the term range, so
@@ -124,7 +123,7 @@ def normalize_weights(w_resolver: float, w_similarity: float,
 
 
 def build_confidence_meta(cfg) -> dict:
-    """v3.142 (Phase 3): confidence composition provenance dict for
+    """Confidence composition provenance dict for
     verification/_meta — raw user weights, sum-normalized effective weights,
     formula version and belief/annotation-live constants. Shared by
     VerificationManager.verify_all (monolithic/tests) and the verify_results
@@ -151,7 +150,7 @@ from ..signatures.tier2fp import tier2_fp as _t2fp, tier2_key as _t2key, tier2_t
 from .models import CHEMICAL_IDENT_TYPES, SKELF_VERIFY_THRESHOLD
 from .registry import VerificationRegistry, get_default_registry
 
-# bughunt BH-001: element allowlist for the ELEMENT ground-truth rule —
+# Element allowlist for the ELEMENT ground-truth rule —
 # the loader classifier's _SINGLE_ATOM_ION_ELEMENTS (channel-vocab metals
 # and halides + noble gases), mirrored here so verification cannot be
 # talked into ground truth by a rogue signature from a non-ion segment.
@@ -175,7 +174,7 @@ def _molecule_skeleton_fp_hex(results, segment: str):
 
 def _molecule_smiles(results, segment: str) -> str | None:
     """Fetch the molecule's generated smiles signature for a segment (the
-    molecule's OWN structure, used by the D-02 always-compare rule)."""
+    molecule's OWN structure, used by the always-compare rule)."""
     try:
         value = results.get_data(f"signatures/{segment}/generated/smiles")
     except Exception:
@@ -200,7 +199,7 @@ def _formula_parts(formula: str) -> dict | None:
 
 def _candidate_formula_parts(canonical_signature) -> dict | None:
     """Formula+H count of a candidate's canonical SMILES via RDKit.
-    None when unparseable (never matches, D-16)."""
+    None when unparseable (never matches)."""
     if not canonical_signature:
         return None
     try:
@@ -214,12 +213,12 @@ def _candidate_formula_parts(canonical_signature) -> dict | None:
 
 
 def _water_formula_match(results, segment: str, canonical_signature):
-    """v3.143 (D-16): does the candidate stoichiometry match the molecule's
+    """Does the candidate stoichiometry match the molecule's
     generated formula? True=match (pin OK), False=mismatch (never pin),
     None=formula unknown (legacy first-skel-1.0 pin behavior).
 
-    The v3.140 pin named the FIRST fingerprint-identical hit "water" — db
-    order put hydroxide/hydronium/peroxide in that slot because their
+    Pinning the FIRST fingerprint-identical hit as "water" would let db
+    order put hydroxide/hydronium/peroxide in that slot, because their
     skeleton fingerprints are identical to water's."""
     try:
         formula = results.get_data(f"signatures/{segment}/generated/molecular_formula")
@@ -301,24 +300,24 @@ def _element_ground_truth(results, segment: str, ident_type: str, hit_type: str,
                           element: str | None = None) -> bool:
     """True only for the documented element ground-truth rule.
 
-    User ruling 2026-10-11 ("ion identification is by definition ground
-    truth — we own it; there is nothing to verify"): for a segment whose
+    Ion identification is by definition ground
+    truth (there is nothing to verify): for a segment whose
     molecule is a SINGLE atom, an ELEMENT identity hit is the ground truth.
     Annotation-weight corroboration is unprovable by construction for a bare
     element, so the weighted aggregate structurally caps at 80; the override
     lifts final_confidence to 100 (recorded via ground_truth_override).
 
     Hard scope guards (all must hold, else normal weighted path):
-      * ident_type == "ELEMENT" — never a chemical ident type, so the F7
+      * ident_type == "ELEMENT" — never a chemical ident type, so the
         fingerprint gate and all chemistry verification are untouched;
       * hit_type == "identity" — similarity listings are not assertions;
       * molecule atom membership == 1 — polyatomic single-element fragments
         (S8, carbon clusters) stay on the weighted path;
-      * bughunt BH-001: the segment is typed ION by the loader classifier
+      * the segment is typed ION by the loader classifier
         and the element is on the single-atom ion allowlist (metals,
         halides, noble gases). A lone C/O/N/P atom from a broken water or
-        phosphate is NOT ground truth — it used to verify as "ELEMENT O"
-        at 100 for every crystal water in RCSB inputs.
+        phosphate is NOT ground truth — it would otherwise verify as
+        "ELEMENT O" at 100 for every crystal water in RCSB inputs.
     """
     if ident_type != "ELEMENT" or hit_type != "identity":
         return False
@@ -331,7 +330,7 @@ def _element_ground_truth(results, segment: str, ident_type: str, hit_type: str,
 
 def _ion_segment(results, segment: str) -> bool:
     """True when the analyzed segment is typed ion (fragments/segments
-    record written by analyze_universe). BH-001 gate for the ELEMENT
+    record written by analyze_universe). Gate for the ELEMENT
     ground-truth rule."""
     for key in ("fragments/segments",):
         try:
@@ -347,19 +346,19 @@ def _ion_segment(results, segment: str) -> bool:
 def _structure_rerank_groups(sorted_groups, skel_map, threshold, t2_map=None):
     """Re-order chemical groups within the consensus-sorted candidate list.
 
-    Fixes the structure-blind verify_top_n window cut (audit 2026-09-26:
-    formula-family floods are identity-typed at consensus 100, so the top-100
-    window excluded the structurally-correct isomer at median rank ~3,097).
+    Avoids a structure-blind verify_top_n window cut (formula-family floods
+    are identity-typed at consensus 100, so the top-100 window would exclude
+    the structurally-correct isomer at a median rank of ~3,000).
 
     Raise-only semantics: if NO chemical candidate reaches `threshold`
     skeleton similarity, the input ordering is returned UNCHANGED (an
     uninformative/corrupt molecule skeleton cannot alter anything). When the
     threshold is reached by at least one candidate, chemical groups sort by
-    (tier-2 sim desc [D-05 pre-rank], tier-1 skeleton sim desc, consensus
+    (tier-2 sim desc [pre-rank], tier-1 skeleton sim desc, consensus
     desc); non-chemical groups keep their exact relative positions
     (permutation is confined to chemical slots).
 
-    Red-team batch-4 (D-05): tier-2 leads the chemical order — tier-1
+    Tier-2 leads the chemical order — tier-1
     skeletons are all-equal across a homologue family (DPPC/DMPC both 1.0),
     so only the fine-grained t2 measure ranks the true molecule's record
     first; tier-1 remains the raise-only GATE (threshold untouched).
@@ -403,7 +402,7 @@ def _chemical_corroboration(results, segment: str, canonical_signature):
     """Skeleton (tier-1) Tanimoto + tier-2 Tanimoto vs the molecule.
 
     Tier-1 compares heavy-atom skeletons (protonation-safe GATE). Tier-2
-    (D-05) compares the ORIGINAL molecules — molecule's own generated
+    compares the ORIGINAL molecules — molecule's own generated
     smiles vs the candidate canonical smiles — and separates homologues /
     stereoisomers that share one skeleton (DPPC/DMPC t2=0.91, not 1.0).
 
@@ -438,8 +437,8 @@ def _chemical_corroboration(results, segment: str, canonical_signature):
 
 
 def _database_name(ident_type: str) -> str:
-    """v3.143 (D-17): consistent target-database naming derived from the
-    ident type. Plain replace("_ID","").lower() yielded 'pubchem_cid' and
+    """Consistent target-database naming derived from the
+    ident type. Plain replace("_ID","").lower() would yield 'pubchem_cid' and
     'inchikey' next to 'pdb'/'uniprot' — normalize to the SOURCE database."""
     _MAP = {
         "PUBCHEM_CID": "pubchem", "INCHIKEY": "pubchem",
@@ -453,29 +452,29 @@ def _database_name(ident_type: str) -> str:
 def _fidelity_order_key(hit):
     """Deterministic tie-break chain for fidelity-first presentation order.
 
-    Contract (UI 2026-10-01): stored order IS display order; backend owns
+    Contract: stored order IS display order; backend owns
     ranking, UI owns presentation; the verified flag is never a sort key for
     display purposes (it only defines which hits participate in block 1).
 
-    Red-team batch-4 (D-02): tuple = skeleton bucket (0.05) desc ->
+    Tuple = skeleton bucket (0.05) desc ->
     is-identity desc -> tier-2 tanimoto desc (None = -1.0) -> similarity
     desc (None = -1.0, "unknown") -> belief desc -> evidence count desc ->
     confidence desc -> identifier -> ident_type. The identity slot ranks
     asserted-identity rows (whose S is legitimately absent) above
     similarity-only rows with a measured score, and a missing S no longer
     sinks below a measured degenerate 0.0 in the identity case that produced
-    that absence (d_p3 DPPC-vs-DMPC, d_p4 mmCIF-identity-vs-tm:0.0).
+    that absence (e.g. DPPC-vs-DMPC, mmCIF identity vs tm:0.0).
 
-    Red-team batch-4 (D-05): tier-2 tanimoto follows identity — within one
+    Tier-2 tanimoto follows identity — within one
     tier-1 skeleton bucket the fine-grained structural match ranks the true
     molecule's exact record above homologues (DPPC 1.0 vs DMPC 0.91) while
     keeping the asserted-identity precedence intact.
 
-    v3.140-1 (observed run b4813beb): similarity_score joins the chain. With
-    skel all-equal and confidence plateau-nulled, the prior chain degenerated
+    similarity_score is part of the chain: with
+    skel all-equal and confidence plateau-nulled, the chain would degenerate
     to identifier-ascending — hits carrying real resolver similarity (62.9)
-    sorted BELOW sim=None rows purely by CID number accident.
-    A6 (2026-10-08): evidence count ranks before confidence within a
+    would sort BELOW sim=None rows purely by CID number accident.
+    Evidence count ranks before confidence within a
     same-skeleton plateau (pubchem-family final_confidence is quantized).
     """
     s = hit.skeleton_sim
@@ -495,8 +494,8 @@ def _fidelity_order_key(hit):
         belief = -1.0
     ev = getattr(hit, "supporting_evidence_count", 1) or 1
     ident = str(hit.identifier)
-    # v3.143 (D-15): compare numerically-typed ids numerically in the
-    # tie-break — '10' < '2' under a plain string sort inverted presentation
+    # Compare numerically-typed ids numerically in the
+    # tie-break — '10' < '2' under a plain string sort would invert presentation
     # order on every plateau. Numeric ids first, then lexical, both asc.
     ident_key = (0, int(ident), "") if ident.isdigit() else (1, 0, ident)
     return (-bucket, -identity, -t2, -sim, -belief, -ev,
@@ -509,16 +508,13 @@ def _fidelity_order_hits(hits):
     Block 1: all verified hits, sorted by _fidelity_order_key.
     Block 2: everything else, original relative order preserved.
 
-    v3.140-2: eligibility widened from verified chemical ident_types to ALL
-    verified hits (observed run b4813beb/seg_3_SOD: the ground-truth ELEMENT
-    hit — ident_type ELEMENT, outside CHEMICAL_IDENT_TYPES — stayed in block 2
-    beneath 33 rejected chemical candidates even though it was the only true
-    answer; for monoatomic segments verified==ELEMENT by construction).
+    Eligibility covers ALL verified hits, not only verified chemical
+    ident_types (a ground-truth ELEMENT hit — ident_type ELEMENT, outside
+    CHEMICAL_IDENT_TYPES — would otherwise stay in block 2 beneath rejected
+    chemical candidates even though it is the only true answer; for
+    monoatomic segments verified==ELEMENT by construction).
     Ordering-only: no verification state, score, or schema is modified.
     Idempotent: re-application returns the identical order.
-    Projection-validated (rerank_projection_v3140.json, 2026-10-21, 5,993
-    campaign annotations, cache-only): D-chain validated@5/@10 = 95.9/96.0
-    vs baseline 95.8/95.9 (gate 0.7) — at-or-above on every metric.
     """
     block1 = [h for h in hits if h.is_verified]
     if not block1:
@@ -530,8 +526,8 @@ def _fidelity_order_hits(hits):
 
 
 def _ident_family(ident_type: str) -> str:
-    """Coarse diversity family for the verify window (red-team batch-4,
-    D-03). Each ident type is its own family except three deliberate pools:
+    """Coarse diversity family for the verify window.
+    Each ident type is its own family except three deliberate pools:
     UniProt+SwissProt (same database), the NCBI sequence stores, and all
     chemical identifiers (one chemical window family)."""
     if not ident_type:
@@ -556,9 +552,9 @@ def _ident_family(ident_type: str) -> str:
 def _family_interleave(sorted_groups, top_n: int):
     """Round-robin the consensus-sorted groups across ident families.
 
-    Red-team batch-4 (D-03): one shared window sorted by consensus let a
-    single ident type (150 identical lysozyme PDB chains, all consensus 100)
-    fill 100/100 slots, evicting the only UniProt-family record entirely.
+    One shared window sorted by consensus would let a
+    single ident type (e.g. 150 identical lysozyme PDB chains, all consensus 100)
+    fill every slot, evicting the only UniProt-family record entirely.
     Round-robin keeps consensus order WITHIN each family (input order is
     the consensus order) but rotates across families, so every family
     represented in the segment gets window slots before any family's
@@ -579,17 +575,15 @@ def _family_interleave(sorted_groups, top_n: int):
             order.append(fam)
         families[fam].append((key, meta))
 
-    # D-13b: inside the chemical family, non-formula identity groups
+    # Inside the chemical family, non-formula identity groups
     # (inchikey_*, pubchem_struct identity rows, ...; dedup marks them
     # hit_type "identity") enter the window before candidate and similarity
     # groups.  The consensus-tie lottery (≈14k capped-100 candidates in a
     # formula-flood segment) and the mirror-driven skeleton rerank (which
     # cannot resolve non-CID identifiers such as an InChIKey and buries them
     # below all resolved PubChem candidates) must not evict the exact row:
-    # 2026-10-26 campaign evidence — the d13 run dropped the exact
-    # inchikey_self @1 answer on all nine 14k-flood segments (2504, 2605,
-    # 2623, 2821, 2907, 3098, 5499, 6100, 7564) while ga1 kept it by luck of
-    # tie order.
+    # otherwise the exact inchikey_self @1 answer is dropped on 14k-flood
+    # segments, and kept only by luck of tie order.
     chem = families.get("chemical")
     if chem:
         exact = deque((k, m) for k, m in chem
@@ -666,8 +660,8 @@ def _compose_confidence(
 
     A None term means UNKNOWN (unmeasured: no worker, fetch/parse failure)
     and must never act as a zero: the formula re-weights over the terms that
-    are actually measured (red-team wave-2, item 1c for annotation; corpus c13
-    fix F3 for similarity — a UniProt 5xx must not zero the similarity term).
+    are actually measured (e.g. a UniProt 5xx must not zero the similarity
+    term).
     A real zero score stays a real zero and keeps its weight. Weights are
     pre-normalized (sum == 1), so with all terms measured num/den == num.
     """
@@ -685,8 +679,7 @@ def _compose_confidence(
 
 
 def _persist_ann_scorer_errors(results, errors: dict) -> None:
-    """Persist counted annotation-scorer failures additively (red-team
-    wave-2 item 1c). In the parallel step path this temp-manager write is
+    """Persist counted annotation-scorer failures additively. In the parallel step path this temp-manager write is
     discarded; the worker returns the dict and the step re-persists it."""
     if errors:
         results.set_data("verification/_meta/annotation_scorer_errors", dict(errors))
@@ -729,7 +722,7 @@ class VerificationManager:
             deadline_epoch: Optional wall-clock deadline (time.time() seconds).
                 When exceeded, verification returns the partial results gathered
                 so far instead of burning more time on fetch-bound candidate
-                fan-out (stage-time-budget policy, wave-3 stall fix).
+                fan-out (stage-time-budget policy).
 
         Returns:
             Dict mapping segment name -> list of VerifiedHit objects.
@@ -737,7 +730,7 @@ class VerificationManager:
         """
         import time as _time
         per_segment_results: dict[str, list[VerifiedHit]] = {}
-        # Red-team wave-2 (item 1c): counted annotation-scorer failures,
+        # Counted annotation-scorer failures,
         # persisted additively under verification/_meta at the end.
         _ann_scorer_errors: dict[str, int] = {}
 
@@ -757,7 +750,7 @@ class VerificationManager:
         
         segment_names = list(identifiers_data.keys())
         
-        # v3.142 (Phase 3): effective composition weights — user raw values
+        # Effective composition weights — user raw values
         # normalized by their sum once per run (never per candidate), with
         # provenance written to verification/_meta so any stored row can be
         # traced back to the exact formula + weights that produced it.
@@ -771,7 +764,7 @@ class VerificationManager:
         for segment in segment_names:
             if _over_budget():
                 logger.warning(f"verify_all: deadline exceeded before segment {segment}; returning partial results")
-                # v3.143 (red-team D-04): segments cut by the budget are NOT
+                # Segments cut by the budget are NOT
                 # "searched and empty" — mark them partial so consumers can
                 # tell a budget cut from a true no-hit.
                 for skipped in segment_names[segment_names.index(segment):]:
@@ -786,7 +779,7 @@ class VerificationManager:
             if not results.data_exists(segment_path):
                 continue
             
-            # v3.142 (1c): re-arm per-segment live-annotation budget + policy
+            # Re-arm per-segment live-annotation budget + policy
             cfg = self._verification_config
             begin = getattr(self._registry, "begin_segment", None)
             if callable(begin):
@@ -802,7 +795,7 @@ class VerificationManager:
             # One compound, one group: InChIKey hits join their PubChem CID.
             raw_hits = merge_inchikey_hits(raw_hits, inchikey_cids_offline)
             
-            # D2 (corpus c13): structure evidence scoring mode — "full"
+            # Structure evidence scoring mode — "full"
             # (default): structure matches count as corroborating sources;
             # "tiebreak": they are stripped from consensus/belief and may
             # only order equal-consensus sequence-identical rows.
@@ -848,11 +841,11 @@ class VerificationManager:
             # Take top N
             top_n = self._verification_config.verify_top_n
 
-            # F14: skeleton-aware rerank of chemical candidates so the window
-            # stops being a consensus lottery over formula-family floods
-            # (gt_absent C1 class, audit 2026-09-26). Raise-only: legacy order
+            # Skeleton-aware rerank of chemical candidates so the window
+            # is not a consensus lottery over formula-family floods.
+            # Raise-only: the consensus order
             # is preserved whenever no candidate reaches the gate threshold.
-            # D-10: mirror-only resolution (zero network), wall-capped; the
+            # Mirror-only resolution (zero network), wall-capped; the
             # measured maps are REUSED by the candidate loop below.
             rerank_skel: dict = {}
             rerank_t2: dict = {}
@@ -871,11 +864,10 @@ class VerificationManager:
                 )
             results.set_data(f"verification/{segment}/rerank", rerank_stats)
 
-            # F2b (corpus c13 item 2): structure-only candidate groups (every
+            # Structure-only candidate groups (every
             # source resolver a structure-search resolver) must not consume
-            # verification-window slots — 2,241 such unverified rows in c13
-            # displaced sequence-supported rows (entry 6100's GT fell out of
-            # the window). They stay in the candidate record with full
+            # verification-window slots — such unverified rows would
+            # displace sequence-supported rows. They stay in the candidate record with full
             # attribution; the window simply ignores them.
             _STRUCT_ONLY = frozenset({
                 "mmcif_struct", "pdb_struct_protein", "pdb_struct_nucleotide",
@@ -898,12 +890,12 @@ class VerificationManager:
                 top_groups, window_stats["n_supplementary"] = _extend_window(
                     top_groups, deduped_all, _STRUCT_ONLY,
                     self._verification_config.verify_top_n_supplementary, second_pass)
-            # D-03: persist window composition/truncation additively (legacy
+            # Persist window composition/truncation additively (older
             # runs simply lack the key).
             results.set_data(f"verification/{segment}/window", window_stats)
             
             # Batch-warm canonical structures for chemical candidates (one CSV
-            # call per ~50 CIDs instead of N serial 503-prone calls; F7 gate)
+            # call per ~50 CIDs instead of N serial 503-prone calls)
             try:
                 chem_cids = [str(nid) for (nid, it), _m in top_groups if it in CHEMICAL_IDENT_TYPES]
                 if chem_cids:
@@ -914,11 +906,11 @@ class VerificationManager:
             
             verified_hits: list[VerifiedHit] = []
             seg_budget_hit = False
-            # Water ground-truth rule (v3.140): on water segments, the FIRST
+            # Water ground-truth rule: on water segments, the FIRST
             # fingerprint-identical (skel==1.0) chemical hit is promoted as the
             # water identity; subsequent fingerprint-identical hits are database
             # duplicates of that identity, demoted to unverified with a clear
-            # reason instead of 67 near-identical rows (run b4813beb / TIP3).
+            # reason instead of dozens of near-identical rows.
             water_seg = _water_segment(results, segment)
             water_pinned = False
 
@@ -928,7 +920,7 @@ class VerificationManager:
                         f"verify_all: deadline exceeded mid-segment {segment} "
                         f"({len(verified_hits)}/{len(top_groups)} verified); keeping partial results"
                     )
-                    # v3.143 (red-team D-04): keep the gathered hits — the
+                    # Keep the gathered hits — the
                     # normal tail below stores them; then flag the segment as
                     # partial and stop (later segments would also be cut).
                     seg_budget_hit = True
@@ -938,8 +930,8 @@ class VerificationManager:
                 consensus_score = metadata["consensus_score"]
                 source_resolvers = metadata["source_resolvers"]
                 hit_type = metadata["hit_type"]
-                # D-08: belief counts evidence FAMILIES (dedup). With the
-                # F-track flag on, additionally normalize by the number of
+                # Belief counts evidence FAMILIES (dedup). With the
+                # normalize flag on, additionally normalize by the number of
                 # sources that could report this ident-type class.
                 _belief_raw = float(metadata.get(
                     "belief", min(consensus_score, 100.0)))
@@ -952,7 +944,7 @@ class VerificationManager:
                 else:
                     group_belief = _belief_raw
                 
-                # Look up SignatureFetcher (red-team batch-4: signature-type
+                # Look up SignatureFetcher (signature-type
                 # aware so PDB_ID hits on structure signatures get the
                 # structure fetcher, not the sequence one).
                 fetcher = self._registry.get_fetcher(ident_type, signature_type=signature_type)
@@ -974,7 +966,7 @@ class VerificationManager:
                 skeleton_method = None
                 skeleton_t2 = None
                 if ident_type in CHEMICAL_IDENT_TYPES:
-                    # D-10: reuse the rerank's mirror-resolved measurements
+                    # Reuse the rerank's mirror-resolved measurements
                     # (never compute the same Tanimoto twice).
                     _rk = (normalized_id, ident_type)
                     if rerank_skel.get(_rk) is not None:
@@ -987,7 +979,7 @@ class VerificationManager:
                         )
                         skeleton_method = _c_m if skeleton_sim is not None else None
 
-                # Red-team batch-4 (D-02): verify against EVERY member
+                # Verify against EVERY member
                 # signature of the group — the representative may be an
                 # inchikey/name while another member carries the smiles/
                 # fasta with a real worker. The best applicable score wins.
@@ -1000,7 +992,7 @@ class VerificationManager:
                 
                 # Lazily re-fetch a canonical per distinct signature kind
                 # only when the representative's fetch does not apply
-                # (structure-vs-sequence routing, 5.1); cached per group.
+                # (structure-vs-sequence routing); cached per group.
                 _canonical_cache: dict = {signature_type: canonical_signature}
 
                 def _canonical_for(st):
@@ -1049,7 +1041,7 @@ class VerificationManager:
                             similarity_score = score
                             break  # first non-None for this signature kind
                 
-                # D-02 fix b: with a fetched canonical SMILES for a chemical,
+                # With a fetched canonical SMILES for a chemical,
                 # ALWAYS compare against the molecule's own generated smiles
                 # — even when no member signature was worker-applicable —
                 # so inchikey/formula/name-represented groups still get a
@@ -1079,7 +1071,7 @@ class VerificationManager:
                 
                 if similarity_score is None:
                     if saw_transient["v"]:
-                        # c13 fix (F3): a transient fetch outage (5xx/timeout)
+                        # A transient fetch outage (5xx/timeout)
                         # left the term UNMEASURED — distinct from a measured
                         # failure ("verification_failed"): the blend re-weights
                         # instead of zeroing, and non-identity hits carry this
@@ -1089,12 +1081,12 @@ class VerificationManager:
                         rejection_reason = "verification_failed" if saw_workers else "no_worker"
                 
                 
-                # Look up AnnotationQualityScorer (v3.142: honor the
-                # enable_annotation_quality config knob — previously unread)
+                # Look up AnnotationQualityScorer (honors the
+                # enable_annotation_quality config knob)
                 scorer = (self._registry.get_scorer(ident_type)
                           if cfg.enable_annotation_quality else None)
                 annotation_score: float | None = None
-                # v3.143 (BACKEND_GAPS G5): display metadata threaded from the
+                # Display metadata threaded from the
                 # scorer's already-fetched payloads onto the hit (None =
                 # unavailable; metadata absence never gates verification).
                 annotation_name: str | None = None
@@ -1114,7 +1106,7 @@ class VerificationManager:
                             annotation_name = getattr(quality, "name", None)
                             annotation_organism = getattr(quality, "organism", None)
                     except Exception as exc:
-                        # Red-team wave-2 (item 1c): a scorer failure leaves
+                        # A scorer failure leaves
                         # the annotation UNKNOWN (None) — never silently
                         # swallowed anymore. Counted per ident_type and
                         # persisted under verification/_meta so a scorer
@@ -1128,33 +1120,30 @@ class VerificationManager:
                 
                 # Aggregate final confidence with the run's effective
                 # (sum-normalized) weights — computed once in verify_all.
-                # v3.142 (R-a): resolver component = calibrated agreement-
+                # Resolver component = calibrated agreement-
                 # structure belief (dedup.resolver_belief; chain counts only,
-                # never resolver score magnitudes). Fallback to the legacy
-                # capped-consensus value only for hand-built legacy metadata
-                # dicts that predate the belief field.
+                # never resolver score magnitudes). Fallback to the
+                # capped-consensus value only for hand-built metadata
+                # dicts that lack the belief field.
                 resolver_component = group_belief
-                # v3.142 (M-a): similarity component = the verification
+                # Similarity component = the verification
                 # WORKER's measurement, with skeleton_sim*100 as fallback for
                 # chemical rows that never got a worker score. The skeleton
                 # fp still gates CHEMICAL verification (SKELF_VERIFY_THRESHOLD)
                 # and still leads the fidelity ordering — but it no longer
                 # FLOORS the displayed term: raising worker signals (62-64 on
-                # skeleton-saturated plateaux) to a constant 100 destroyed the
-                # only row-level information exactly at saturated classes.
-                # Corpus proof that no ranking changes (5,993 annotations,
-                # floor-vs-nofloor identical on all 12 validated@k cells):
-                # .tmp/CALIBRATION_v3142.md (checkpoint 0).
+                # skeleton-saturated plateaux) to a constant 100 would destroy
+                # the only row-level information exactly at saturated classes.
                 if similarity_score is not None:
                     similarity_component = similarity_score.normalized_score
                 elif ident_type in CHEMICAL_IDENT_TYPES and skeleton_sim is not None:
                     similarity_component = skeleton_sim * 100.0
                 elif saw_transient["v"]:
-                    # c13 fix (F3, reviewer-narrowed): the term is
+                    # The term is
                     # UNMEASURED only for a transient outage - the blend
                     # re-weights over the measured terms like the annotation
                     # term. A DEFINITIVE failure (404/obsolete accession) or
-                    # no_worker keeps the pre-F3 0.0: re-weighting those
+                    # no_worker keeps 0.0: re-weighting those
                     # would raise identity hits on dead accessions.
                     similarity_component = None
                 else:
@@ -1169,13 +1158,13 @@ class VerificationManager:
                 if annotation_component is not None and (math.isnan(annotation_component) or math.isinf(annotation_component)):
                     annotation_component = 0.0
 
-                # F-07 NOTE: resolver_score magnitudes from pubchem-family
+                # NOTE: resolver_score magnitudes from pubchem-family
                 # resolvers are CONSTANT threshold stubs (ordinal-only within
                 # that resolver; see resolvers/pubchem.py docstrings). They
                 # never enter the composition: the resolver component is the
-                # chain-count belief term (dedup.resolver_belief, v3.142 R-a).
-                # The legacy capped-consensus value is still stored on hits as
-                # `resolver_score` for traceability of the old field.
+                # chain-count belief term (dedup.resolver_belief).
+                # The capped-consensus value is still stored on hits as
+                # `resolver_score` for traceability.
                 final_confidence = _compose_confidence(
                     w_resolver, w_similarity, w_annotation,
                     resolver_component, similarity_component,
@@ -1189,11 +1178,11 @@ class VerificationManager:
                 # Determine if verified
                 # Identity hits can be verified without similarity/annotation scores
                 # For non-identity hits, require positive evidence (score > 0).
-                # Red-team batch-4 (D-09): annotation_score > 0 alone is no
-                # longer positive evidence — existence of an annotated record
+                # annotation_score > 0 alone is not
+                # positive evidence — existence of an annotated record
                 # is not a molecule-vs-record comparison.
                 min_confidence = self._verification_config.min_final_confidence
-                # Red-team batch-4 (known issue #2): a degenerate similarity
+                # A degenerate similarity
                 # measurement (0.0-TM, gap-scattered near-zero identity) is
                 # not corroboration and can never be positive evidence.
                 sim_nondegenerate = (
@@ -1209,7 +1198,7 @@ class VerificationManager:
                     sim_nondegenerate or hit_type == "identity"
                 )
                 
-                # F7 chemical gate: identity/candidate hits are NEVER sufficient
+                # Chemical gate: identity/candidate hits are NEVER sufficient
                 # for chemical compounds - require skeleton-fingerprint
                 # corroboration between the molecule and the candidate structure.
                 if ident_type in CHEMICAL_IDENT_TYPES:
@@ -1229,12 +1218,12 @@ class VerificationManager:
                         rejection_reason = "water_duplicate_identity"
                 
                 if final_confidence >= min_confidence and has_positive_evidence:
-                    # v3.142 Phase 4: visual-collapse class id (see helper
+                    # Visual-collapse class id (see helper
                     # docstring; computed from already-threaded keys only).
                     eq_class_id = _equivalence_class_id(
                         ident_type, normalized_id, signature_type,
                         canonical_signature, similarity_score)
-                    # F-17: telemetry flag (ruling 2026-10-04: identity stays
+                    # Telemetry flag (identity stays
                     # identity either way — flag ONLY records that this
                     # non-chemical identity hit verified with no corroboration
                     # signal at all). No effect on is_verified or any count.
@@ -1243,7 +1232,7 @@ class VerificationManager:
                         and ident_type not in CHEMICAL_IDENT_TYPES
                         and similarity_score is None
                     )
-                    # Element ground truth (user ruling 2026-10-11): monoatomic
+                    # Element ground truth: monoatomic
                     # ELEMENT identity hits are ground truth — confidence 100,
                     # rule recorded in ground_truth_override. Everything else
                     # keeps the weighted aggregate unchanged.
@@ -1252,7 +1241,7 @@ class VerificationManager:
                                              hit_type, element=normalized_id):
                         final_confidence = 100.0
                         gt_override = "element_monoatomic"
-                    # Water ground truth (v3.140): on water segments the first
+                    # Water ground truth: on water segments the first
                     # fingerprint-identical chemical hit IS the water identity;
                     # same confidence lift as element_monoatomic, same rationale
                     # (identity is owned ground truth, corroboration unprovable).
@@ -1263,14 +1252,13 @@ class VerificationManager:
                         final_confidence = 100.0
                         gt_override = "water_triatomic"
                         water_pinned = True
-                    # v3.142: confidence is ALWAYS numeric (user ruling: no
-                    # "—"/null anywhere). The v3.140 plateau-null block is
-                    # removed: with the calibrated belief term (R-a,
-                    # never ==100) and the worker-primary similarity term
-                    # (M-a, row-varying on plateaux) the former flat-94
-                    # family constant cannot form; intra-class sameness is
-                    # presented by the equivalence-class collapse instead
-                    # (Phase 4), not by hiding the number.
+                    # Confidence is ALWAYS numeric (never null): with the
+                    # calibrated belief term (never ==100) and the
+                    # worker-primary similarity term (row-varying on plateaux)
+                    # a flat family-constant confidence cannot form;
+                    # intra-class sameness is presented by the
+                    # equivalence-class collapse instead, not by hiding the
+                    # number.
                     emitted_confidence: float | None = min(final_confidence, 100.0)
                     # Create verified hit
                     verified_hit = VerifiedHit(
@@ -1314,7 +1302,7 @@ class VerificationManager:
                         resolver_score=min(consensus_score, 100.0),
                         supporting_evidence_count=len(source_resolvers),
                         rejection_reason=rejection_reason,
-                        # v3.143 (D-17): keep measurements that were actually
+                        # Keep measurements that were actually
                         # taken for this row (worker ran, scorer ran).
                         similarity_score=(similarity_score.normalized_score
                                           if similarity_score else None),
@@ -1332,10 +1320,10 @@ class VerificationManager:
                 
                 verified_hits.append(verified_hit)
             
-            # F16: fidelity-first presentation order (stored order = display
+            # Fidelity-first presentation order (stored order = display
             # order; ordering-only, deterministic tie-break chain).
             verified_hits = _fidelity_order_hits(verified_hits)
-            # 2026-12-01 (g2 UniProt @1 audit): a molecule of several chains
+            # A molecule of several chains
             # ranks its verified hits by the share of the molecule they
             # explain (a single chain's record no longer heads a complex),
             # and hits only derived sources reported rank after primary
@@ -1366,7 +1354,7 @@ class VerificationManager:
                     deadline=_time.monotonic() + _span)
             except Exception as exc:
                 logger.warning(f"molecule-coverage ordering skipped for {segment}: {exc}")
-            # UI pass 2026-11-07/09: PDB hits are named after the matched
+            # PDB hits are named after the matched
             # polymer entity (pdbx_description), not the entry's paper title.
             # Display-only and fail-safe: short uncached requests without
             # retries, a per-segment and a per-run wall budget, and never
@@ -1394,7 +1382,7 @@ class VerificationManager:
             output_path = f"verification/{segment}/verified_hits"
             hits_as_dicts = [dataclasses.asdict(hit) for hit in verified_hits]
             results.set_data(output_path, hits_as_dicts)
-            # v3.142 Phase 4 (additive): per-segment class sizes over the
+            # Per-segment class sizes over the
             # verified rows — the UI collapse is visual-only; stored rows and
             # their order/counts are never altered.
             try:
@@ -1423,20 +1411,20 @@ class VerificationManager:
         Returns (groups, skel_map, t2_map, stats):
           - groups: reordered (or unchanged) candidate list
           - skel_map/t2_map: measured values (reused by the main loop so the
-            same Tanimoto is never computed twice — D-10)
+            same Tanimoto is never computed twice)
           - stats: {"n_candidates", "n_resolved", "reason", "wall_s"} for
             additive persistence under verification/<seg>/rerank
 
         Only acts when the window actually binds: more chemical candidate
         groups than verify_top_n AND the segment has a molecule skeleton_fp.
-        Raises no exceptions; falls back to legacy consensus order.
+        Raises no exceptions; falls back to consensus order.
 
-        D-10 (batch-4): candidates resolve through the LOCAL MIRROR ONLY
+        Candidates resolve through the LOCAL MIRROR ONLY
         (chunked SQL IN — zero network in the rerank; mirror misses keep
         their consensus slot), bounded by verify_rerank_wall_cap_s and
-        verify_rerank_budget_fraction of the remaining stage budget. The
-        old per-candidate fetcher.fetch fan-out (25k × ≥0.34 s) could eat
-        the whole stage budget, after which D-04 emptied the segment.
+        verify_rerank_budget_fraction of the remaining stage budget. A
+        per-candidate fetcher.fetch fan-out (25k × ≥0.34 s) could eat
+        the whole stage budget and leave the segment empty.
         """
         stats = {"n_candidates": 0, "n_resolved": 0, "reason": None,
                  "wall_s": 0.0}
@@ -1461,7 +1449,7 @@ class VerificationManager:
             or 25000
         )
         if len(chem_groups) > max_cands:
-            # GitHub #14: measure the first max_cands in consensus order
+            # Measure the first max_cands in consensus order
             # instead of skipping the whole segment (every phospholipid hit
             # this with 25k-52k pubchem_struct@sim candidates). The unmeasured
             # tail sorts below the measured candidates in consensus order,
@@ -1488,7 +1476,7 @@ class VerificationManager:
         else:
             cap = hard_cap
 
-        # D-10 part 1: mirror-only bulk CID -> SMILES resolution.
+        # Mirror-only bulk CID -> SMILES resolution.
         resolved: dict[str, str] = {}
         cids = [nid for (nid, it), _m in chem_groups if it == "PUBCHEM_CID"]
         if not cids or cap <= 0.0:
@@ -1497,7 +1485,7 @@ class VerificationManager:
             return sorted_groups, {}, {}, stats
         resolved = resolve_cids_offline(cids)
 
-        # D-05: molecule tier-2 fp from its ORIGINAL smiles (fine-grained
+        # Molecule tier-2 fp from its ORIGINAL smiles (fine-grained
         # pre-rank within the tier-1-equal homologue family).
         try:
             _mol_sm = _molecule_smiles(results, segment)

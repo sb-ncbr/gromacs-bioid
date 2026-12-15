@@ -193,8 +193,8 @@ export function identifierGroups(section: ConfigSection): [string, IdentifierRow
 }
 
 /**
- * Per-field help text for ConfigEditor, keyed "section.field"
- * (v3.142 Phase 3). Backend doctrine: the three confidence weights are
+ * Per-field help text for ConfigEditor, keyed "section.field".
+ * Backend doctrine: the three confidence weights are
  * normalized by their sum at use-time (raw values are recorded in the
  * run's verification/_meta for provenance); all-zero falls back to equal
  * thirds — so only the ratio matters here.

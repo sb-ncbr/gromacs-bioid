@@ -1,4 +1,4 @@
-"""F9 fastformula H-family resolver tests. HTTP fully mocked."""
+"""Fast-formula H-family resolver tests. HTTP fully mocked."""
 
 from __future__ import annotations
 
@@ -62,7 +62,7 @@ def test_hfamily_unions_and_dedupes(monkeypatch):
     monkeypatch.setattr(r, "_pug_get", fake_get)
     hits = r._resolve_similarity("C10H13N2", "/tmp")
     cids = [c for c, _ in hits]
-    # v3.143 (C-11): |delta| order starts at the exact formula (was H-1
+    # |delta| order starts at the exact formula (was H-1
     # first), so union insertion order changed; the union-dedupe contract
     # itself is unchanged.
     assert cids == ["102", "103", "101", "104"]           # union, deduped, order-preserved
@@ -85,7 +85,7 @@ def test_404_yields_no_candidates(monkeypatch):
 
 
 class TestHFamilyLocalBackend:
-    """F13: local mirror caps replace the PUG etiquette caps (200/500)."""
+    """Local mirror caps replace the PUG etiquette caps (200/500)."""
 
     def _local_resolver(self, per_query, total):
         r = _resolver()

@@ -1,7 +1,7 @@
 /**
- * Molecule list — the selector answering "which molecule?" (SPEC.md §3.4).
+ * Molecule list — the selector answering "which molecule?".
  * Thin renderer over moleculeList.ts; selection is owned by the parent and
- * persisted in the URL together with group-by and filter (SPEC.md §5).
+ * persisted in the URL together with group-by and filter.
  */
 import { useMemo, useRef, useState, type KeyboardEvent } from "react";
 import {
@@ -326,7 +326,7 @@ export function MoleculeList({
             aria-label="Find a molecule"
           />
         </div>
-        {/* 2026-12-01: a plain scroller. The design system's ScrollArea sizes
+        {/* A plain scroller. The design system's ScrollArea sizes
             its viewport to 100% of a root that only has a max-height, so with
             dozens of molecules the list grew past the card instead of scrolling. */}
         <div

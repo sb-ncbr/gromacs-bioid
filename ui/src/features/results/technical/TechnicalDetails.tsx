@@ -1,5 +1,5 @@
 /**
- * Technical details (UI pass 2026-11-30): what each pipeline stage made,
+ * Technical details: what each pipeline stage made,
  * in pipeline order, as conventional tabs. Molecules are named as in the
  * main table (technicalModel.moleculeLabels), never by segment id. The
  * database candidates are one numbered table with a Verified switch: on

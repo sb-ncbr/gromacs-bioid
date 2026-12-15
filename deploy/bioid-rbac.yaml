@@ -1,5 +1,5 @@
-# BioID's Kubernetes identities (GitHub #54).
-#   kubectl -n ceitec-biodata-ns apply -f deploy/bioid-rbac.yaml
+# BioID's Kubernetes identities.
+#   kubectl -n <namespace> apply -f deploy/bioid-rbac.yaml
 # Apply before the deployments refer to these accounts (release.sh refuses without them).
 #
 # bioid-api: the API, for the admin page only (src_new/api/admin.py). It reads
@@ -26,7 +26,7 @@ automountServiceAccountToken: false
 ---
 # Empty until the password is changed on the admin page; re-applying this file
 # keeps the hash (it is not in the manifest). Recovery: remove the key
-#   kubectl -n ceitec-biodata-ns patch secret bioid-admin-password --type=json \
+#   kubectl -n <namespace> patch secret bioid-admin-password --type=json \
 #     -p '[{"op":"remove","path":"/data/hash"}]'
 # and BAT3_ADMIN_PASSWORD works again.
 apiVersion: v1

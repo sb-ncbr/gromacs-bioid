@@ -1,9 +1,8 @@
-"""Wave-7 Phase 4: pdb_nucleic applicability gate widened to atomistic NA.
+"""pdb_nucleic applicability gate widened to atomistic NA.
 
 Previously the nucleic PDB generators required NOT-multi-atom residues
 (CG-only), so atomistic DNA/RNA - the common case - never produced PDB
-signatures at all. The restriction is now dropped for NA; CG keeps working.
-"""
+signatures at all. The restriction is now dropped for NA; CG keeps working."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -57,7 +56,7 @@ class TestNucleicPdbGate:
     ATOMISTIC = [["P", "O5'", "C5'", "C4'", "C3'", "O3'"]] * 4
 
     def test_atomistic_dna_now_applicable(self):
-        """Pre-wave-7 this returned False for every pdb_nucleic generator."""
+        """Previously this returned False for every pdb_nucleic generator."""
         facade, fragment, inst = _mk_facade(_mk_universe(self.DNA_RES, self.ATOMISTIC))
         gen = PDBGeneratorNoSanitizeNucleic(SignaturesConfig())
         assert gen._is_applicable(inst, fragment, facade)

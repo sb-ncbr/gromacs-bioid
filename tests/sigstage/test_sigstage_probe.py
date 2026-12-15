@@ -1,4 +1,4 @@
-"""Offline unit tests for scripts/stats/sigstage_probe.py (S0 signature-stage probe).
+"""Offline unit tests for scripts/stats/sigstage_probe.py (signature-stage probe).
 
 No network, no Postgres, no NFS: all external resolution is injected via
 FakeResolver. Empirical-evidence tests use real rdkit (skelfp) and real
@@ -90,7 +90,7 @@ def test_skelfp_identical():
 
 
 def test_skelfp_protonation_insensitive():
-    """Empirical core of the S0 claim: protonation state MUST NOT change the
+    """Empirical core of the claim: protonation state MUST NOT change the
     skeleton currency (charge/H-scrubbed FP). Acetic acid vs acetate -> 1.0."""
     pytest.importorskip("rdkit")
     assert sp.skelfp_tanimoto(ACETIC, ACETATE) == pytest.approx(1.0)
@@ -125,7 +125,7 @@ def test_score_organic_entry():
 
 
 def test_score_organic_protonated_gt_validates():
-    """Headline S0 evidence: GT=acetate, segment=acetic acid -> validated.
+    """Headline evidence: GT=acetate, segment=acetic acid -> validated.
 
     The protonation-variant sensitivity that hit verification-stage exact
     InChIKey matching cannot occur at signature stage: there is no second
@@ -177,8 +177,8 @@ def test_score_protein_entry_and_length_guard():
 
 
 def test_resname_fasta_generator_accepted():
-    """M-1 regression: entries with only fasta_resname_protein must score,
-    not fall into no_matching_generator (96% of OQ-1 traced to this)."""
+    """Regression: entries with only fasta_resname_protein must score,
+    not fall into no_matching_generator."""
     pytest.importorskip("Bio")
     doc = {"data": {"signatures": {"CH_A": {"generated": {"fasta_resname_protein": SEQ40}}}}}
     res = FakeResolver(seq_map={"P1": SEQ40}, pdb_map={"1XYZ": ["ACGUACGUACGUACGUACGU"]})
@@ -206,7 +206,7 @@ def test_unresolved_gt_and_budget_source():
 
 def test_polyprotein_gt_not_guarded():
     """Regression: ~7k-aa polyprotein GT vs 300-aa segment MUST score
-    (pilot bug: ratio-only guard produced pairs=0 / forced 0.0)."""
+    (a ratio-only guard produced pairs=0 / forced 0.0)."""
     pytest.importorskip("Bio")
     seg = "ACDEFGHIKLMNPQRSTVWY" * 15                    # 300 aa
     gt = "G" * 6796 + seg                                # 7096 aa polyprotein
@@ -218,9 +218,9 @@ def test_polyprotein_gt_not_guarded():
     # Env-dependent denominator (empirical): biopython WITHOUT
     # AlignmentCounts.aligned falls back to max(len) -> 300/7096 (local
     # dev env); pod biopython has .aligned -> identities/aligned = 1.0.
-    # S7 numbers were computed in-pod, so probe<->S7 currency parity holds
-    # in production; the drift guard pins within-env equality vs SimEngine.
-    # The pilot regression itself (pairs==0, forced 0.0) is what this guards.
+    # Campaign numbers are computed in-pod, so probe<->campaign currency parity
+    # holds in production; the drift guard pins within-env equality vs SimEngine.
+    # The regression itself (pairs==0, forced 0.0) is what this guards.
     sim = rows[0]["sim"]
     assert sim in (pytest.approx(300 / 7096, abs=1e-4), pytest.approx(1.0)), sim
 
@@ -283,7 +283,7 @@ def test_align_identity_thread_safe():
 
 def test_prewarm_imports_idempotent():
     """Deadlock fix evidence: all lazy loaders resolvable + cached (workers
-    must never enter import machinery; pilot rerun froze in importlib.acquire)."""
+    must never enter import machinery; a rerun once froze in importlib.acquire)."""
     mods1 = sp.prewarm_imports()
     mods2 = sp.prewarm_imports()
     assert all(mods1.values()) and mods1 == mods2
@@ -312,7 +312,7 @@ def test_aggregate_denominators():
     rows += sp.score_entry_doc(900002, load_fix("entry_ion_elements.json"),
                                {"inchikey": {"IKCA", "IKZN"}}, res)
     agg = sp.aggregate(rows, {"ids": 2})
-    # ion split (S7-comparable): organic inchikey and ions reported separately
+    # ion split (campaign-comparable): organic inchikey and ions reported separately
     chem = agg["per_type"]["inchikey"]
     assert chem["annotations"] == 1 and chem["validated"] == 1
     ion = agg["per_type"]["ion"]
@@ -336,7 +336,7 @@ def test_anchor_gate_ok_and_reject():
     lax = sp.anchor_check({"scanned": 2, "gt_covered": 1}, anchor, "results-v12.json",
                           lax=True)
     assert lax["checked"] is True
-    # narrowed (sampled/pilot) runs: denominator mismatch warns under lax,
+    # narrowed (sampled) runs: denominator mismatch warns under lax,
     # but STRICT must still hard-abort even with matching pattern
     with pytest.raises(sp.AnchorMismatch):
         sp.anchor_check({"scanned": 93, "gt_covered": 91}, anchor, "results-v13.json")
@@ -376,7 +376,7 @@ def test_seq_identity_matches_simengine():
 
 
 def test_skelfp_parity_with_simengine_currency():
-    """Probe skelfp path must equal the S7 skel currency (same functions)."""
+    """Probe skelfp path must equal the campaign skel currency (same functions)."""
     pytest.importorskip("rdkit")
     try:
         vsim = _load_vsim()
@@ -435,7 +435,7 @@ def test_main_e2e_offline(tmp_path):
 
     rows = [json.loads(ln) for ln in open(shard)]
     by_entry = {r["entry_id"]: r for r in rows}
-    assert by_entry[900101]["validated"] is True      # sequence validated at S0
+    assert by_entry[900101]["validated"] is True      # sequence validated at the signature stage
     assert by_entry[900102]["bucket"] == "no_sig_data"  # verify-failed entry INCLUDED
     assert 900103 not in by_entry                      # load-failed skipped
     assert 900104 not in by_entry                      # no GT -> no rows

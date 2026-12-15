@@ -1,4 +1,4 @@
-"""Tests for v3.142 Phase 4: equivalence class ids + per-segment class sizes."""
+"""Tests for equivalence class ids + per-segment class sizes."""
 from __future__ import annotations
 
 import os, sys
@@ -67,7 +67,7 @@ def _grp(sig="O"):
         "signature": sig,
         "signature_type": "smiles",
         "consensus_score": 100.0,
-        "belief": 50.0,  # v3.142 R-a: one identity chain
+        "belief": 50.0,  # one identity chain
         "source_resolvers": ["pubchem_formula"],
         "hit_type": "identity",
     }
@@ -94,8 +94,8 @@ def test_same_molecule_across_databases_shares_class_id():
     assert a.is_verified and b.is_verified
     assert a.equivalence_class_id is not None
     assert a.equivalence_class_id == b.equivalence_class_id
-    # D-05 (batch-4): the class id carries the tier-2 content discriminator
-    # (skeleton hex + #t2:<key8>); the D-06 intent — same molecule across
+    # The class id carries the tier-2 content discriminator
+    # (skeleton hex + #t2:<key8>); the intent — same molecule across
     # databases shares ONE class — is the a==b assertion above.
     from src_new.signatures.tier2fp import tier2_key
     assert a.equivalence_class_id == ("skeleton:" + fp_to_hex(skeleton_fp(from_smiles("O")))
@@ -129,7 +129,7 @@ def test_element_and_fallback_class_ids_are_stable():
     assert _equivalence_class_id("ELEMENT", "Na", "element", None, None) == "element:Na"
     score = VerificationScore(kind="similarity", metric_name="align", raw_score=0.87,
                               normalized_score=87.0)
-    # D-06 (red-team batch-4): a score WITHOUT reference content no longer
+    # A score WITHOUT reference content no longer
     # yields a score-bucket class ('align:0.87'); it falls back to the
     # record. Content-keyed donors yield 'seqref:<sha>'.
     assert _equivalence_class_id("UNIPROT_ID", "P12345", "residue_sequence", None, score) == "record:UNIPROT_ID:P12345"

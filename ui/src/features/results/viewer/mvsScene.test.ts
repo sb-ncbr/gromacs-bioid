@@ -23,7 +23,7 @@ describe("buildMvs · every scene passes Mol* MVS validation", () => {
   }
 });
 
-describe("buildMvs · G9 selector components validate too", () => {
+describe("buildMvs · selector components validate too", () => {
   it("atom-index and selector-chain components pass MVS validation", () => {
     const state = buildMvs("https://example.org/system.mmcif", [
       { key: "a", chainAsymId: "PROA", representation: "cartoon", colorHex: "#1f5f26" },

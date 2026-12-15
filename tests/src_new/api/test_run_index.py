@@ -41,7 +41,7 @@ def test_summaries_follow_the_runs_directory(tmp_path, monkeypatch):
 
 
 def test_a_fresh_process_reads_the_index_not_the_results(tmp_path, monkeypatch):
-    # 2026-11-29: after an API restart the memory cache is empty; with ~10,000
+    # After an API restart the memory cache is empty; with ~10,000
     # campaign runs re-parsing every results.json kept the admin page waiting
     runs = tmp_path / "runs"
     for i in range(10):
@@ -73,25 +73,25 @@ def test_a_fresh_process_reads_the_index_not_the_results(tmp_path, monkeypatch):
 
 
 def test_a_large_file_still_being_written_keeps_its_summary(tmp_path, monkeypatch):
-    """2026-12-01: a running mdval run rewrote a 272 MB results.json every few
+    """A running run rewrote a 272 MB results.json every few
     minutes; every listing parsed it again (and the API ran out of memory)."""
     import os
     import time
     from src_new.api import large_json
     runs = tmp_path / "runs"
-    write(runs, "mdval", status="running", name="first")
-    assert by_id(runs)["mdval"]["run_name"] == "first"
+    write(runs, "bigrun", status="running", name="first")
+    assert by_id(runs)["bigrun"]["run_name"] == "first"
     monkeypatch.setattr(large_json, "INLINE_MAX_BYTES", 10)  # "large" from here on
     reads = []
     real = run_index._read
     monkeypatch.setattr(run_index, "_read", lambda n, p: reads.append(n) or real(n, p))
-    write(runs, "mdval", status="running", name="second")
-    assert by_id(runs)["mdval"]["run_name"] == "first" and reads == []
+    write(runs, "bigrun", status="running", name="second")
+    assert by_id(runs)["bigrun"]["run_name"] == "first" and reads == []
     run_index._cache.clear()  # a fresh process: the index file serves it too
-    assert by_id(runs)["mdval"]["run_name"] == "first" and reads == []
+    assert by_id(runs)["bigrun"]["run_name"] == "first" and reads == []
     old = time.time() - 3600  # the file stopped changing: read once
-    os.utime(runs / "mdval" / "results.json", (old, old))
-    assert by_id(runs)["mdval"]["run_name"] == "second" and reads == ["mdval"]
+    os.utime(runs / "bigrun" / "results.json", (old, old))
+    assert by_id(runs)["bigrun"]["run_name"] == "second" and reads == ["bigrun"]
 
 
 def test_list_requests_share_one_scan(tmp_path, monkeypatch):

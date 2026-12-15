@@ -1,4 +1,4 @@
-"""Unit tests for src_new.molecules.nucleic_acid (Phase 1, ENAR).
+"""Unit tests for src_new.molecules.nucleic_acid (enhanced nucleic acid recognition).
 
 Covers the tier-1 resname normalizer case matrix, atom-name normalization
 ('*' vs "'" spellings), the sugar-phosphate fingerprint, and the mandatory
@@ -29,10 +29,10 @@ class TestNormalizeNucleicResname:
         ("DA", "A"), ("DC", "C"), ("DG", "G"), ("DT", "T"), ("DU", "U"),
         # legacy R-aliases (legacy parity)
         ("RA", "A"), ("RC", "C"), ("RG", "G"), ("RU", "U"), ("RT", "T"),
-        # DNA terminal codes (user's D[ACGT][35] pattern)
+        # DNA terminal codes (D[ACGT][35] pattern)
         ("DA3", "A"), ("DA5", "A"), ("DC3", "C"), ("DC5", "C"),
         ("DG3", "G"), ("DG5", "G"), ("DT3", "T"), ("DT5", "T"),
-        # RNA terminal codes (user's [ACGU][35] pattern)
+        # RNA terminal codes ([ACGU][35] pattern)
         ("A3", "A"), ("A5", "A"), ("C3", "C"), ("C5", "C"),
         ("G3", "G"), ("G5", "G"), ("U3", "U"), ("U5", "U"),
         # odd-but-harmless cross combos still normalize

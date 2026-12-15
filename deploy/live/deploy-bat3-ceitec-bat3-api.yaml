@@ -1,16 +1,16 @@
-# Exported from ceitec-biodata-ns by deploy/export-live.sh; do not edit by hand
+# Exported from <namespace> by deploy/export-live.sh; do not edit by hand
 # without applying the same change to the cluster.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   annotations:
-    field.cattle.io/publicEndpoints: '[{"addresses":[""],"port":443,"protocol":"HTTPS","serviceName":"ceitec-biodata-ns:bat3-ceitec-bat3-api","ingressName":"ceitec-biodata-ns:bat3-ceitec-bat3-ingress","hostname":"bioid-ceitec.dyn.cloud.e-infra.cz","path":"/api","allNodes":false},{"addresses":[""],"port":443,"protocol":"HTTPS","serviceName":"ceitec-biodata-ns:bat3-ceitec-bat3-api","ingressName":"ceitec-biodata-ns:bat3-ceitec-bat3-ingress","hostname":"bioid-ceitec.dyn.cloud.e-infra.cz","path":"/files","allNodes":false},{"addresses":[""],"port":443,"protocol":"HTTPS","serviceName":"ceitec-biodata-ns:bat3-ceitec-bat3-api","ingressName":"ceitec-biodata-ns:bat3-ceitec-bat3-ingress","hostname":"bioid-ceitec.dyn.cloud.e-infra.cz","path":"/health","allNodes":false},{"addresses":[""],"port":443,"protocol":"HTTPS","serviceName":"ceitec-biodata-ns:bat3-ceitec-bat3-api","ingressName":"ceitec-biodata-ns:bat3-ceitec-bat3-ingress","hostname":"bioid-ceitec.dyn.cloud.e-infra.cz","path":"/docs","allNodes":false},{"addresses":[""],"port":443,"protocol":"HTTPS","serviceName":"ceitec-biodata-ns:bat3-ceitec-bat3-api","ingressName":"ceitec-biodata-ns:bat3-ceitec-bat3-ingress","hostname":"bioid-ceitec.dyn.cloud.e-infra.cz","path":"/openapi.json","allNodes":false}]'
+    field.cattle.io/publicEndpoints: '[{"addresses":[""],"port":443,"protocol":"HTTPS","serviceName":"<namespace>:bat3-ceitec-bat3-api","ingressName":"<namespace>:bat3-ceitec-bat3-ingress","hostname":"<cluster-host>","path":"/api","allNodes":false},{"addresses":[""],"port":443,"protocol":"HTTPS","serviceName":"<namespace>:bat3-ceitec-bat3-api","ingressName":"<namespace>:bat3-ceitec-bat3-ingress","hostname":"<cluster-host>","path":"/files","allNodes":false},{"addresses":[""],"port":443,"protocol":"HTTPS","serviceName":"<namespace>:bat3-ceitec-bat3-api","ingressName":"<namespace>:bat3-ceitec-bat3-ingress","hostname":"<cluster-host>","path":"/health","allNodes":false},{"addresses":[""],"port":443,"protocol":"HTTPS","serviceName":"<namespace>:bat3-ceitec-bat3-api","ingressName":"<namespace>:bat3-ceitec-bat3-ingress","hostname":"<cluster-host>","path":"/docs","allNodes":false},{"addresses":[""],"port":443,"protocol":"HTTPS","serviceName":"<namespace>:bat3-ceitec-bat3-api","ingressName":"<namespace>:bat3-ceitec-bat3-ingress","hostname":"<cluster-host>","path":"/openapi.json","allNodes":false}]'
     meta.helm.sh/release-name: bat3-ceitec
-    meta.helm.sh/release-namespace: ceitec-biodata-ns
+    meta.helm.sh/release-namespace: <namespace>
   labels:
     app.kubernetes.io/managed-by: Helm
   name: bat3-ceitec-bat3-api
-  namespace: ceitec-biodata-ns
+  namespace: <namespace>
 spec:
   progressDeadlineSeconds: 600
   replicas: 1
@@ -41,9 +41,13 @@ spec:
         - name: VALIDATION_FILES_ROOT
           value: /data/validation
         - name: CELERY_BROKER_URL
-          value: redis://bat3-redis.ceitec-biodata-ns.svc.cluster.local:6379/0
+          value: redis://bat3-redis.<namespace>.svc.cluster.local:6379/0
+        - name: BAT3_PUBLIC_HOST
+          value: bioid.ceitec.cz,bioid.cerit-sc.cz,<cluster-host>
+        - name: BAT3_ALERT_FROM
+          value: BioID <noreply@<cluster-host>>
         - name: CELERY_RESULT_BACKEND
-          value: redis://bat3-redis.ceitec-biodata-ns.svc.cluster.local:6379/0
+          value: redis://bat3-redis.<namespace>.svc.cluster.local:6379/0
         - name: BAT3_RUNS_DIR
           value: /app/runs
         - name: CLEANUP_DAYS
@@ -51,7 +55,7 @@ spec:
         - name: TZ
           value: Europe/Prague
         - name: SERVER_NAME
-          value: bioid-ceitec.dyn.cloud.e-infra.cz
+          value: <cluster-host>
         - name: VALIDATION_UI_QUEUE
           value: validation.ui.celery
         - name: DATABASE_URL
@@ -86,12 +90,12 @@ spec:
         - name: BAT3_SUBMIT_LIMIT_PER_HOUR
           value: '1000'
         - name: BAT3_ALERT_EMAIL
-          value: xpavlik8@fi.muni.cz
+          value: <alert-email>
         - name: BAT3_SHARED_CACHE_URL
           value: redis://bioid-cache-redis:6379/0
         - name: BAT3_NCBI_RUNNING_ALARM
           value: '16'
-        image: cerit.io/tomsko/bat3-validation-api@sha256:92cfc0b9f7a075b12d888634a45036a334d5395a1906f120bcf58bc58bc95db8
+        image: <registry>/bat3-validation-api@sha256:92cfc0b9f7a075b12d888634a45036a334d5395a1906f120bcf58bc58bc95db8
         imagePullPolicy: Always
         livenessProbe:
           failureThreshold: 6

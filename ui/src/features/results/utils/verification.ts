@@ -2,7 +2,7 @@
  * Verification helpers – pure, no re-sorting.
  *
  * Fidelity-first ordering is set server-side by verification/manager.py
- * (see PLAN decision log 2026-10-01). The client must NOT re-sort.
+ * The client must NOT re-sort.
  */
 
 export interface VerifiedHit {
@@ -12,10 +12,10 @@ export interface VerifiedHit {
   resolver_score?: number | null;
   similarity_score?: number | null;
   annotation_quality_score?: number | null;
-  final_confidence?: number | null;  // v3.142+: always numeric; absent/null on legacy rows, render "—" (mirrors pydantic Optional)
-  belief?: number | null;           // v3.142 (R-a): resolver component (calibrated agreement structure)
-  skeleton_sim?: number | null;     // v3.142: skeleton-fp Tanimoto corroboration (chemical rows)
-  equivalence_class_id?: string | null;  // v3.142 (Phase 4): visual-collapse class id
+  final_confidence?: number | null;  // always numeric; absent/null on legacy rows, render "—" (mirrors pydantic Optional)
+  belief?: number | null;           // resolver component (calibrated agreement structure)
+  skeleton_sim?: number | null;     // skeleton-fp Tanimoto corroboration (chemical rows)
+  equivalence_class_id?: string | null;  // visual-collapse class id
   is_verified: boolean;
   rejection_reason?: string | null;
   supporting_evidence_count?: number;
@@ -37,7 +37,7 @@ export function presentHits(
  * Main-table subset: verified hits only, stored order preserved.
  * Presentation-side filtering (allowed: filtering != sorting); the full
  * hit list stays available in the Identifiers tab (supplementary).
- * v3.140: main table shows ONLY verified matches (user requirement);
+ * The main table shows ONLY verified matches;
  * zero verified rows -> "failed to identify" empty-state alert.
  */
 export function verifiedOnlyHits(
@@ -49,7 +49,7 @@ export function verifiedOnlyHits(
 
 /**
  * Best confidence = final_confidence of the first hit (hits[0]).
- * Returns null when confidence is not informative (v3.140 plateau nulling:
+ * Returns null when confidence is not informative (the
  * backend emits null when the value is a deterministic family constant);
  * the caller renders "—" for null. Returns 0 only for empty lists.
  */
@@ -66,7 +66,7 @@ export function bestConfidence(
 export const TRUNCATE_AT = 60;
 
 /**
- * v3.142 Phase 4: visual-only equivalence collapse. Group hits by their
+ * Visual-only equivalence collapse. Group hits by their
  * equivalence_class_id while preserving the stored (fidelity) order;
  * the first stored row of each class is the primary (representative),
  * remaining rows are collapsible equivalents. Rows without a class id
@@ -99,7 +99,7 @@ export function groupByClass(hits: VerifiedHit[] | null | undefined): HitGroup[]
 }
 
 /**
- * Confidence-term breakdown for tooltips (v3.142 Phase 2).
+ * Confidence-term breakdown for tooltips.
  *
  * Shows the composed terms: belief (resolver agreement structure) /
  * match (worker-primary similarity) / annotation — plus the skeleton-fp

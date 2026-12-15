@@ -1,6 +1,6 @@
 """Shared fixtures for the src_new test tree.
 
-W3.2 A7: the signature fetchers memoize results in a module-level,
+The signature fetchers memoize results in a module-level,
 run-scoped memo (see src_new/verification/base.py — production burns
 ~5 min per repeated key on the firewalled workstation). The memo is
 cleared at each verify_results stage start in production; in the test
@@ -24,7 +24,7 @@ def _clear_fetch_run_memo():
 
 @pytest.fixture(autouse=True)
 def _clear_dbo_reuse():
-    """c13 D1: bond-order reuse is per run (run id set at the
+    """Bond-order reuse is per run (run id set at the
     generate_signatures stage start, which also clears it). Tests share a
     process, so neither a run id set by a pipeline test nor its memo may
     leak into the next test."""
@@ -46,7 +46,7 @@ def _no_traffic_recording(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _clear_cancellation_cache():
-    """2026-11-23: cancellation.is_cancelled caches per run id (True for
+    """cancellation.is_cancelled caches per run id (True for
     good); tests reuse run ids, so no answer may leak into the next test."""
     from src_new import cancellation
     cancellation._cache.clear()

@@ -1,4 +1,4 @@
-"""Probe layer + AMBER coordinate-source coverage (loading-strategy widening, Phase 2).
+"""Probe layer + AMBER coordinate-source coverage.
 
 Covers: topology-free n_atoms probing (defer semantics for static/mdcrd sources),
 atom-count mismatch -> structured `rejected_atoms` attempts, AMBER rst7/mdcrd
@@ -94,7 +94,7 @@ class TestAmberDiscovery:
         assert dec.selected_strategy == "PRMTOP_MDCRD"
 
     def test_prmtop_only_is_topology_only(self, tmp_path: Path):
-        # dm1 audit (L2): was UNKNOWN; now loaded from the topology alone,
+        # Formerly UNKNOWN; now loaded from the topology alone,
         # and the missing coordinates are stated
         d = tmp_path / "prmtop_only"
         d.mkdir()
@@ -157,7 +157,7 @@ class TestAmberLoading:
 class TestProbeIntegration:
     def test_mismatched_psf_dcd_rejected_atoms(self, tmp_path: Path):
         """psf(36) vs dcd(30) -> attempt rejected with both counts; the run
-        then loads from the topology alone (dm1 audit L2), saying so."""
+        then loads from the topology alone, saying so."""
         dep = tmp_path / "baddep"
         dep.mkdir()
         shutil.copy(PSF_PDB_DIR / "system.psf", dep / "system.psf")

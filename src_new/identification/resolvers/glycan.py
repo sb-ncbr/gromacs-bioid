@@ -64,9 +64,9 @@ class GlycanCompositionResolver(IdentifierResolver):
         pattern = r"([A-Za-z][A-Za-z0-9]*)\((\d+)\)"
         
         # Mapping from common names to GlyCosmos fields (case-insensitive).
-        # wave-2 item 8c: sialic-acid aliases — "NeuAc" (what the
+        # Sialic-acid aliases — "NeuAc" (what the
         # generator emits) and "Neu5Ac" are the SAME field, likewise
-        # NeuGc/Neu5Gc; the old "neu5g" key silently truncated the class.
+        # NeuGc/Neu5Gc; a bare "neu5g" key would silently truncate the class.
         field_mapping = {
             "hex": "hex",
             "hexnac": "hexnac",
@@ -111,11 +111,10 @@ class GlycanCompositionResolver(IdentifierResolver):
         url = "https://api.glycosmos.org/glycancompositionconverter/1.0.0/composition2wurcs"
         
         try:
-            # 2026-11-21 (mdval audit item 6): retried on 429/5xx/timeouts
-            # (http_retry); one attempt before
-            # 2026-11-29 (g2 audit): the converter takes a list of
+            # Retried on 429/5xx/timeouts (http_retry).
+            # The converter takes a list of
             # compositions and answers {"data": [{"id", "wurcs", ...}]}; a
-            # single object got HTTP 500 for every glycan of the g2 campaign
+            # single object gets HTTP 500
             response = http_retry.request(
                 "POST",
                 url,

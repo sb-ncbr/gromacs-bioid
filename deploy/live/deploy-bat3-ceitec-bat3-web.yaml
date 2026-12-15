@@ -1,16 +1,16 @@
-# Exported from ceitec-biodata-ns by deploy/export-live.sh; do not edit by hand
+# Exported from <namespace> by deploy/export-live.sh; do not edit by hand
 # without applying the same change to the cluster.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   annotations:
-    field.cattle.io/publicEndpoints: '[{"addresses":[""],"port":443,"protocol":"HTTPS","serviceName":"ceitec-biodata-ns:bat3-ceitec-bat3-web","ingressName":"ceitec-biodata-ns:bat3-ceitec-bat3-ingress","hostname":"bioid-ceitec.dyn.cloud.e-infra.cz","path":"/","allNodes":false}]'
+    field.cattle.io/publicEndpoints: '[{"addresses":[""],"port":443,"protocol":"HTTPS","serviceName":"<namespace>:bat3-ceitec-bat3-web","ingressName":"<namespace>:bat3-ceitec-bat3-ingress","hostname":"<cluster-host>","path":"/","allNodes":false}]'
     meta.helm.sh/release-name: bat3-ceitec
-    meta.helm.sh/release-namespace: ceitec-biodata-ns
+    meta.helm.sh/release-namespace: <namespace>
   labels:
     app.kubernetes.io/managed-by: Helm
   name: bat3-ceitec-bat3-web
-  namespace: ceitec-biodata-ns
+  namespace: <namespace>
 spec:
   progressDeadlineSeconds: 600
   replicas: 1
@@ -27,7 +27,7 @@ spec:
         app: bat3-ceitec-bat3-web
     spec:
       containers:
-      - image: cerit.io/tomsko/bat3-frontend:w53-dc-megablast
+      - image: <registry>/bat3-frontend:w53-dc-megablast
         imagePullPolicy: Always
         name: web
         ports:

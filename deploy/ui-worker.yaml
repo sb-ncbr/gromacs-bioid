@@ -4,7 +4,7 @@ metadata:
   labels:
     app: bat3-ui-worker
   name: bat3-ui-worker
-  namespace: ceitec-biodata-ns
+  namespace: <namespace>
 spec:
   progressDeadlineSeconds: 600
   replicas: 2
@@ -16,11 +16,10 @@ spec:
   template:
     metadata:
       annotations:
-        kubectl.kubernetes.io/restartedAt: '2026-08-07T10:49:51+02:00'
       labels:
         app: bat3-ui-worker
     spec:
-      serviceAccountName: bioid-workload  # no Kubernetes API (#54)
+      serviceAccountName: bioid-workload  # no Kubernetes API
       automountServiceAccountToken: false
       containers:
       - command:
@@ -35,16 +34,16 @@ spec:
         - validation.ui.celery
         env:
         - name: CELERY_BROKER_URL
-          value: redis://bat3-redis.ceitec-biodata-ns.svc.cluster.local:6379/0
+          value: redis://bat3-redis.<namespace>.svc.cluster.local:6379/0
         - name: CELERY_RESULT_BACKEND
-          value: redis://bat3-redis.ceitec-biodata-ns.svc.cluster.local:6379/0
+          value: redis://bat3-redis.<namespace>.svc.cluster.local:6379/0
         - name: BAT3_RUNS_DIR
           value: /app/runs
         - name: CLEANUP_DAYS
           value: '30'
         - name: TZ
           value: Europe/Prague
-        image: cerit.io/tomsko/bat3-worker:v2.25
+        image: <registry>/bat3-worker:v2.25
         imagePullPolicy: Always
         name: ui-worker
         resources:
@@ -77,7 +76,7 @@ spec:
         runAsNonRoot: true
         seccompProfile:
           type: RuntimeDefault
-      # 2026-11-23: a shutting-down worker stops its pipelines and re-queues
+      # A shutting-down worker stops its pipelines and re-queues
       # their runs under the same run id (src_new/api/tasks.py), ~20 s at most
       terminationGracePeriodSeconds: 60
       volumes:

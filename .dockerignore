@@ -26,9 +26,9 @@
 .git
 .gitignore
 
-# Local worktrees / agent state (hundreds of MB, never part of an image)
+# Local worktrees and hidden tool directories (never part of an image)
 .wt
-.claude
+.*
 
 # Data directories (mounted as volumes)
 runs
@@ -54,10 +54,9 @@ Dockerfile*
 docker-compose*
 .dockerignore
 
-# Old deployment files
+# Deployment files
 **/deploy/**
 !deploy/nginx-frontend.conf
-!deploy/nginx-validation-ui.conf
 *.sh
 
 # Misc

@@ -57,7 +57,7 @@ export function isAccepted(name: string): boolean {
 /**
  * Non-blocking hints for an input set that is missing its other half. The
  * server decides: it refuses an upload that is not a complete simulation at
- * once (422, 2026-11-17); these save the round trip.
+ * once (HTTP 422); these save the round trip.
  */
 export function inputHints(names: string[]): string[] {
   const ext = new Set(names.map((n) => fileExtension(n).toLowerCase()));

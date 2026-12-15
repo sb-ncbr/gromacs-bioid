@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Fresh-only rerank audit: inchikey-GT entries whose results.json was written
-by the post-wave-3 stack (mtime >= CUTOFF). Same ranking comparison as
+by the current stack (mtime >= CUTOFF). Same ranking comparison as
 rank_audit. Read-only."""
 import json, os, sys, hashlib, time, traceback
 from collections import Counter, defaultdict

@@ -7,7 +7,7 @@ the server's default configuration. When a run ends, its results.json is
 copied next to the earlier arms as /data/validation/<entry>/results-<arm>.json,
 so the scoring scripts work unchanged:
 
-    campaign_stats.py --full --sim --pattern results-g2.json
+    campaign_stats.py --full --sim --pattern results-<arm>.json
 
 Entries: every entry that has the reference arm's results file
 (--reference results-g1.json), i.e. the same denominator as that arm.
@@ -17,7 +17,7 @@ records every entry. The repository queue retries incomplete runs itself;
 a run counts as finished only in a terminal status.
 
 Runs in-cluster (it needs the campaign data and the runs volume):
-    BIOID_QUEUE_TOKEN=... python3 scripts/campaign_rerun.py --arm g2 --limit 20
+    BIOID_QUEUE_TOKEN=... python3 scripts/campaign_rerun.py --arm rerun1 --limit 20
 """
 from __future__ import annotations
 
@@ -101,8 +101,8 @@ class Runner:
             rec.update(status="submitted", submitted_at=time.time())
             return "submitted"
         if r.status_code == 429:
-            # 2026-11-28: recorded, or the entry stayed without a status and the
-            # next loop crashed on it (KeyError, g2 stalled); resumed as pending
+            # Record the state: an entry left without a status would crash the
+            # next loop (KeyError); it is resumed as pending.
             rec["status"] = "busy"
             return "busy"
         if r.status_code in (401, 403):
@@ -128,7 +128,7 @@ class Runner:
     def waiting_retry(self, run_id: str) -> bool:
         """The API reports a run waiting for its automatic retry as "queued";
         its results.json says retry_scheduled (written at the start of the
-        file). 2026-11-28: such runs held campaign slots for the retry delay
+        file). Such runs would otherwise hold campaign slots for the retry delay
         (an hour), so one service outage (PubChem, ChEMBL, GlyCosmos)
         stalled the whole campaign."""
         try:
@@ -225,7 +225,7 @@ class Runner:
 
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--arm", required=True, help="arm name, e.g. g2 (results-<arm>.json)")
+    p.add_argument("--arm", required=True, help="arm name, e.g. rerun1 (results-<arm>.json)")
     p.add_argument("--reference", default="results-g1.json",
                    help="entries = those with this results file")
     p.add_argument("--api", default=os.environ.get("BIOID_API", "http://bat3-ceitec-bat3-api:8000"))

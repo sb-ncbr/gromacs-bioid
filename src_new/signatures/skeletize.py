@@ -1,13 +1,12 @@
 """Heavy-atom skeleton fingerprints ("skelfp").
 
 Bond-order-, aromaticity-, charge- and protonation-insensitive molecular
-fingerprint shared by the signature generator (F12), the verification gate
-(F7), the fastformula resolver (F9) and the S7 validator.
+fingerprint shared by the signature generator, the verification gate,
+the fastformula resolver and the validator.
 
-Design + probe evidence: docs/CHEMISTRY_FIX_TODO.md
-(probe: neutral vs -2H dianion Tanimoto 0.889; true vs formula-mate 0.19).
+Measured: neutral vs -2H dianion Tanimoto 0.889; true vs formula-mate 0.19.
 
-2026-12-01: metal-ligand bonds are broken first, by the standard rules of
+Metal-ligand bonds are broken first, by the standard rules of
 RDKit's MetalDisconnector (the ChEMBL standardizer; standard InChI does the
 same), so a structure whose Fe-N bonds were inferred from distances
 compares with database records that draw the metal as a separate ion (heme
@@ -143,7 +142,7 @@ def from_smiles(smiles: str) -> Optional["Chem.Mol"]:
     if not smiles:
         return None
     try:
-        # issue 6468: database SMILES that RDKit never finishes are dropped
+        # Database SMILES that RDKit never finishes are dropped
         return mol_from_smiles(smiles)
     except Exception:
         return None

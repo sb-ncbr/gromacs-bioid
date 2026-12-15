@@ -1,8 +1,8 @@
-"""The published API reference: /docs (Swagger) and /openapi.json (2026-11-19).
+"""The published API reference: /docs (Swagger) and /openapi.json.
 
 Only the public /api/v1 routes are published (the BioID host routes /api,
 /files and /health here; the root-level router duplicates and UI helpers
-stay callable in-cluster; the campaign control plane is gone, GitHub #29).
+stay callable in-cluster; the campaign control plane is gone).
 Each published route gets
 from ENDPOINTS below a user-facing summary and description, descriptions of
 its parameters, the errors it answers with, and a response example: a real
@@ -149,7 +149,7 @@ RATE_429 = (429, ("Too many submissions from your network address this hour, or 
                   "Too many runs from your network address: at most 30 per hour. "
                   "Please try again in 17 minutes."))
 
-# 2026-11-21 (mdval audit item 7): status success, but not every molecule searched
+# Status success, but not every molecule searched
 PARTIAL_SUMMARY = {
     "run_id": "5d8f0a3e-6b2c-4e71-a9d4-0f3c2b7e8a19", "pipeline_name": "BAT3", "status": "success",
     "started_at": "2026-11-20T08:12:03.512144+00:00", "finished_at": "2026-11-20T09:44:51.907310+00:00",

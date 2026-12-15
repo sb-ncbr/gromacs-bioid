@@ -1,10 +1,9 @@
-"""Element ground-truth rule tests (user ruling 2026-10-11). No network.
+"""Element ground-truth rule tests. No network.
 
 Rule: for a segment whose molecule is a SINGLE atom, an ELEMENT identity hit
 is ground truth -> final_confidence is lifted to 100 and the hit carries
 ground_truth_override="element_monoatomic". Scope guards: only ELEMENT
-identity hits on monoatomic molecules; chemistry gates (F7) untouched.
-"""
+identity hits on monoatomic molecules; chemistry gates untouched."""
 
 from __future__ import annotations
 
@@ -60,7 +59,7 @@ def _mk_results(seg="seg_6_SOD", atom_count_fragment=1, seg_type="ion"):
                 return default
             return {"atom_count_fragment": atom_count_fragment}
         if path == "fragments/segments":
-            # bughunt BH-001: the ground-truth rule is gated on the
+            # The ground-truth rule is gated on the
             # loader's molecule typing (default "ion" keeps the fixture's
             # historic SOD semantics)
             return [{"segment": seg, "type": seg_type}]
@@ -105,7 +104,7 @@ def test_polyatomic_same_element_stays_on_weighted_path():
     per = _verify(mgr, _mk_results(atom_count_fragment=8), "S", "ELEMENT", _mk_group())
     hit = per["seg_6_SOD"][0]
     assert hit.is_verified is True
-    assert hit.final_confidence == 100.0  # wave-2 (item 1c): unknown annotation re-weights over measured terms; not the old 0-tax 80
+    assert hit.final_confidence == 100.0  # unknown annotation re-weights over measured terms; not the old 0-tax 80
     assert hit.ground_truth_override is None
 
 
@@ -114,7 +113,7 @@ def test_missing_universe_props_stays_conservative():
     mgr = _mk_manager()
     per = _verify(mgr, _mk_results(atom_count_fragment=None), "NA", "ELEMENT", _mk_group())
     hit = per["seg_6_SOD"][0]
-    assert hit.final_confidence == 100.0  # wave-2 (item 1c): reweighted over present terms (was 80 with the annotation 0-tax)
+    assert hit.final_confidence == 100.0  # reweighted over present terms (was 80 with the annotation 0-tax)
     assert hit.ground_truth_override is None
 
 
@@ -128,7 +127,7 @@ def test_similarity_hit_type_excluded():
 
 
 def test_chemical_ident_type_still_fingerprint_gated():
-    """Chemistry is untouched: a CID on a monoatomic segment still needs the F7 gate."""
+    """Chemistry is untouched: a CID on a monoatomic segment still needs the skeleton gate."""
     mgr = _mk_manager()
     chem_group = {
         "signature": "Na",
@@ -162,11 +161,10 @@ def test_monoatomic_atom_count(path_value, expected):
 
 
 def test_element_ground_truth_guards():
-    """bughunt BH-001: the rule now ALSO requires the loader to have typed
+    """The rule ALSO requires the loader to have typed
     the segment ion and the element to be on the single-atom ion allowlist
     (metals/halides/noble gases) — a lone O/C from a broken water must not
-    be ground truth. Old assertion (ELEMENT+identity+1 atom -> True)
-    updated to the gated contract."""
+    be ground truth (ELEMENT+identity+1 atom alone is not enough)."""
     def _mk(seg_type):
         results = MagicMock()
         results.get_data.side_effect = lambda p, default=None: (
@@ -180,7 +178,7 @@ def test_element_ground_truth_guards():
     # allowlisted element in an ion segment: ground truth
     assert _element_ground_truth(_mk("ion"), "X", "ELEMENT", "identity",
                                  element="Zn") is True
-    # water/unknown-typed segment: never ground truth (the BH-001 cases)
+    # water/unknown-typed segment: never ground truth (a lone O from a broken water)
     assert _element_ground_truth(_mk("water"), "X", "ELEMENT", "identity",
                                  element="O") is False
     assert _element_ground_truth(_mk("unknown"), "X", "ELEMENT", "identity",

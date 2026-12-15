@@ -1,8 +1,8 @@
 """Name PDB hits after the matched polymer entity, not the entry title.
 
-UI pass 2026-11-07: a verified PDB hit was named by its entry title, which
-is the title of a paper ("The mechanism of GM-CSF inhibition by human
-GM-CSF auto-antibodies" for an antibody light chain). The entity that the
+A verified PDB hit named by its entry title would carry the title of a paper
+("The mechanism of GM-CSF inhibition by human GM-CSF auto-antibodies" for an
+antibody light chain). The entity that the
 verification actually matched carries the molecule's own description
 (rcsb_polymer_entity.pdbx_description, e.g. "IgG2a kappa light chain").
 
@@ -76,8 +76,8 @@ def name_pdb_hits(hits: list, fetch_records, limit: int = PDB_NAME_LIMIT,
     -> list of entity records (empty on failure). Returns how many hits were
     renamed. Never raises: a failure or an exhausted budget leaves the
     remaining hits as they were.
-    (Until 2026-11-09 only the top 3 were named; the rest of the matches
-    table showed entry titles: "RECRUITING ZINC TO MEDIATE POTENT, ...".)"""
+    (Naming only the top few would leave the rest of the matches table
+    showing entry titles such as "RECRUITING ZINC TO MEDIATE POTENT, ...".)"""
     renamed = 0
     seen = 0
     failures = 0

@@ -7,6 +7,7 @@ import numpy as np
 mdanalysis = pytest.importorskip("MDAnalysis")
 biopython = pytest.importorskip("Bio")
 
+import os
 from pathlib import Path
 from src_new.input.discovery import inspect_directory, select_best_file_combination
 from src_new.loader.strategies import load_simulation
@@ -332,12 +333,16 @@ class TestExportSegmentMmcif:
         assert "popc.mmcif" in results.get_data("exports/segment_mmcif/seg_0_POPC")
 
 
+# Real 3PTB deposit from the directory in BIOID_TESTCASES_DIR (not part of the repository).
+P04_INPUT = Path(os.environ.get("BIOID_TESTCASES_DIR", "")) / "P04_3ptb_trypsin_benzamidine" / "input"
+
+
 class TestInsertionCodes:
-    """g1 (2026-11-06): 3PTB trypsin uses chymotrypsin numbering with
+    """3PTB trypsin uses chymotrypsin numbering with
     insertion codes (184/184A, 188/188A, 221/221A). The builder dropped the
     icode, Biopython raised "(' ', 184, ' ') defined twice" and the WHOLE
-    system export failed — no system.mmcif, no G9 selectors, no protein
-    segment export (live API run e1605717)."""
+    system export failed — no system.mmcif, no selectors, no protein
+    segment export."""
 
     PDB = ("ATOM      1  N   GLY A 184      10.000  10.000  10.000  1.00  0.00           N\n"
            "ATOM      2  CA  GLY A 184      11.400  10.000  10.000  1.00  0.00           C\n"
@@ -366,32 +371,26 @@ class TestInsertionCodes:
         assert _free_residue_id(chain, 7, "") == (" ", 7, "A")
         assert _free_residue_id(chain, 8, "") == (" ", 8, " ")
 
-    @pytest.mark.skipif(not Path("/home/tomsko/work/bat3_article_reviews/bioid_bughunt/"
-                                 "testcases/P04_3ptb_trypsin_benzamidine/input/3PTB.pdb").exists(),
-                        reason="P04 fixture absent")
+    @pytest.mark.skipif(not (P04_INPUT / "3PTB.pdb").exists(),
+                        reason="BIOID_TESTCASES_DIR not set or 3PTB deposit missing")
     def test_3ptb_whole_system_export_and_selectors(self, tmp_path: Path):
-        facade, results = _make_facade(
-            "/home/tomsko/work/bat3_article_reviews/bioid_bughunt/testcases/"
-            "P04_3ptb_trypsin_benzamidine/input", tmp_path)
+        facade, results = _make_facade(str(P04_INPUT), tmp_path)
         out = export_system_mmcif(facade, tmp_path / "system.mmcif", results)
         assert out.exists()
         rows = [ln.split() for ln in out.read_text().splitlines() if ln.startswith("ATOM")]
         # auth_seq_id 184 with insertion code A survives the round trip
         assert any("184" in r and "A" in r for r in rows)
         selectors = results.as_dict()["data"]["render"]["segment_selectors"]
-        assert selectors, "G9 selectors must be written once the export succeeds"
+        assert selectors, "selectors must be written once the export succeeds"
 
 
-@pytest.mark.skipif(not Path("/home/tomsko/work/bat3_article_reviews/bioid_bughunt/"
-                             "testcases/P04_3ptb_trypsin_benzamidine/input/3PTB.pdb").exists(),
-                    reason="P04 fixture absent")
+@pytest.mark.skipif(not (P04_INPUT / "3PTB.pdb").exists(),
+                    reason="BIOID_TESTCASES_DIR not set or 3PTB deposit missing")
 def test_3ptb_selectors_cover_every_water_copy(tmp_path: Path):
-    """G9 follow-up: the 62 crystal waters (virtual A__v3) were addressed by
+    """The 62 crystal waters (virtual A__v3) were addressed by
     their FIRST copy only (atom_count 1) — confidence colouring reached one
     water of 62."""
-    facade, results = _make_facade(
-        "/home/tomsko/work/bat3_article_reviews/bioid_bughunt/testcases/"
-        "P04_3ptb_trypsin_benzamidine/input", tmp_path)
+    facade, results = _make_facade(str(P04_INPUT), tmp_path)
     export_system_mmcif(facade, tmp_path / "system.mmcif", results)
     sel = results.as_dict()["data"]["render"]["segment_selectors"]
     water = next(k for k in sel if k.startswith("A__v") and sel[k]["atom_count"] == 62)

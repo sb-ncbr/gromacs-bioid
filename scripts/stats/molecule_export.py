@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """molecule_export -- per-molecule signature/identifier/verified channel export.
 
-Deliverable of the S0 closeout wave: one row per (entry_id, gt_type,
+One row per (entry_id, gt_type,
 gt_value) molecule annotation with all three pipeline channels projected
 from sigstage audit shard rows:
 

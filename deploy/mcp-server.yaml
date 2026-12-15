@@ -1,6 +1,6 @@
 # BioID MCP server (mcp_server/, image from Dockerfile.mcp).
-# Namespace ceitec-biodata-ns (PodSecurity "restricted").
-#   kubectl -n ceitec-biodata-ns apply -f deploy/mcp-server.yaml
+# Namespace <namespace> (PodSecurity "restricted").
+#   kubectl -n <namespace> apply -f deploy/mcp-server.yaml
 # Replace TAG first. The server is stateless (Streamable HTTP, stateless mode,
 # JSON responses), so it scales horizontally without session affinity.
 apiVersion: apps/v1
@@ -19,7 +19,7 @@ spec:
       labels:
         app: bioid-mcp
     spec:
-      serviceAccountName: bioid-workload  # no Kubernetes API (#54)
+      serviceAccountName: bioid-workload  # no Kubernetes API
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
@@ -29,7 +29,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: mcp
-          image: cerit.io/tomsko/bioid-mcp:0.2.0
+          image: <registry>/bioid-mcp:0.2.0
           imagePullPolicy: IfNotPresent
           env:
             # In-cluster BioID API (helm release bat3-ceitec, svc port 8000).

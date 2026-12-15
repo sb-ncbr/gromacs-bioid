@@ -1,5 +1,5 @@
 /**
- * ErrorBanner (SPEC.md §3.2): role="alert", error colour role; title +
+ * ErrorBanner: role="alert", error colour role; title +
  * one-sentence body + What-to-do; the raw exception lives behind an
  * in-banner Technical-detail fold. Rerun and the bug report are the run
  * header's actions, so the banner does not repeat them. A cancelled run

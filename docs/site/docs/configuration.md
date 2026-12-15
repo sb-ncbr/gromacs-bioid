@@ -6,7 +6,7 @@
 |---|---|
 | code defaults (`src_new/config/loader.py`, dataclasses) | everything not named elsewhere |
 | `config.ini` at the repository root (baked into the image) | web, API and MCP runs: `RunConfig.from_default_ini()` |
-| campaign config (`/data/validation/config_<label>.ini`, `config_shared.ini`) | campaign runs; not in the repository |
+| batch config (`/data/validation/config_<label>.ini`, `config_shared.ini`) | batch runs; not in the repository |
 | run preset, then the user's overrides | web, API and MCP runs (below) |
 | environment variables | a few paths and service URLs (e.g. `DEPLOYMENT_FILE_URL`), and process behaviour (budgets, breaker, cache) |
 
@@ -16,7 +16,7 @@ ignored. A run's effective configuration is written to
 
 ## Per-run settings and presets
 
-Since 2026-11-10 (`src_new/config/presets.py`), a web/API/MCP run may change
+In `src_new/config/presets.py`, a web/API/MCP run may change
 only the fields in `TUNABLE`:
 
 - `[identifiers]`: every database switch (except `overwrite_existing` and
@@ -104,9 +104,9 @@ Other keys:
 | Key | Default | Meaning |
 |---|---|---|
 | `use_deployment_file_access` | yes | publish query structures through this deployment's `/files` route |
-| `deployment_file_url` | `https://bioid.dyn.cloud.e-infra.cz` | public base URL of that route; **must** be this deployment (env `DEPLOYMENT_FILE_URL` overrides; set on every worker) |
+| `deployment_file_url` | `https://<cluster-host>` | public base URL of that route; **must** be this deployment (env `DEPLOYMENT_FILE_URL` overrides; set on every worker) |
 | `ssh_*`, `[PDB_UPLOAD_*]` | — | SCP fallback when deployment serving is off |
-| `rcsb_include_mixed_complexes` | no | an additional query for mixed protein/nucleic-acid entries (F-24); on in the *Deep search* preset |
+| `rcsb_include_mixed_complexes` | no | an additional query for mixed protein/nucleic-acid entries; on in the *Deep search* preset |
 
 ### Other sections
 
@@ -124,7 +124,7 @@ Other keys:
   pod-local), `file`.
 - `[executor]` `n_threads`, `signatures_parallel` / `identifiers_parallel` /
   `verification_parallel` (all `no`). The parallel paths share the serial
-  implementation (F-15) but have not been validated on production runs;
+  implementation but have not been validated on production runs;
   they cannot be enabled per run.
 - `[loader]`, `[signatures]`: input repair, periodic-boundary unwrapping and
   generator switches.
@@ -148,11 +148,10 @@ Other keys:
 | `PIPELINE_RESUME_STAGES` | workers | `0` disables skipping stages that already succeeded |
 | `SPIN_DEBUG` | workers | `1` dumps thread stacks every 120 s (diagnostics; set on the UI workers) |
 | `VALIDATION_FILES_ROOT` | API | NFS root for `/files/validation-*` |
-| `VALIDATION_DISPATCH_ENABLED`, `VALIDATION_DISPATCH_CONCURRENCY`, `VALIDATION_STALE_HOURS`, `VALIDATION_LEGACY_DISPATCH` | validation-api | campaign control plane (dormant) |
-| `MDDBR_API_BASE` | validation-api, workers | MDposit REST base |
-| `CELERY_BROKER_TRANSPORT_OPTIONS` | fleet worker | not read by any code (F-08); transport options are set in `src_new/celery_app.py` |
+| `MDDBR_API_BASE` | workers | MDposit REST base |
+| `CELERY_BROKER_TRANSPORT_OPTIONS` | fleet worker | not read by any code; transport options are set in `src_new/celery_app.py` |
 
-!!! danger "`BAT3_SRC` and code shadowing (V-18)"
+!!! danger "`BAT3_SRC` and code shadowing"
     Overlay gate scripts do `sys.path.insert(0, os.environ.get("BAT3_SRC",
     "/app"))`. Without `BAT3_SRC=<overlay dir>` they silently run the image's
     code. Any `PYTHONPATH` pointing at a code tree on NFS is the same trap.

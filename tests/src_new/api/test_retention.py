@@ -201,7 +201,7 @@ def test_retention_api(runs, monkeypatch):
 
 
 def test_admin_can_turn_owner_changes_off(runs, monkeypatch):
-    """2026-12-01: the admin setting hides the choices and refuses the change."""
+    """The admin setting hides the choices and refuses the change."""
     import hashlib
     from fastapi.testclient import TestClient
     from src_new.api import security
@@ -224,7 +224,7 @@ def test_admin_can_turn_owner_changes_off(runs, monkeypatch):
 
 def test_request_paths_never_scan_for_examples(monkeypatch, tmp_path):
     """Finding served examples reads every run (a minute on slow NFS): never inside a request
-    when the examples are configured (2026-11-17 outage)."""
+    when the examples are configured."""
     from src_new.api.routes import runs as routes
     monkeypatch.setenv("BAT3_EXAMPLE_RUNS", '["ex-1"]')
     monkeypatch.setattr(routes, "served_example_ids", lambda d: (_ for _ in ()).throw(AssertionError("scanned")))
@@ -233,8 +233,8 @@ def test_request_paths_never_scan_for_examples(monkeypatch, tmp_path):
 
 
 def test_only_runs_the_index_reports_expired_are_read_in_full(runs, monkeypatch):
-    # 2026-11-29: parsing every results.json (~10,000 campaign runs) took the
-    # reaper's loop an hour and held back the automatic retries
+    # Parsing every results.json (~10,000 campaign runs) took the reaper's
+    # loop an hour and held back the automatic retries.
     for i in range(6):
         mk(runs, f"keep-{i}", finished=(NOW - timedelta(days=2)).isoformat())
     mk(runs, "gone", finished=OLD)

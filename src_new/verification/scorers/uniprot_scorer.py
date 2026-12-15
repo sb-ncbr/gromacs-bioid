@@ -16,7 +16,7 @@ class UniProtAnnotationScorer(AnnotationQualityScorer):
     """Scores annotation quality for UniProt entries (including AlphaFold)."""
 
     def __init__(self) -> None:
-        # W3.3 item 2 (determinism, same pattern as PubChem D-07): a
+        # Determinism (same pattern as the PubChem scorer): a
         # successful score is cached per RESOLVED UniProt accession and
         # served verbatim on repeats (incl. AF- wrapped aliases) — a record
         # scores once per run instead of re-fetching per window occurrence.
@@ -26,9 +26,8 @@ class UniProtAnnotationScorer(AnnotationQualityScorer):
     def supports(self, ident_type: str) -> bool:
         """Check if this scorer supports the given identifier type.
 
-        (v3.142 1c) SWISSPROT_ID added: swiss-prot accessions are UniProt
-        accessions — rest.uniprot.org resolves them directly (corpus census
-        gap: 64,430 SWISSPROT rows with zero annotation signal).
+        SWISSPROT_ID is included: swiss-prot accessions are UniProt
+        accessions — rest.uniprot.org resolves them directly.
         """
         return ident_type in ("UNIPROT_ID", "ALPHAFOLD_ID", "SWISSPROT_ID")
 
@@ -40,9 +39,8 @@ class UniProtAnnotationScorer(AnnotationQualityScorer):
         # For AlphaFold IDs, extract the UniProt ID
         if ident_type == "ALPHAFOLD_ID":
             # Wrapped form: AF-P04637-F1-model_v4 -> P04637.
-            # (v3.142) AlphaFind emits BARE UniProt accessions (live probe
-            # 2026-10-19); passthrough instead of failing the split-guard —
-            # this is the corpus-reality path (9,161 rows, previously 0 ann).
+            # AlphaFind emits BARE UniProt accessions; passthrough instead of
+            # failing the split-guard — this is the common path.
             parts = identifier.split("-")
             if identifier.upper().startswith("AF-") and len(parts) >= 2:
                 uniprot_id = parts[1]
@@ -62,20 +60,18 @@ class UniProtAnnotationScorer(AnnotationQualityScorer):
     def _score_uncached(self, uniprot_id: str) -> AnnotationQuality | None:
         """Score the annotation quality for a resolved UniProt accession.
 
-        W3.3 item 2 (user directive, re-eval correction 2026-11-01): a
-        fetch failure is annotation UNKNOWN — returns None so the
+        A fetch failure is annotation UNKNOWN — returns None so the
         confidence blend re-weights over the measured terms — never a
-        real 0.0/lower score (which silently re-ordered top-1 for the
-        same identifier across twin runs, and eroded the b12 fleet gate
-        UniProt validated@1 by 16 pp under cold-cache remote storms).
+        real 0.0/lower score (which would silently re-order top-1 for the
+        same identifier across repeated runs under cold-cache remote
+        outages).
         """
         try:
-            # Red-team batch-4 (D-07): the full entry JSON is hundreds of kB;
-            # ask only for the fields the scorer reads (live-validated field
-            # names: accession, reviewed, protein_existence, annotation_score,
-            # gene_names, go).
-            # v3.143 (BACKEND_GAPS G5): + protein_name,organism_name on the
-            # SAME single request — display metadata at zero extra fetches.
+            # The full entry JSON is hundreds of kB;
+            # ask only for the fields the scorer reads (accession, reviewed,
+            # protein_existence, annotation_score, gene_names, go) plus
+            # protein_name,organism_name on the SAME single request —
+            # display metadata at zero extra fetches.
             url = (f"https://rest.uniprot.org/uniprotkb/{uniprot_id}.json"
                    f"?fields=reviewed,protein_existence,annotation_score,"
                    f"gene_names,go,protein_name,organism_name")
@@ -83,13 +79,13 @@ class UniProtAnnotationScorer(AnnotationQualityScorer):
             response.raise_for_status()
             entry = response.json()
         except Exception as exc:
-            # W3.3 A.3 (health record): tagged, status-carrying failure line.
+            # Health record: tagged, status-carrying failure line.
             logger.warning("ann_fetch_failed service=uniprot id=%s reason=%s",
                            uniprot_id, fetch_failure_reason(exc))
             note_fetch_failure("uniprot", fetch_failure_reason(exc))
             return None
 
-        # G5 display metadata (best-effort; absent/{} payloads -> None).
+        # Display metadata (best-effort; absent/{} payloads -> None).
         name: str | None = None
         organism: str | None = None
         try:
@@ -116,9 +112,9 @@ class UniProtAnnotationScorer(AnnotationQualityScorer):
             signals.append("annotation_score")
             score += annotation_score * 4  # 4-20 points
         
-        # Check protein_existence. D-07: the REST JSON returns the STRING
-        # "1: Evidence at protein level" (live-verified 2026-10-23 on P00698),
-        # never the integer 1 — the old `== 1` comparison never fired.
+        # Check protein_existence. The REST JSON returns the STRING
+        # "1: Evidence at protein level", never the integer 1 — an `== 1`
+        # comparison alone would never fire.
         protein_existence = entry.get("proteinExistence")
         if (isinstance(protein_existence, str) and protein_existence.startswith("1:")) \
                 or protein_existence == 1:

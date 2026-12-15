@@ -44,11 +44,11 @@ class StepContext:
         return self.state.get(key, default)
 
     def set_value(self, key: str, value) -> None:
-        """Store a value in the task state (v3.143, red-team E-01).
+        """Store a value in the task state.
 
         set_stage_budget() has always written the stage deadline through this
         method, but it never existed on the real context (only on MagicMock),
-        so per-stage time budgets silently never armed since 2026-09-19.
+        so per-stage time budgets would silently never arm.
         """
         self.state[key] = value
 
@@ -64,7 +64,7 @@ class StepContext:
     # `kind: "info"` entries): molecule-scoped non-applicability notes must NOT
     # flip the owning task's status to orange ("warning") in the taskbar.
     INFO_WARNING_CODES = frozenset({
-        # v3.143 (E-22): `signature_generator_failed` is NOT informational —
+        # `signature_generator_failed` is NOT informational —
         # it fires on real failures (generator exception / returned None),
         # and demoting it hid dead channels behind green tasks. True
         # applicability no-ops use `signature_generator_not_applicable`.

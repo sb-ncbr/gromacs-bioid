@@ -20,7 +20,7 @@ def _float(name: str, default: float) -> float:
 @dataclass(frozen=True)
 class Settings:
     #: BioID REST API base (no trailing slash, no /api/v1). In-cluster this is
-    #: the API service, e.g. http://bat3-ceitec-bat3-api:8000.
+    #: the API service, e.g. http://<api-service>:8000.
     api_url: str = DEFAULT_URL
     #: Public BioID URL used for links in tool output.
     public_url: str = DEFAULT_URL

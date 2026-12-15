@@ -1,4 +1,4 @@
-"""Unit tests for the skeleton_fp signature generator (F12). No network/NFS."""
+"""Unit tests for the skeleton_fp signature generator. No network/NFS."""
 
 from __future__ import annotations
 

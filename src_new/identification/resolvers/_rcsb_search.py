@@ -1,8 +1,7 @@
-"""Shared RCSB Search API POST helper (W3.3 item 1).
+"""Shared RCSB Search API POST helper.
 
 One POST to ``https://search.rcsb.org/rcsbsearch/v2/query`` with a single
-settle-retry on HTTP *response* errors (4xx/5xx). Production evidence
-2026-10-31 (P01): the worker stages the query structure to the shared
+settle-retry on HTTP *response* errors (4xx/5xx). The worker stages the query structure to the shared
 adhoc directory (atomic publish), hands the public URL to RCSB, and RCSB's
 fetch can race the API pod's NFS negative-lookup cache by a few seconds —
 RCSB then reports HTTP 404 for the query while the file is already
@@ -13,12 +12,10 @@ hiding persistent failures: the second failure stays a countable
 
 Timeouts are NOT retried (the request already waited the full timeout).
 
-c13 S5 (2026-11-04) supersedes the single retry for overload-class
-failures: at 120 workers x 2 concurrent runs, mmcif_struct logged HTTP 500
-in 345/397 runs of the pdb_struct-on arm (428 failures; c13 at ~80
-concurrent runs: 19) and up to 51 timeouts per arm, while the same queries
-answered normally at low load and the API pod served all 6,919 query-file
-fetches with 200. 5xx, 429, timeouts and connection errors now get up to
+Overload-class failures get more than the single retry: under heavy
+concurrent load RCSB answers many queries with HTTP 500 or times out, while
+the same queries answer normally at low load and the query-file server
+answers every fetch with 200. 5xx, 429, timeouts and connection errors now get up to
 three jittered backoff retries (~10/30/60 s); a 404 keeps its single settle
 retry; any other 4xx is a deterministic rejection and is not retried.
 Concurrent POSTs per worker process are capped (BAT3_RCSB_MAX_CONCURRENT,
@@ -46,7 +43,7 @@ RCSB_SEARCH_URL = "https://search.rcsb.org/rcsbsearch/v2/query"
 # observed race (P01 404 window was seconds, later fetches 200).
 RETRY_SETTLE_S = 10.0
 
-# c13 S5: backoff schedule for overload-class failures (5xx/429/timeout/
+# Backoff schedule for overload-class failures (5xx/429/timeout/
 # connection), jittered x0.75-1.25; and the per-process POST cap.
 _BACKOFF_S = (RETRY_SETTLE_S, 30.0, 60.0)
 _SLOTS = threading.BoundedSemaphore(
@@ -68,11 +65,10 @@ def _malformed_pdb_record(ln: str) -> bool:
 
 
 def _clean_pdb_columns(content: bytes) -> bytes:
-    """2026-11-30 (dm2 b91 follow-up): RCSB answers HTTP 500 for a query PDB
-    whose columns overflowed (zenodo 3604139/7013022/7973838/7974633,
-    figshare 21737069: residue numbers past 9999, five-character hydrogen
-    names; the same structures with clean columns returned 968 and 2454
-    hits). Such a file is rewritten from its whitespace-separated fields:
+    """RCSB answers HTTP 500 for a query PDB
+    whose columns overflowed (residue numbers past 9999, five-character
+    hydrogen names; the same structures with clean columns return hits).
+    Such a file is rewritten from its whitespace-separated fields:
     residues numbered 1..9999 per chain, hydrogens left out (they carry no
     fold), standard columns. A file without an overflowed record, or one
     whose fields cannot be read back, is returned unchanged."""
@@ -84,7 +80,7 @@ def _clean_pdb_columns(content: bytes) -> bytes:
     atoms = [ln for ln in lines if ln.startswith(("ATOM  ", "HETATM"))]
     if not any(_malformed_pdb_record(ln) for ln in atoms):
         return content
-    # 2026-12-01 (b94, dm2 zenodo/3604139): a Martini box wider than 999.999 A
+    # A Martini box wider than 999.999 A
     # fuses the coordinate fields (479.1901002.380), so coordinates are read
     # as three-decimal numbers rather than whitespace-separated fields.
     coord = re.compile(r"-?\d+\.\d{3}")
@@ -149,10 +145,10 @@ def _without_ions_and_dummies(content: bytes, suffix: str) -> bytes:
     and virtual-site dummy masses.
 
     RCSB structure search answers HTTP 500 for any uploaded file holding a
-    lone ion atom (probed 2026-11-30 on dm2 osf/9yzjf: the same protein
-    without its one Na+ returned 70 hits; Na as ATOM or HETATM, renumbered,
-    in its own chain, or a Cl- instead: 500 each). MD segments often carry a
-    counter-ion, so the run ended incomplete on every attempt. Ions add
+    lone ion atom (the same protein without its one Na+ returns hits; Na as
+    ATOM or HETATM, renumbered, in its own chain, or a Cl- instead: 500
+    each). MD segments often carry a
+    counter-ion, so the search would fail on every attempt. Ions add
     nothing to a fold search. Residues are runs of consecutive atom records;
     a one-atom residue named like an amino acid or nucleotide (CA-only and
     coarse-grained models) is kept. Unchanged bytes when nothing is dropped
@@ -161,8 +157,7 @@ def _without_ions_and_dummies(content: bytes, suffix: str) -> bytes:
     GROMACS virtual-site dummy masses (pdb2gmx -vsite: MN1/MN2 on NH3+,
     MCB1, MCG1, MCD1 .. on CH3 groups, 7.5-8.5 u) go too: they sit inside
     amino-acid residues, take boron from their mass and RCSB answers 500
-    for them as well (g2 entry 2371, 2026-11-30: 496 of them; without them
-    the same protein returned 68 hits). No standard polymer atom name
+    for them as well (without them the same protein returns hits). No standard polymer atom name
     starts with M."""
     from ...constants import KNOWN_NUCLEIC_ACIDS_CODES, KNOWN_RESIDUE_CODES
     polymer = {k.upper() for k in KNOWN_RESIDUE_CODES} | {k.upper() for k in KNOWN_NUCLEIC_ACIDS_CODES}
@@ -232,9 +227,9 @@ def _post_once(request: dict, timeout_s: float) -> dict:
         timeout=timeout_s,
     )
     response.raise_for_status()
-    # c13 structure search (S2): RCSB answers a valid query with no matches
-    # as HTTP 204 and an empty body. response.json() raised on it, so every
-    # legitimate empty result burned the 10 s settle-retry and was counted
+    # RCSB answers a valid query with no matches
+    # as HTTP 204 and an empty body. response.json() would raise on it, so every
+    # legitimate empty result would burn the 10 s settle-retry and be counted
     # as structure_search_unavailable.
     if response.status_code == 204:
         return {"total_count": 0, "result_set": []}
@@ -245,8 +240,8 @@ def _unavailable(exc: requests.exceptions.RequestException) -> IdentifierResolut
     response = getattr(exc, "response", None)
     status = getattr(response, "status_code", None)
     detail = f"HTTP {status}" if status is not None else str(exc)
-    # 2026-11-21 (mdval audit item 6): RCSB says why it rejects a query in
-    # the body ("We could not process your search request"); it was dropped
+    # RCSB says why it rejects a query in
+    # the body ("We could not process your search request"); log it
     if isinstance(status, int) and 400 <= status < 500:
         try:
             body = " ".join(str(response.text or "")[:300].split())
@@ -258,7 +253,7 @@ def _unavailable(exc: requests.exceptions.RequestException) -> IdentifierResolut
 
 
 def _retries_for(exc: requests.exceptions.RequestException) -> int:
-    """How many retries a failure class earns (c13 S5)."""
+    """How many retries a failure class earns."""
     if isinstance(exc, requests.exceptions.Timeout):
         return len(_BACKOFF_S)
     status = getattr(getattr(exc, "response", None), "status_code", None)
@@ -306,16 +301,16 @@ def post_rcsb_query(request: dict, *, timeout_s: float = 30.0) -> dict:
             time.sleep(delay)
 
 
-# g1 (2026-11-05): RCSB structure search cannot process large query
-# assemblies. Live probe on a 4-chain MDposit system (45,652 atoms, 2,872
+# RCSB structure search cannot process large query
+# assemblies. Probe on a 4-chain MDposit system (45,652 atoms, 2,872
 # residues): the whole file -> HTTP 400 "We could not process your search
 # request" (or a 20 s gateway timeout, HTTP 500, which then burned three
 # backoff retries); the same file with correct chain labels -> still 400;
 # any single chain (~718 residues) -> 200 with the right family on top.
 # Oversized queries are therefore split into per-chain queries (distinct
 # chain sequences only, largest first) whose hit lists are merged.
-# The limit is on ATOMS, and all-atom MD payloads carry hydrogens (b24 redo,
-# entry 2336: one deduplicated 1,133-residue spike chain, 17,472 atoms ->
+# The limit is on ATOMS, and all-atom MD payloads carry hydrogens (one
+# deduplicated 1,133-residue spike chain, 17,472 atoms ->
 # still 400; the same chain heavy-atom only, 8,841 atoms -> 200, 663 hits,
 # 7TLB/5X5B/7CN8 on top; a 718-residue chain with H, 11,413 atoms -> 200).
 # An oversized query therefore drops its hydrogens first and is split only
@@ -345,9 +340,9 @@ def _n_residues(atoms: list[str]) -> int:
                if i == 0 or ln[17:27] != atoms[i - 1][17:27])
 
 
-# 2026-11-21 (mdval audit item 6): chain breaks in input without peptide
-# backbone atoms. A CA-only payload (MDR00106551: 2,272 residues, one label)
-# had no N/C atoms, so no break was found and the whole oversized text was
+# Chain breaks in input without peptide
+# backbone atoms. A CA-only payload (2,272 residues, one label)
+# has no N/C atoms, so no break was found and the whole oversized text was
 # sent (HTTP 400). Consecutive CA atoms of one chain are 3.8 A apart and
 # consecutive phosphates up to ~7 A; farther means a new chain.
 QUERY_TOO_LARGE = "query_too_large"
@@ -396,11 +391,11 @@ def split_oversized_query(pdb_text: str,
     (CA-only / P-only input), CA-CA > 4.2 A or P-P > 8 A.
     Only ATOM records are kept (CONECT serials would dangle); identical
     chain sequences are queried once. Chains still above the limits are
-    not sent (2026-11-21, mdval audit item 6): [] when nothing fits, which
+    not sent: [] when nothing fits, which
     the resolvers record as not applicable (QUERY_TOO_LARGE).
 
-    2026-12-01 (b94): a query whose columns overflowed is rewritten first
-    (_clean_pdb_columns); the fixed-column reads below crashed on it
+    A query whose columns overflowed is rewritten first
+    (_clean_pdb_columns); the fixed-column reads below would crash on it
     ("could not convert string to float: '0  27.50'")."""
     pdb_text = _clean_pdb_columns(pdb_text.encode("utf-8")).decode("utf-8")
     atoms = [ln for ln in pdb_text.splitlines() if ln.startswith("ATOM")]

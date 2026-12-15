@@ -4,16 +4,12 @@ A validation campaign runs the pipeline over many repository deposits and
 scores the results against the deposits' annotations. Single runs (web
 application, REST API, MCP server) are covered in [Using BioID](index.md).
 
-## Two ways to dispatch a campaign
+## Dispatching a campaign
 
-| Path | Used for | State (2026-11-10) |
-|---|---|---|
-| **Direct dispatch** to the fleet worker: `run_pipeline_task` sent to the `celery` queue of `bat3-ceitec-bat3-worker`, with a campaign config file on NFS | the g1 campaign (Nov 2026) and targeted re-runs | current method |
-| **Queue control plane**: `validation-api` (repo-root `main.py` + `queue_processor.py`) dispatching rows of its Postgres `validation_queue` to `validation-worker` | campaigns v1–v14 (Aug–Oct 2026) | dormant: `VALIDATION_DISPATCH_ENABLED=0` since 2026-10-09, `validation-worker` at 0 replicas |
-
-### Direct dispatch (g1 method)
-
-Each deposit is one Celery task, `src_new.api.tasks.run_pipeline_task`, with
+Dispatch is direct, to the fleet worker: `run_pipeline_task` is sent to the
+`celery` queue of `bat3-ceitec-bat3-worker`, with a campaign config file on
+NFS. Each deposit is one Celery task, `src_new.api.tasks.run_pipeline_task`,
+with
 
 - `input_dir=/data/validation/<eid>/input` (inputs downloaded once from
   MDposit),
@@ -22,25 +18,18 @@ Each deposit is one Celery task, `src_new.api.tasks.run_pipeline_task`, with
 - `run_id=<label>-<eid>`,
 - the campaign's config file, e.g. `/data/validation/config_<label>.ini`.
 
-The dispatch script used for g1 is kept with the paper's analysis material,
-not in this repository. Its rules are worth keeping: skip deposits whose
-results file already exists (resume-safe); before re-sending a deposit, move
-its previous result aside as `results-<label>.json.attempt<N>`; re-send only
-a selection chosen by a measured defect (failed runs, lost RCSB evidence,
-a listed set).
+The dispatch script is not in this repository. Its rules are worth keeping:
+skip deposits whose results file already exists (resume-safe); before
+re-sending a deposit, move its previous result aside as
+`results-<label>.json.attempt<N>`; re-send only a selection chosen by a
+measured defect (failed runs, lost RCSB evidence, a listed set).
 
-### Queue control plane (dormant)
-
-The `validation-api` loops are described in [Operations](operations.md#the-queue-control-plane-dormant).
-Its UI (`validation-ui`, `bat3-validation.dyn.cloud.e-infra.cz`) still
-serves the campaign history. To revive it, scale `validation-worker` up on the
-current image and set `VALIDATION_DISPATCH_ENABLED=1` on `validation-api`;
-both still run the older `v3.132` image, so rebuild first (era-unity rule,
-[Operations](operations.md#rollout)).
+Alternatively `scripts/campaign_rerun.py` submits one run per entry through the
+repository queue of the public API (resumable, run ids `<arm>-<entry>`).
 
 ## What a run costs
 
-g1 campaign, 15,034 deposits with complete timing: median 3.8 min, p95
+The November 2026 evaluation, 15,034 deposits with complete timing: median 3.8 min, p95
 10.1 min, slowest 71 min per deposit. Identification takes about three
 quarters of the time (external services and BLAST), verification about a
 seventh. CPU per deposit is modest (median 4.7 CPU-minutes); peak memory of
@@ -90,7 +79,7 @@ Stored order **is** display order. Each record carries
     there is positive evidence: chemical candidates need skeleton-fingerprint
     Tanimoto ≥ 0.7; other candidates need a non-degenerate similarity
     measurement, or an identity claim from the database search. In the last
-    case (F-17, ruled 2026-10-04: identity stays identity) the hit is flagged
+    case (an identity claim stays an identity claim) the hit is flagged
     `verified_without_corroboration: true`; the flag changes no score or count.
 
 ## Re-runs
@@ -102,5 +91,4 @@ Stored order **is** display order. Each record carries
   unwrap → analyze) and export, and skips `generate_signatures`,
   `identify_molecules` and `verify_results` only where their persisted status
   is exactly `success`. `PIPELINE_RESUME_STAGES=0` forces a full run.
-- Never re-run part of a campaign while workers run different images
-  (era-unity rule).
+- Never re-run part of a campaign while workers run different images.

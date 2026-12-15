@@ -1,8 +1,8 @@
-"""dm1 audit (L6): Desmond .cms systems load with BioID's own Maestro reader
-(31 .cms deposits in the generalist index; 7 had nothing else). Checked on
-a real Desmond POPC/SPC membrane (zenodo/10948670, 31,300 atoms) during
-development: POPC came out as PC(16:0/18:1(9Z)); the fixture below has the
-same layout (full_system ct, then one ct per component)."""
+"""Desmond .cms systems load with BioID's own Maestro reader (a .cms is
+often the only file of a deposit). Checked on a real Desmond POPC/SPC
+membrane (31,300 atoms) during development: POPC came out as
+PC(16:0/18:1(9Z)); the fixture below has the same layout (full_system ct,
+then one ct per component)."""
 import shutil
 from pathlib import Path
 
@@ -10,7 +10,7 @@ import pytest
 
 pytest.importorskip("MDAnalysis")
 
-from tests.src_new.loader.test_chainless_topology_w31 import _run_results  # noqa: E402
+from tests.src_new.loader.test_chainless_topology import _run_results  # noqa: E402
 
 CMS = '''{
  s_m_m2io_version

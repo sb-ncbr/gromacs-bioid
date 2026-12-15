@@ -26,7 +26,7 @@ class SimpleSmilesGenerator(SignatureGenerator):
     """SMILES generator with sanitization."""
     
     name = "smiles"
-    real_atoms_only = True  # 2026-11-21 (mdval audit item 4): no Drude/LP particles
+    real_atoms_only = True  # No Drude/LP particles
     signature_type = "smiles"
     MAX_PERCEPTION_ATOMS = 150
 
@@ -42,7 +42,7 @@ class SimpleSmilesGenerator(SignatureGenerator):
         fragment: AtomGroup,
         facade: LoadedUniverse,
     ) -> bool:
-        # wave-2 item 8d: glycan segments are carried by the
+        # Glycan segments are carried by the
         # glycan_composition signature instead — coordinate bond-order
         # perception on (H-deficient) glycan polymers was the 1FC1 hang
         # class (items 2a/7 guard the rest).
@@ -71,7 +71,7 @@ class SimpleSmilesGenerator(SignatureGenerator):
         bonded_all = True
         try:
             for atom_idx1, atom_idx2 in fragment.bonds.indices:
-                # B-08: skip endpoints outside the fragment
+                # Skip endpoints outside the fragment
                 i1 = atom_indices.get(int(atom_idx1))
                 i2 = atom_indices.get(int(atom_idx2))
                 if i1 is not None:
@@ -92,19 +92,19 @@ class SimpleSmilesGenerator(SignatureGenerator):
         fragment: AtomGroup,
         facade: LoadedUniverse,
     ) -> str:
-        # B-14 (red-team 4.1): smiles-class family cache (both sanitize
+        # Smiles-class family cache (both sanitize
         # variants share the identical build incl. _fix_bond_orders_rdkit).
         molecule = build_once_cached(
             fragment, "smiles_class", lambda: _build_smiles_mol(fragment),
             timeout_s=getattr(self.config, "perceive_timeout_s", 300),
         )
-        # B-11 (red-team 4.5): stereo from 3D on the private copy
+        # Stereo from 3D on the private copy
         assign_stereo_from_3d(molecule, fragment)
 
         # Kekulization is the DOCUMENTED unbounded RDKit operation on
         # pathological molecules (coordinate perception of junk clusters
         # degenerates valences/skeletons; KeKulize then spins for hours-days
-        # with no log lines). Production freeze root cause (2026-09-20):
+        # with no log lines). A production freeze had this root cause:
         # smiles on virtual-class fragments hit SanitizeMol full-kekulize and
         # pinned worker threads indefinitely. Policy: never run kekulization.
         # RemoveHs runs WITHOUT sanitization; SanitizeMol skips the KEKULIZE
@@ -144,8 +144,8 @@ def _canonicalize_for_roundtrip(molecule: Mol) -> str | None:
 
     Generator molecules are built element-only with SetNoImplicit atoms; the
     topology carries no charge data, so every formal charge present was
-    assigned by DetermineBondOrders valence compensation (S0-OQ-2: 525/525
-    explicit_valence). Consumers re-parse with FULL sanitize
+    assigned by DetermineBondOrders valence compensation (checked on 525 cases:
+    all explicit_valence). Consumers re-parse with FULL sanitize
     (skeletize.from_smiles), so the emitted string must survive that.
 
     Tier 1 (neutral canonical): clear compensation charges + NoImplicit,
@@ -225,7 +225,7 @@ def _fragment_to_rdkit_atoms(
     atom_idx_to_index: dict[int, int],
     molecule: EditableMol,
 ) -> dict[int, int]:
-    """Add atoms from fragment to RDKit molecule (+B-10 UA-H injection)."""
+    """Add atoms from fragment to RDKit molecule (+ UA-H injection)."""
     idx_atom_to_rdkit = {}
     h_map = _h_deficiency(fragment)
     for atom_idx in fragment.atoms.indices:
@@ -257,7 +257,7 @@ def _fragment_to_rdkit_bonds(
 def _build_smiles_mol(fragment) -> Mol:
     """Smiles-class build: atoms -> topology bonds (or 3D-coordinate
     perception fallback) -> _fix_bond_orders_rdkit. Verbatim hoist of the
-    historical _generate prologue (B-14 caching makes it shared)."""
+    historical _generate prologue (the caching makes it shared)."""
     atom_idx_to_index = {
         atom_idx: i for i, atom_idx in enumerate(fragment.atoms.indices)
     }
@@ -269,7 +269,7 @@ def _build_smiles_mol(fragment) -> Mol:
     perceived = False
     try:
         _fragment_to_rdkit_bonds(fragment, atom_idx_to_rdkit_idx, molecule_build)
-        # B-08 (red-team 4.7): H-cap attachment points whose bond crossed
+        # H-cap attachment points whose bond crossed
         # the fragment boundary (covalent ligands, heme, glycans)
         _els = [str(e).title() for e in fragment.atoms.elements]
         for _gidx, _n in _external_cut_counts(fragment).items():
@@ -288,8 +288,8 @@ def _build_smiles_mol(fragment) -> Mol:
                 (float(pos[0]), float(pos[1]), float(pos[2])),
             )
         mol_tmp.AddConformer(conf, assignId=True)
-        # B-01: coordinate perception also needs the true net charge
-        # B-08: perception of charged species may raise (charge=0 probe);
+        # Coordinate perception also needs the true net charge
+        # Perception of charged species may raise (charge=0 probe);
         # fall back to connectivity-only so the SMILES is not lost
         try:
             rdDetermineBonds.DetermineBonds(mol_tmp, charge=_net_charge(fragment))
@@ -311,8 +311,7 @@ def _build_smiles_mol(fragment) -> Mol:
 
 def _fix_bond_orders_rdkit(molecule: Mol, net_charge: int = 0,
                            fragment=None) -> None:
-    """Determine bond orders via the shared charge-aware helper (B-01,
-    red-team 4.2).
+    """Determine bond orders via the shared charge-aware helper.
 
     The historical regex-retry (`input (-3)` from RDKit's error message)
     locked in the MAXIMALLY charged all-single-bond radical species — that

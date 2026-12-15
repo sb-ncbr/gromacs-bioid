@@ -45,14 +45,14 @@ EXPIRED_DIR = "_expired"
 TERMINAL = {"success", "failed", "cancelled", "timeout", "error"}
 MAX_CUSTOM_DAYS = 365
 #: What the owner of a finished run may choose on the results page, in days
-#: from that moment. "preserve" stays admin-only (2026-11-17).
+#: from that moment. "preserve" stays admin-only.
 OWNER_CHOICES = (30, 90, 180, 365)
 MAX_PER_SWEEP = int(os.environ.get("BAT3_RETENTION_MAX_PER_SWEEP", "50"))
 FRESH_WRITE_S = 3600
 
 
 def owner_changes_allowed() -> bool:
-    """2026-12-01: may a run's owner change how long it is kept (results
+    """May a run's owner change how long it is kept (results
     page)? An admin setting (_settings/limits.json), on unless turned off."""
     from . import security
     return bool(security.current_limits().get("owner_retention_changes", True))
@@ -198,11 +198,11 @@ def candidates(runs_dir: Path, now: Optional[datetime] = None,
     """Runs whose retention has passed and that pass every safety rule."""
     now = now or datetime.now(timezone.utc)
     protected = set(protected if protected is not None else protected_run_ids(runs_dir))
-    # 2026-11-29: the run index (run_index.py, kept current per results.json
+    # The run index (run_index.py, kept current per results.json
     # size and mtime) already holds each run's expiry; only runs it reports
     # as expired are read and checked in full below, as before. Parsing every
-    # results.json (~10,000 campaign runs, 1-5 MB each) took the reaper's loop
-    # an hour and held back the automatic retries.
+    # results.json (~10,000 runs, 1-5 MB each) would take the reaper's loop
+    # an hour and hold back the automatic retries.
     from .run_index import summaries
     expired = set()
     for s in summaries(runs_dir):

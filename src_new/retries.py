@@ -1,7 +1,6 @@
-"""Queues and automatic retries of incomplete runs (2026-11-18).
+"""Queues and automatic retries of incomplete runs.
 
-Queues ("lanes"): web submissions and the repository lane (campaigns such as
-mdval: separate Celery queue and worker pool, submission needs a token). A
+Queues ("lanes"): web submissions and the repository lane (campaigns: separate Celery queue and worker pool, submission needs a token). A
 run records its lane at submission (pipeline.queue; older runs: web).
 
 Automatic retries are set per lane on the admin page (off by default):
@@ -20,7 +19,7 @@ A retried run keeps its run id, so clients need no extra logic:
 3. The last attempt ends normally. Lookups that succeeded before come from
    the shared resolver cache, so only the failed ones are repeated.
 
-2026-11-23: worker restarts. A worker shutting down (redeploy, scale-down,
+Worker restarts. A worker shutting down (redeploy, scale-down,
 eviction: SIGTERM) stops its pipelines and puts their runs back on their
 queue at once under the same run id (restart(); api/tasks.py). That is not an
 attempt: no policy, no limit, pipeline.restarts records it. A worker killed
@@ -53,7 +52,7 @@ LIMITS = {"max_attempts": (1, 10), "delay_minutes": (1, 24 * 60)}
 #: pipeline fields a retry keeps (the rest is the attempt's own)
 KEEP = ("name", "run_id", "run_name", "preset", "creator_ip_hash", "owner_token_sha256",
         "retention", "queue", "rerun_of", "superseded_by", "attempts", "restarts")
-# 2026-11-23: a worker restart re-queues a run in these states (restart())
+# A worker restart re-queues a run in these states (restart())
 RESTARTABLE = ("queued", "running", "created", "pending")
 RESTART_REASON = "worker_restart"
 
@@ -122,7 +121,7 @@ def plan(payload: dict[str, Any], why: str, runs_dir: Optional[Path] = None,
     "incomplete" or "worker_lost". Never raises."""
     try:
         pipeline = payload.get("pipeline") or {}
-        # 2026-11-23: a cancelled run is never retried (cancellation.py)
+        # A cancelled run is never retried (cancellation.py)
         if pipeline.get("status") == "cancelled" or (pipeline.get("retry") or {}).get("cancelled"):
             return None
         from . import cancellation
@@ -137,7 +136,7 @@ def plan(payload: dict[str, Any], why: str, runs_dir: Optional[Path] = None,
             return None
         gaps: list = []
         if why == "incomplete":
-            # 2026-11-21 (mdval audit item 7): time limits are not retried
+            # Time limits are not retried
             # automatically: the next attempt runs under the same budget and
             # would most likely run out of time again. Remote failures are.
             from .completeness import remote_gaps
@@ -145,7 +144,7 @@ def plan(payload: dict[str, Any], why: str, runs_dir: Optional[Path] = None,
             if not gaps:
                 return None
         now = time.time() if now is None else now
-        # 2026-11-23: a lost worker is retried at once (the delay is for
+        # A lost worker is retried at once (the delay is for
         # services that failed; the reaper re-queues it in the same sweep)
         delay_s = 0 if why == "worker_lost" else pol["delay_minutes"] * 60
         return {"attempt": attempt, "max_attempts": pol["max_attempts"], "reason": why,
@@ -178,7 +177,7 @@ def _atomic_write(path: Path, data: dict[str, Any]) -> None:
 
 
 def new_dispatch() -> str:
-    """2026-11-23: id of one sending of a run's task (pipeline.dispatch)."""
+    """Id of one sending of a run's task (pipeline.dispatch)."""
     return os.urandom(8).hex()
 
 
@@ -199,9 +198,9 @@ def kept_attempt(run_dir: Path, pipeline: dict[str, Any], why: str,
     gaps: that attempt's results, its status left for finish_run("success")
     to set. None when no earlier attempt finished.
 
-    2026-11-28 (dm2 failure analysis F4): four deposits had finished twice
-    with incomplete results; their third attempt died with a worker another
-    run had exhausted, and the run ended "failed" with nothing kept."""
+    Without this, a run that had finished twice with incomplete results and
+    whose third attempt died with a lost worker would end "failed" with
+    nothing kept."""
     best = None
     for a in pipeline.get("attempts") or []:
         if a.get("reason") != "incomplete" or not a.get("results"):
@@ -252,16 +251,16 @@ def requeue(run_dir: Path, enqueue=None) -> bool:
     `enqueue(run_id, input_dir, results_path, config_path, queue, dispatch)`
     sends the Celery task (default: run_pipeline_task.apply_async)."""
     results_path = run_dir / "results.json"
-    # 2026-11-29: only the fields used here, and a very large file is parsed
+    # Only the fields used here, and a very large file is parsed
     # in a child process (api/large_json.py: the reaper runs in an API worker,
-    # which a parse of a 382 MB results.json got killed); the rare branches
+    # which a long parse would get killed); the rare branches
     # that write the attempt back read it in full
     from .api.large_json import load
     data = load(results_path, _requeue_fields)
     pipeline = data["pipeline"]
     if pipeline.get("status") != STATUS:
         return False
-    # 2026-11-23: cancelled after this attempt was scheduled: end it there
+    # Cancelled after this attempt was scheduled: end it there
     from . import cancellation
     if cancellation.is_cancelled(run_dir.name, run_dir):
         data = json.loads(results_path.read_text(encoding="utf-8"))
@@ -301,7 +300,7 @@ def requeue(run_dir: Path, enqueue=None) -> bool:
 
 
 def restart(run_dir: Path, why: str = RESTART_REASON, detail: str = "") -> Optional[str]:
-    """2026-11-23: put a run whose worker is going away back in the queue
+    """Put a run whose worker is going away back in the queue
     under the same run id, at once and without counting an attempt (no
     policy, no limit). What the interrupted execution wrote moves to
     restarts/<k>/. Returns the new pipeline.dispatch (the caller then sends
@@ -337,7 +336,7 @@ def restart(run_dir: Path, why: str = RESTART_REASON, detail: str = "") -> Optio
 
 
 def set_dispatch(run_dir: Path, dispatch: Optional[str]) -> None:
-    """2026-11-23: make `dispatch` the run's current one again (the task of a
+    """Make `dispatch` the run's current one again (the task of a
     restart could not be sent: the message being handed back stays valid)."""
     results_path = run_dir / "results.json"
     data = json.loads(results_path.read_text(encoding="utf-8"))
@@ -353,7 +352,7 @@ def send_task(run_dir: Path, dispatch: Optional[str], enqueue=None,
               queue: Optional[str] = None) -> None:
     """Send the run's Celery task to its lane's queue, or to `queue` (a
     worker: the queue its message came from, as workers do not know the web
-    lane's queue name). 2026-11-23: with the run's current dispatch."""
+    lane's queue name), with the run's current dispatch."""
     results_path = run_dir / "results.json"
     if not queue:
         pipeline = json.loads(results_path.read_text(encoding="utf-8")).get("pipeline") or {}
@@ -370,7 +369,7 @@ def _enqueue(run_id: str, input_dir: str, results_path: str, config_path: Option
     kwargs = {"run_id": run_id, "input_dir": input_dir, "results_path": results_path,
               "config_path": config_path}
     if dispatch:
-        kwargs["dispatch"] = dispatch  # 2026-11-23: stale messages end skipped_superseded
+        kwargs["dispatch"] = dispatch  # Stale messages end skipped_superseded
     run_pipeline_task.apply_async(
         task_id=run_id,
         kwargs=kwargs,

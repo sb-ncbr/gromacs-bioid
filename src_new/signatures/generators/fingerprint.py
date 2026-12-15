@@ -48,12 +48,12 @@ class FingerprintGenerator(SignatureGenerator):
         # Include sorted bond information with elements
         bonds = []
         try:
-            # B-07 (red-team 4.3): one index map + one materialization;
+            # One index map + one materialization;
             # indices.tolist().index() per bond was O(N) each => O(N*B)
             elems = fragment.atoms.elements
             pos_of = {int(ai): p for p, ai in enumerate(fragment.atoms.indices)}
             for atom_idx1, atom_idx2 in fragment.bonds.indices:
-                # B-08: skip cross-fragment bonds
+                # Skip cross-fragment bonds
                 p1 = pos_of.get(int(atom_idx1))
                 p2 = pos_of.get(int(atom_idx2))
                 if p1 is None or p2 is None:

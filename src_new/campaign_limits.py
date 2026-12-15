@@ -1,7 +1,7 @@
-"""Campaign limits on the repository queue (2026-11-29), set on the admin page.
+"""Campaign limits on the repository queue, set on the admin page.
 
-scripts/campaign_rerun.py (one BioID run per campaign entry, e.g. the g2
-rerun) reads <runs>/_settings/campaign_limits.json on every loop, so a change
+scripts/campaign_rerun.py (one BioID run per campaign entry, e.g. a rerun of
+an earlier campaign) reads <runs>/_settings/campaign_limits.json on every loop, so a change
 here takes effect within a minute, without restarting the campaign:
 
   max_in_flight   runs queued or running at once

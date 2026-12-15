@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -11,7 +12,7 @@ from fastapi.testclient import TestClient
 from src_new.api import security, traffic
 from src_new.api.main import app
 
-# GitHub #24: requests arrive through the ingress (a trusted cluster proxy)
+# Requests arrive through the ingress (a trusted cluster proxy)
 INGRESS_PEER = ("10.42.0.10", 50000)
 
 NOW = datetime(2026, 11, 20, 12, 0, tzinfo=timezone.utc)
@@ -125,9 +126,9 @@ def test_admin_traffic_endpoint(runs, monkeypatch):
 
 
 def test_locate_with_a_real_database(monkeypatch):
-    db = Path("/home/tomsko/.claude/jobs/ece11c6f/tmp/geo/city.mmdb")
+    db = Path(os.environ.get("BIOID_GEOIP_TEST_DB", ""))
     if not db.is_file():
-        pytest.skip("no local DB-IP database")
+        pytest.skip("set BIOID_GEOIP_TEST_DB to a DB-IP city .mmdb file to run this test")
     monkeypatch.setenv("BAT3_GEOIP_DB", str(db))
     loc = traffic.locate("147.251.6.218")
     assert loc["country"] == "CZ" and round(loc["lat"]) == 49
@@ -138,6 +139,9 @@ def test_locate_with_a_real_database(monkeypatch):
 def test_referrers_from_any_bioid_hostname_are_internal(monkeypatch):
     from src_new.api.traffic import referrer_site
     monkeypatch.delenv("BAT3_PUBLIC_HOST", raising=False)
-    for host in ("bioid.ceitec.cz", "bioid.cerit-sc.cz", "bioid-ceitec.dyn.cloud.e-infra.cz"):
+    for host in ("bioid.ceitec.cz", "bioid.cerit-sc.cz"):
         assert referrer_site(f"https://{host}/runs/x") is None
     assert referrer_site("https://www.google.com/search") == "www.google.com"
+    monkeypatch.setenv("BAT3_PUBLIC_HOST", "bioid.example.org,mirror.example.org")
+    assert referrer_site("https://mirror.example.org/runs/x") is None
+    assert referrer_site("https://bioid.cerit-sc.cz/runs/x") == "bioid.cerit-sc.cz"

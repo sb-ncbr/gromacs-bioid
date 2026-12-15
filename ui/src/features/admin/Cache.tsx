@@ -1,5 +1,5 @@
 /**
- * The shared cache (2026-11-21): the cache-only Redis's memory and keys, how
+ * The shared cache: the cache-only Redis's memory and keys, how
  * often the identify stage's lookups were answered from a cache (last 24 h,
  * per hour over 48 h), and purges. Loads its own data (GET /admin/cache).
  */

@@ -1,11 +1,11 @@
 /**
- * API → view-model adapter (bioid_ui_handoff/DATA.md).
+ * API → view-model adapter.
  *
  * The one module allowed to know both worlds: it consumes the API payload
  * shapes (generated OpenAPI types are structurally assignable to the *View
  * interfaces below) and produces the ViewModel every component reads.
  *
- * Gaps G1–G9 (see ui/BACKEND_GAPS.md) degrade as documented in DATA.md §4:
+ * Optional backend fields degrade gracefully when absent:
  * name → first input file; copies hidden; notes without "Affects"; hit
  * names fall back to "DB ID"; CSV hidden until available.
  */
@@ -49,11 +49,11 @@ export interface SummaryView {
   finished_at?: string | null;
   input_kind?: string | null;
   submitted_at?: string | null;
-  /** G1 additive field. */
+  /** Additive field. */
   run_name?: string | null;
-  /** 2026-11-18: web | repository. */
+  /** web | repository. */
   queue?: string | null;
-  /** 2026-11-21: complete | partial | incomplete (null until success). */
+  /** complete | partial | incomplete (null until success). */
   completeness?: string | null;
   partial_stages?: string[] | null;
 }
@@ -70,11 +70,11 @@ export interface StatusView {
   tasks?: TaskView[];
   warnings?: WarningView[];
   critical_errors?: ErrorView[];
-  /** G2 additive progress block. */
+  /** Additive progress block. */
   progress?: {
     molecules_done?: number | null;
     molecules_total?: number | null;
-    /** segment → "waiting" | "searching" | "searched" (G2). */
+    /** segment → "waiting" | "searching" | "searched". */
     per_segment?: Record<string, string> | null;
   } | null;
 }
@@ -84,11 +84,11 @@ export interface MetaView {
   atom_count?: number | null;
   residue_count?: number | null;
   residue_names?: string[] | null;
-  /** G3 additive fields. */
+  /** Additive fields. */
   copies?: number | null;
   display_name?: string | null;
   chain?: string | null;
-  /** 2026-11-21 (mdval audit item 8b): set for coarse-grained molecules. */
+  /** Set for coarse-grained molecules. */
   coarse_grained?: CoarseGrainedView | null;
 }
 
@@ -136,11 +136,11 @@ export interface ApiBundle {
 export interface AdapterOptions {
   /** ms epoch; inject for deterministic tests. */
   now?: number;
-  /** Deployment-config retention (G8-class config; hidden when null). */
+  /** Deployment-config retention (hidden when null). */
   retentionDays?: number | null;
   /** Typical duration text, e.g. "30–120 min"; omitted when null. */
   typical?: string | null;
-  /** Flip when backend gap G6 lands. */
+  /** True when the backend offers the run-level CSV. */
   csvAvailable?: boolean;
 }
 
@@ -199,7 +199,7 @@ const SEQUENCE_GENERATORS = [
 
 /**
  * A polymer's sequences. Multi-chain molecules carry one per chain, as
- * `<generator>[<chain>]` (B-05); chains that are only "X" (residues the
+ * `<generator>[<chain>]`; chains that are only "X" (residues the
  * reader could not name) are left out.
  */
 function polymerSequences(mine: SignatureView[]): Pick<MoleculeDescriptor, "sequence" | "chains"> {
@@ -333,7 +333,7 @@ function buildMolecules(bundle: ApiBundle, status: RunStatus, stageSearch = true
       copies: m.copies ?? 1,
       atoms_per_copy: m.atom_count ?? 0,
       residues_per_copy: m.residue_count ?? null,
-      // While running, the API's per-molecule progress (G2) beats the
+      // While running, the API's per-molecule progress beats the
       // step-level guess: live, "2 of 2 molecules searched" sat above rows
       // that all still said "Searching databases…".
       status:
@@ -360,7 +360,7 @@ function buildMolecules(bundle: ApiBundle, status: RunStatus, stageSearch = true
     };
   });
 
-  // Duplicate labels gain the kind in parens: "SOD (ion)" (DATA.md §2).
+  // Duplicate labels gain the kind in parens: "SOD (ion)".
   const counts = new Map<string, number>();
   for (const b of built) counts.set(b.display_name, (counts.get(b.display_name) ?? 0) + 1);
   for (const b of built) {
@@ -414,7 +414,7 @@ function downloads(csvAvailable: boolean): DownloadEntry[] {
  * The submitted input files of a run. `/files` lists the whole run directory
  * (inputs under `input/`, plus config.ini, logs, results.json and the
  * per-segment mmCIF exports); only the inputs belong on the header line
- * (live 2026-11-06: "config.ini + … + results.debug.log + seg_0_PROA.mmcif …").
+ * (otherwise it would read "config.ini + … + results.debug.log + seg_0_PROA.mmcif …").
  * Listings without an `input/` prefix keep everything but known outputs.
  */
 const OUTPUT_FILE = /^(config\.ini|results.*\.(json|log)|.*\.mmcif|heartbeat)$/i;
@@ -434,7 +434,7 @@ export function adapt(bundle: ApiBundle, options: AdapterOptions = {}): ViewMode
 
   const nameById = new Map(molecules.map((m) => [m.id, m.display_name]));
   const { notes: catalogNotes, hidden } = groupNotes(bundle.status?.warnings, (s) => nameById.get(s) ?? s);
-  // Derived "not identified" note; only once results exist (SPEC.md §3.3).
+  // Derived "not identified" note; only once results exist.
   const missed = molecules.filter(
     (m) => m.result && (m.result.state === "not_identified" || m.result.state === "lead"),
   );

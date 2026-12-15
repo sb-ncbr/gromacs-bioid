@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""sigstage_report -- submission-ready report pack from S0/audit aggregates.
+"""sigstage_report -- report pack from S0/audit aggregates.
 
 Reads (from --input-dir): sigstage_v1.json, audit_v1.json, campaign_stats_v13.json
 Writes: {out}.md + {out}.json — tables T1-T4, absolute + pct + denominator
-(publication-journal quoting convention; never pct-only).
+(never pct-only).
 
 T1  per-type S0 block vs S7@1/5/10 (side-by-side)
 T2  decomposition per type: selection / oracle / pipeline-loss / both-fail

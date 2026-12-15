@@ -126,7 +126,7 @@ def _polite_get(url: str, tries: int = 4) -> requests.Response | None:
 
 
 def resolve_cids_offline(cids) -> dict[str, str]:
-    """Mirror-only bulk CID -> SMILES resolution (D-10: network-free rerank).
+    """Mirror-only bulk CID -> SMILES resolution (network-free rerank).
 
     Returns {cid_str: smiles}; CIDs the mirror lacks are simply absent —
     callers keep their consensus slot instead of paying network latency.
@@ -413,10 +413,10 @@ class CompoundSignatureFetcher(SignatureFetcher):
     def _fetch_lipidmaps(self, lm_id: str) -> str | None:
         """Fetch the SMILES for a LipidMaps LM_ID via the LMSD REST API.
 
-        Live shape (recorded 2026-10-23, LMGP01010569):
+        Response shape (e.g. LMGP01010569):
             GET https://www.lipidmaps.org/rest/compound/lm_id/{id}/smiles
             -> {"input": "...", "smiles": "[C@](...)"}
-        Red-team batch-4 (D-09): LM_ID joins the chemical gate and this
+        LM_ID joins the chemical gate and this
         fetch supplies the canonical structure the gate corroborates with.
         """
         lid = lm_id.strip().upper()

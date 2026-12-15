@@ -1,8 +1,7 @@
-"""Wave-7 Phase 5 (C1): orientation-aware NA sequence verification.
+"""Orientation-aware NA sequence verification.
 
 Nucleotide queries score all four orientation senses and take the max;
-protein scoring is untouched (gating by signature_type).
-"""
+protein scoring is untouched (gating by signature_type)."""
 from __future__ import annotations
 
 import pytest

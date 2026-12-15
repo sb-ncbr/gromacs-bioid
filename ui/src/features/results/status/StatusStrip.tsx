@@ -1,10 +1,10 @@
 /**
- * StatusStrip (SPEC.md §3.3): one card under the run header.
+ * StatusStrip: one card under the run header.
  * - finished: collapsed one-liner "✓ Finished in …" with [Step timings ▾]
  * - queued/running/failed: left line + slim 6-segment bar; running also
  *   gets the facts line with [Copy link]
  * - right: notes pill ("⚠ 1 ⓘ 2 · 3 notes: {title} and 2 more"), expanded
- *   as one line per note with "Affects:" chips (hidden until G4) and
+ *   as one line per note with "Affects:" chips (hidden until the backend names the affected molecules) and
  *   per-note disclosure. Open notes survive polling re-renders.
  */
 import { useState, type ComponentType } from "react";
@@ -118,7 +118,7 @@ export interface StatusStripProps {
   molecules: Molecule[];
   onSelect: (id: string) => void;
   onCopyLink?: () => void;
-  /** Opens the Technical-details fold (footer link, SPEC §3.3). */
+  /** Opens the Technical-details fold (footer link). */
   onOpenTechnical?: () => void;
 }
 

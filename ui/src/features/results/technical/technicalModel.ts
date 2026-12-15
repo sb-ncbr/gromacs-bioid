@@ -1,6 +1,5 @@
 /**
- * Technical details (UI pass 2026-11-30; Messages moved to Run diagnostics
- * 2026-12-01): sections in pipeline order, the
+ * Technical details: sections in pipeline order, the
  * molecule names the sections use, and which candidate view opens first.
  */
 import type { Molecule } from "../viewmodel";

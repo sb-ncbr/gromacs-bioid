@@ -1,12 +1,10 @@
 """End-to-end tests: verify stage universe-property propagation.
 
-Regression guard for the 2026-10-12 production finding (run 9d90d777): the
-verify stage builds a MINIMAL per-segment temp ResultsManager and previously
+Regression guard for a production finding: the verify stage builds a MINIMAL per-segment temp ResultsManager and previously
 transferred only identifiers + signatures. universe/segments/<seg>/properties
-never reached the worker, so the element ground-truth rule (user ruling
-2026-10-11) always saw atom_count=None and conservatively stayed on the weighted
-# path. v3.142 (R-a): the resolver term is calibrated chain-belief
-# (single identity chain = 50), so the weighted path is 0.4*50+0.4*100+0 = 60.
+never reached the worker, so the element ground-truth rule always saw
+atom_count=None and conservatively stayed on the weighted path. The resolver term is calibrated chain-belief (single identity
+chain = 50).
 
 These tests run the REAL worker function and the REAL step orchestrator with
 the default registry (element path is fully local: ElementVerificationWorker,
@@ -51,7 +49,7 @@ def _cfg_dict():
 
 def _run_worker(sig_data=None, props=None, segments_summary=None):
     # 6-tuple shape per workers._verify_results_worker; segments_summary is
-    # fragments/segments (BH-001: the ELEMENT ground-truth rule now requires
+    # fragments/segments (the ELEMENT ground-truth rule now requires
     # the segment to be typed "ion" there — production always threads it).
     return _verify_results_worker(
         (SEG, ATOM_IDENTIFIERS, _cfg_dict(), sig_data, props, segments_summary)
@@ -70,7 +68,7 @@ def _hit(result, identifier="NA"):
 
 # --- worker-level end-to-end ------------------------------------------------
 
-# fragments/segments entry typing this segment as an ion (BH-001 contract:
+# fragments/segments entry typing this segment as an ion (contract:
 # the loader classifier's type record; the ELEMENT ground-truth rule reads it)
 ION_SEGMENTS = [{"segment": SEG, "type": "ion", "copies": 1, "atoms_per_copy": 1}]
 
@@ -86,7 +84,7 @@ def test_worker_e2e_element_ground_truth_with_props():
 
 
 def test_worker_e2e_without_ion_typing_no_override():
-    """BH-001 guard: same single atom, but the segment is NOT typed ion
+    """Guard: same single atom, but the segment is NOT typed ion
     (e.g. a lone O from a broken water) -> the ground-truth override must
     NOT fire; the weighted path (75) applies. This is the exact regression
     the report's crystal-water ELEMENT-at-100 evidence describes."""
@@ -100,7 +98,7 @@ def test_worker_e2e_without_ion_typing_no_override():
 
 
 def test_worker_e2e_without_segments_record_no_override():
-    """BH-001 guard: no fragments/segments record at all (pre-v3.140 payload)
+    """Guard: no fragments/segments record at all (older payload)
     -> conservative weighted path, no override."""
     result = _run_worker(props={"atom_count_fragment": 1}, segments_summary=None)
     h = _hit(result)
@@ -109,11 +107,11 @@ def test_worker_e2e_without_segments_record_no_override():
 
 
 def test_worker_e2e_without_props_stays_conservative():
-    """Facts missing (pre-fix worker) -> weighted path, conf 60 (belief=50), no override."""
+    """Facts missing (older worker) -> weighted path (belief=50), no override."""
     result = _run_worker(props=None)
     h = _hit(result)
     assert h["is_verified"] is True
-    assert h["final_confidence"] == 75.0  # wave-2 (item 1c): unknown annotation re-weighted over present terms (was 60 with the 0-tax)
+    assert h["final_confidence"] == 75.0  # unknown annotation is re-weighted over the present terms
     assert h["ground_truth_override"] is None
 
 
@@ -121,7 +119,7 @@ def test_worker_e2e_polyatomic_guard():
     """Facts present but molecule multi-atom -> override must NOT fire."""
     result = _run_worker(props={"atom_count_fragment": 8})
     h = _hit(result)
-    assert h["final_confidence"] == 75.0  # wave-2 (item 1c): unknown annotation re-weighted over present terms (was 60 with the 0-tax)
+    assert h["final_confidence"] == 75.0  # unknown annotation is re-weighted over the present terms
     assert h["ground_truth_override"] is None
 
 
@@ -169,7 +167,7 @@ def _stored_hit(ctx):
 
 def test_verify_results_step_wires_universe_properties(tmp_path):
     """Full step: context.payload -> worker items -> stored verification has
-    the ground-truth override (the production regression path; BH-001: the
+    the ground-truth override (the production regression path: the
     orchestrator threads fragments/segments so the ion gate can fire)."""
     ctx = _FakeContext(_results_manager(tmp_path, {"atom_count_fragment": 1},
                                          with_segments=True), RunConfig())
@@ -185,13 +183,12 @@ def test_verify_results_step_without_props_stays_conservative(tmp_path):
     ctx = _FakeContext(_results_manager(tmp_path, None), RunConfig())
     out = _verify_results(ctx)
     h = _stored_hit(ctx)
-    assert h["final_confidence"] == 75.0  # wave-2 (item 1c): unknown annotation re-weighted over present terms (was 60 with the 0-tax)
+    assert h["final_confidence"] == 75.0  # unknown annotation is re-weighted over the present terms
     assert h["ground_truth_override"] is None
 
 
 def test_worker_e2e_element_hit_carries_equivalence_class_id():
-    """v3.142 Phase 4: class id threaded through the worker payload (V-36:
-    computed only from keys the manager already receives)."""
+    """Class id threaded through the worker payload (computed only from keys the manager already receives)."""
     result = _run_worker(props={"atom_count_fragment": 1})
     h = _hit(result)
     assert h["equivalence_class_id"] == "element:NA"

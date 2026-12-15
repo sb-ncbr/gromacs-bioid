@@ -1,9 +1,9 @@
-"""B-14 (red-team 4.1): perceive-once cache for RDKit chemistry generators.
+"""Perceive-once cache for RDKit chemistry generators.
 
 Historically every RDKit-based generator rebuilt the molecule from the SAME
 fragment (atoms -> topology bonds / coordinate perception -> bond-order
 determination). The bond-order step (rdDetermineBonds) is the expensive part
-(B-01's 106 s NAD case). Generator families with byte-identical build
+(over 100 s for a NAD ligand). Generator families with byte-identical build
 procedures (smiles-class x2; inchi == selfies) now share one pristine
 built Mol per fragment; each generator receives a private Chem.Mol copy for
 its own post-processing (RemoveHs/sanitize/encodings), so results are
@@ -18,7 +18,7 @@ Semantics:
   rollback switch);
 - timeout_s is a SOFT cap (SIGALRM where preemptible): RDKit C++ calls
   cannot be interrupted mid-flight; the hard subprocess cap is deliberately
-  part of the 4.3 (B-07) deadline plumbing.
+  part of the deadline plumbing.
 """
 from __future__ import annotations
 
@@ -99,7 +99,7 @@ def build_once_cached(fragment, family: str, builder, timeout_s: float = 0.0):
 
 def _atoms_into(fragment, atom_idx_to_index, molecule_build):
     """Atom construction identical to the inchi/selfies family helpers
-    (+B-10 H-deficiency correction, h_map=None reproduces it exactly)."""
+    (+ H-deficiency correction, h_map=None reproduces it exactly)."""
     from rdkit import Chem as _Chem
     h_map = _h_deficiency(fragment)
     atom_idx_to_rdkit_idx = {}
@@ -109,7 +109,7 @@ def _atoms_into(fragment, atom_idx_to_index, molecule_build):
         rdkit_atom.SetNoImplicit(True)
         rdkit_idx = molecule_build.AddAtom(rdkit_atom)
         atom_idx_to_rdkit_idx[atom_idx] = rdkit_idx
-        # B-10 counts-mode: inject the mass-inferred implicit H as explicit
+        # Counts-mode: inject the mass-inferred implicit H as explicit
         # atoms (open-mode {} and all-atom None: no correction).
         if h_map:
             n = h_map.get(i, 0)
@@ -134,10 +134,10 @@ def build_once_family_mol(fragment, skip_bond_orders: bool = False):
     whatever bond orders were assigned) — byte-identical to both modules'
     historical code.
 
-    W3.1 P24 follow-up: skip_bond_orders=True skips the bond-order
+    skip_bond_orders=True skips the bond-order
     attempt entirely. Carbohydrate segments (glycans) are carried by the
     glycan_composition signature, and their InChIKey is computed from the
-    connectivity (all-single) mol — live evidence (1IGT E/F): the key is
+    connectivity (all-single) mol — measured on glycans: the key is
     IDENTICAL whether the ladder times out at 120 s or 300 s, i.e. the
     DBO run contributes nothing while burning the full budget per
     segment."""
@@ -148,7 +148,7 @@ def build_once_family_mol(fragment, skip_bond_orders: bool = False):
     molecule_build = _Chem.EditableMol(_Chem.Mol())
     rdkit_idx = _atoms_into(fragment, atom_idx_to_index, molecule_build)
     _bonds_into(fragment, rdkit_idx, molecule_build)
-    # B-08: H-cap attachment points whose bond left the fragment
+    # H-cap attachment points whose bond left the fragment
     els = [str(e).title() for e in fragment.atoms.elements]
     for gidx, n in _external_cut_counts(fragment).items():
         if els[atom_idx_to_index[gidx]] != "H":
@@ -162,7 +162,7 @@ def build_once_family_mol(fragment, skip_bond_orders: bool = False):
             "glycan class — the ladder cannot finish in any budget)")
         return molecule
     try:
-        # B-01 (red-team 4.2): topology net charge first, then ladder —
+        # Topology net charge first, then ladder —
         # replaces the charge=0 single attempt (wrong keys for charged
         # ligands: first-block identical, protonation/charge layer wrong)
         determine_bond_orders_safely(molecule, net_charge=_net_charge(fragment),
@@ -172,19 +172,19 @@ def build_once_family_mol(fragment, skip_bond_orders: bool = False):
     return molecule
 
 
-# --- B-01 (red-team 4.2): charge-aware bond-order determination -------------
+# --- charge-aware bond-order determination ----------------------------------
 
 _TRIAL_CHARGES = (0, -1, 1, -2, 2, -3, 3, -4, 4, -5, 5, -6, 6)
 
 
 def _extend_soft_timeout(seconds: float) -> None:
-    """Item-3 follow-up (fall-through validation, 11-03): a ladder request
+    """A ladder request
     granted a budget larger than the builder's pending SIGALRM soft budget
     (perceive_timeout_s, default 300 s) would be killed mid-solve by the
     alarm — the parent waits on the worker pipe, the alarm raises
     PerceiveTimeoutError there, and the solve is discarded even though the
-    child keeps running (repro evidence: fall-through ladder cut at 60 s of
-    a ~1500 s ga1-class solve). Re-arm the pending itimer to cover the
+    child keeps running (e.g. a fall-through ladder cut at 60 s of
+    a ~1500 s solve). Re-arm the pending itimer to cover the
     granted budget; no-op when no alarm is armed (non-main threads —
     _with_soft_timeout only arms SIGALRM on the main thread) or on
     platforms without setitimer. The ladder's subprocess kill remains the
@@ -201,10 +201,9 @@ def _extend_soft_timeout(seconds: float) -> None:
             pass
 
 
-# Wave-2 (item 2a): DetermineBondOrders is an exponential valence search in
-# RDKit C++ and CANNOT be interrupted by perceive_timeout_s (demonstrated
-# wave-1: a 36-residue backbone-only peptide spun >20 min; the d13 75-minute
-# signature entry was this same class). Large H-less / coordinate-described
+# DetermineBondOrders is an exponential valence search in
+# RDKit C++ and CANNOT be interrupted by perceive_timeout_s (demonstrated:
+# a 36-residue backbone-only peptide spun >20 min). Large H-less / coordinate-described
 # polymer fragments are exactly the pathological shape for it — skip the
 # ladder there (all-single bonds; the sequence/similarity tier carries the
 # chemistry), keep it for drug-like sizes where bond-order determination is
@@ -224,7 +223,7 @@ def _net_charge(fragment) -> int:
         q = float(fragment.atoms.charges.sum())
     except Exception:
         return 0
-    # 2026-11-21 (mdval audit item 4): a fragment stripped of its Drude
+    # A fragment stripped of its Drude
     # particles / lone pairs (real_atoms) still owes their charge — a Drude
     # particle carries ~-1..-2 e that its parent atom compensates.
     try:
@@ -238,9 +237,9 @@ def _net_charge(fragment) -> int:
 
 
 def _is_pseudo_atom(atom) -> bool:
-    """2026-11-21 (mdval audit item 4): a massless/Drude particle (mass <
+    """A massless/Drude particle (mass <
     0.5) without an element: no chemistry (TIP4P MW, CHARMM Drude D*, LP*).
-    (mdval audit item 5: one predicate with the loader's repair step.)"""
+    (One predicate shared with the loader's repair step.)"""
     from ...loader.repair import is_pseudo_particle
     try:
         return is_pseudo_particle(atom.mass, atom.element)
@@ -249,9 +248,9 @@ def _is_pseudo_atom(atom) -> bool:
 
 
 def real_atoms(fragment):
-    """2026-11-21 (mdval audit item 4): the fragment without its pseudo
-    atoms. CHARMM Drude lipids (zenodo/7602770 POPE 182 = 125 atoms + 57
-    Drude/LP particles; 7872741 DPPC 188) failed smiles/inchi_key/selfies/
+    """The fragment without its pseudo
+    atoms. CHARMM Drude lipids (e.g. POPE = 125 atoms + 57
+    Drude/LP particles) fail smiles/inchi_key/selfies/
     skeleton_fp with RDKit "Element '' not found". Unchanged (the same
     object) when there is nothing to strip."""
     try:
@@ -293,7 +292,7 @@ def _has_bare_proton_fragment(mol) -> bool:
 def _has_charged_carbon(mol) -> bool:
     """A formal charge on carbon (carbanion/carbocation): practically never
     the real state of a deposited ligand, but how DetermineBondOrders
-    balances a wrong trial charge (g1 2647: [C-]([O-]) for an acetyl).
+    balances a wrong trial charge ([C-]([O-]) for an acetyl).
     Cyanide/isocyanide carbons ([C-]#N, [C-]#[N+]) are real and exempt."""
     for a in mol.GetAtoms():
         if a.GetAtomicNum() == 6 and a.GetFormalCharge() != 0:
@@ -307,7 +306,7 @@ def determine_bond_orders_safely(mol, net_charge: int = 0,
                                  max_heavy_atoms_hless: int
                                  = _BOND_ORDER_LADDER_MAX_HEAVY_ATOMS_HLESS,
                                  fragment=None) -> bool:
-    """B-01: try the topology net charge first, then a 0,+-1..+-6 ladder.
+    """Try the topology net charge first, then a 0,+-1..+-6 ladder.
 
     A successful DetermineBondOrders call is ACCEPTED only when the
     solution carries no bare-[H+] fragment artifact (evidence the input
@@ -316,22 +315,22 @@ def determine_bond_orders_safely(mol, net_charge: int = 0,
     failures propagate (smiles semantics); callers that historically
     swallow exceptions keep doing so. Returns True when accepted.
 
-    Wave-2 (item 2a): the charge ladder is SKIPPED for H-less
+    The charge ladder is SKIPPED for H-less
     fragments above max_heavy_atoms_hless — the uninterruptible
     exponential-spin class; the all-single state is kept for
     similarity-tier chemistry.
 
-    W3 A5 (BH-049): explicit-H multi-carboxylate peptides explode the same
-    way (M13: >20 min in the first ladder attempt). Two guards below:
-    Fix B runs the carboxylate-capped single-shot DBO first (ms), Fix C
-    runs the whole ladder in a killable subprocess with one shared budget
+    Explicit-H multi-carboxylate peptides explode the same
+    way (>20 min in the first ladder attempt). Two guards below:
+    the carboxylate-capped single-shot DBO runs first (ms), and the
+    whole ladder runs the whole ladder in a killable subprocess with one shared budget
     (BAT3_BOND_ORDER_TIMEOUT_S, default 120 s).
 
-    Wave-2 (item 7): the H-less test must reflect the PRE-INJECTION
-    fragment — the B-10 counts-mode injection materialises the inferred
+    The H-less test must reflect the PRE-INJECTION
+    fragment — the counts-mode injection materialises the inferred
     hydrogens as explicit atoms BEFORE this call, so a mol-side test
     wrongly reports "all-atom" for exactly the class the guard exists for
-    (united-atom glycan prompts, 1FC1 110-atom class). Callers pass the
+    (united-atom glycans of ~110 atoms). Callers pass the
     source fragment; heavy-atom counting is robust because injection only
     ever adds H."""
     n_heavy = sum(1 for a in mol.GetAtoms() if a.GetAtomicNum() > 1)
@@ -353,11 +352,11 @@ def determine_bond_orders_safely(mol, net_charge: int = 0,
             "bonds for similarity-tier chemistry",
             n_heavy, max_heavy_atoms_hless)
         return False
-    # c13 D1: the smiles-class and inchi/selfies families build the SAME
-    # graph (shared atom construction + topology bonds) and each asked for
-    # bond orders. The second request re-solved from scratch — 9227 re-ran
-    # the 1800 s fall-through ladder for ~12 min after the first family had
-    # solved it, or got no bond orders at all once the run cap was spent
+    # The smiles-class and inchi/selfies families build the SAME
+    # graph (shared atom construction + topology bonds) and each asks for
+    # bond orders. A second request would re-solve from scratch — re-running
+    # a long fall-through ladder after the first family had
+    # solved it, or getting no bond orders at all once the run cap was spent
     # (InChIKey computed on the all-single graph while the SMILES carried
     # the solved chemistry). The outcome is a deterministic function of
     # (graph, net charge), so reuse it within the run: every accepted solve
@@ -386,9 +385,9 @@ def determine_bond_orders_safely(mol, net_charge: int = 0,
     return accepted
 
 
-# 2026-11-28 (known-answers, trypsin + benzamidine): a crystal ligand without
+# A crystal ligand without
 # hydrogens has no bond orders that RDKit can determine (DetermineBondOrders
-# needs the hydrogens), so 3PTB's benzamidine stayed an all-single skeleton:
+# needs the hydrogens), so e.g. 3PTB's benzamidine would stay an all-single skeleton:
 # its InChIKey, structure search and SMILES described the saturated ring
 # (cyclohexylmethanediamine), which outranked benzamidine named by the CCD.
 # When the fragment's residue name is a CCD component whose heavy-atom graph
@@ -495,43 +494,42 @@ def _dbo_memo_key(mol, net_charge: int) -> tuple:
 
 
 def _determine_bond_orders_uncached(mol, net_charge: int) -> bool:
-    # W3 A5 (BH-049) Fix B: carboxylate-capped single-shot DBO BEFORE the
+    # Carboxylate-capped single-shot DBO BEFORE the
     # ladder. Every odd UA {C,O,O} carboxylate component gets a temporary H
     # on a copy -> every UA component even -> RDKit's first matching is
     # perfect (ms, no enumeration); orders/charges copy back, capped O's
     # restored to -1. Skipped via BAT3_DBO_NO_CAP=1 (tests/rollback).
     if os.environ.get("BAT3_DBO_NO_CAP", "0") != "1":
-        # item 3: the capped single-shot runs in the killable worker —
+        # The capped single-shot runs in the killable worker —
         # never in-process (see _dbo_capped_carboxylate_subprocess).
         status, q_used = _dbo_capped_carboxylate_subprocess(
             mol, net_charge=net_charge)
         if status == "ok":
             logger.debug(
                 "bond orders perceived via carboxylate-capped single-shot "
-                "at charge %d (BH-049 fast path)", q_used)
+                "at charge %d (fast path)", q_used)
             return True
         if status == "timeout":
-            # item-3 follow-up (user ruling 11-03): fall through to the
-            # subprocess-capped ladder instead of skipping. ga1's ladder
-            # SOLVED this class (9227's cyclic peptide, ~20 min; the c13
-            # capped-shot fast path never returned) — skipping discarded
-            # recoverable chemistry (all-single bonds -> wrong InChIKey:
-            # DIDPGBUT... vs ga1's BRNDVKGUCOTQKX-YLYWMDJXSA-O). Bounded:
+            # Fall through to the subprocess-capped ladder instead of
+            # skipping. The ladder can solve this class (e.g. a cyclic
+            # peptide, ~20 min) where the capped-shot fast path never
+            # returns — skipping would discard recoverable chemistry
+            # (all-single bonds -> wrong InChIKey). Bounded:
             # the ladder subprocess is hard-killed at
             # max(atom-scaled, fallback floor) <= 1800 s.
             return _dbo_ladder_subprocess(
                 mol, net_charge, ignore_run_cap=True,
                 min_budget_s=_dbo_fallback_budget_s())
         # "na": not applicable / failed -> historical ladder path
-    # W3 A5 (BH-049) Fix C: the whole ladder in a hard-killed subprocess
-    # with ONE shared budget. SIGALRM cannot interrupt RDKit C++ (M13 spun
-    # >20 min inside DetermineBondOrders); a killable child can.
+    # The whole ladder in a hard-killed subprocess
+    # with ONE shared budget. SIGALRM cannot interrupt RDKit C++ (a peptide
+    # spun >20 min inside DetermineBondOrders); a killable child can.
     return _dbo_ladder_subprocess(mol, net_charge)
 
 
 def _dbo_ladder_core(mol, net_charge: int) -> bool:
-    """The historical B-01 ladder, extracted so it can run inside the
-    Fix-C child interpreter (ONE budget shared across all charges)."""
+    """The historical ladder, extracted so it can run inside the
+    child interpreter (ONE budget shared across all charges)."""
     from rdkit.Chem import rdDetermineBonds as _rdb
     order = [net_charge] + [q for q in _TRIAL_CHARGES if q != net_charge]
     fallback = None  # (charge, solved copy) of a charged-carbon solution
@@ -549,9 +547,9 @@ def _dbo_ladder_core(mol, net_charge: int) -> bool:
         no_bare_h = not _has_bare_proton_fragment(mol)
         charge_match = (sum(a.GetFormalCharge() for a in mol.GetAtoms()) == q)
         if no_bare_h and charge_match:
-            # g1: topology-less ligands carry no net charge, so a protonated
+            # Topology-less ligands carry no net charge, so a protonated
             # (+1) ligand fails at 0 and was accepted at -1 with invented
-            # carbanions (2647: C[C-]([O-])N...[NH+] for an acetyl C(=O)).
+            # carbanions (C[C-]([O-])N...[NH+] for an acetyl C(=O)).
             # A charged-carbon solution is kept only when no other charge
             # solves the graph without one.
             if not _has_charged_carbon(mol):
@@ -576,7 +574,7 @@ def _dbo_ladder_core(mol, net_charge: int) -> bool:
 
 _DBO_CHILD_BOOTSTRAP = """
 import sys, os, pickle, struct, importlib.util
-# W3.1 item 8 (A5): die with the parent run (PR_SET_PDEATHSIG) — an
+# Die with the parent run (PR_SET_PDEATHSIG) — an
 # orphaned DBO interpreter kept burning CPU after run termination.
 try:
     import ctypes, signal
@@ -606,7 +604,7 @@ def _recv(stream):
     return buf
 
 
-# W3.1 item 8 (A5): a PERSISTENT worker — one interpreter serves every
+# A PERSISTENT worker — one interpreter serves every
 # request (was: a fresh ~170 ms interpreter per ligand).
 while True:
     payload = _recv(sys.stdin.buffer)
@@ -614,8 +612,8 @@ while True:
         break
     try:
         req = pickle.loads(payload)
-        # item 3: 3-tuple requests carry a mode; legacy 2-tuples (stale
-        # worker from a pre-fix parent) fall back to the ladder.
+        # 3-tuple requests carry a mode; legacy 2-tuples (stale
+        # worker from an older parent) fall back to the ladder.
         blob, q, mode = (req + ("ladder",))[:3] if len(req) == 2 else req
         mol = Chem.Mol(blob)
         if mode == "capped":
@@ -641,7 +639,7 @@ def _bond_order_timeout_s() -> float:
 
 
 def _dbo_budget_s(mol) -> float:
-    """W3.1 item 8 (A5): the ladder budget — BAT3_BOND_ORDER_TIMEOUT_S
+    """The ladder budget — BAT3_BOND_ORDER_TIMEOUT_S
     overrides absolutely; otherwise 300 s base (the 120 s cap starved
     charge-less NAD, which used to succeed in ~210 s) scaled up with
     atom count, hard ceiling 1800 s."""
@@ -658,23 +656,23 @@ def _dbo_budget_s(mol) -> float:
     return float(min(max(300, n_atoms), 1800))
 
 
-# W3.1 P24 follow-up: run-level DBO ladder cap (safety net). The
+# Run-level DBO ladder cap (safety net). The
 # generate_signatures stage gets ~240 s of TOTAL ladder time per run:
-# 1IGT burns 2 x 300 s on glycans whose identifiers do not depend on
-# the outcome (now skipped outright — see build_once_family_mol), and
+# glycans burn 300 s each on a ladder whose outcome does not change their
+# identifiers (skipped outright — see build_once_family_mol), and
 # any OTHER pathological ladder must not push the stage over the
 # structural gate's 300 s wall-time limit either. Charge-less NAD
 # (~210 s, single ligand) still fits.
 _DBO_RUN_CAP_S_DEFAULT = 240.0
-# W3 BH-053: the run-level ladder budget is scoped to the RUN, not the
+# The run-level ladder budget is scoped to the RUN, not the
 # process. Under --pool=threads two runs share one interpreter; a single
-# module-global accumulator meant run B's stage-start reset erased run
+# module-global accumulator would let run B's stage-start reset erase run
 # A's spent budget (A's ladder could then burn 2x the cap) and both
-# drained one counter. Keyed by the current run id (set at stage start
+# would drain one counter. Keyed by the current run id (set at stage start
 # via set_dbo_run_id; the parallel process-pool workers get theirs from
 # the config dict).
 _dbo_run_elapsed: dict[str, float] = {}
-# c13 D1: per-run bond-order outcomes keyed by input graph (same run key,
+# Per-run bond-order outcomes keyed by input graph (same run key,
 # same reset as the budget): {run key: {graph key: (accepted, solved mol)}}
 _dbo_memo: dict[str, dict] = {}
 _dbo_run_lock = threading.Lock()
@@ -683,7 +681,7 @@ _dbo_run_ctx: "contextvars.ContextVar" = contextvars.ContextVar(
 
 
 def set_dbo_run_id(run_id) -> None:
-    """Scope the run-level DBO ladder budget to THIS run (BH-053).
+    """Scope the run-level DBO ladder budget to THIS run.
 
     Called at generate_signatures stage start (serial path) and in the
     process-pool worker bootstrap; the budget map is keyed by it, so a
@@ -706,10 +704,10 @@ def _dbo_run_cap_s() -> float:
 
 
 def _dbo_fallback_budget_s() -> float:
-    """Item-3 follow-up (user ruling 11-03): budget floor for the
+    """Budget floor for the
     capped-timeout fall-through ladder. The molecule class that kills the
     capped single-shot is exactly the class whose ladder solve is slow
-    (ga1 evidence: 9227's 97-atom cyclic peptide took ~20 min of ladder,
+    (e.g. a 97-atom cyclic peptide takes ~20 min of ladder,
     far beyond the 300 s atom-scaled budget); without the floor the
     fall-through would be killed and the chemistry lost. Hard ceiling:
     the documented 1800 s atom-scaled cap. BAT3_DBO_FALLBACK_BUDGET_S
@@ -721,7 +719,7 @@ def _dbo_fallback_budget_s() -> float:
 
 
 def dbo_run_budget_reset():
-    """Reset THIS run's ladder budget (keyed by run id, BH-053). Called
+    """Reset THIS run's ladder budget (keyed by run id). Called
     at the start of every generate_signatures stage; the process-pool
     workers are spawn-fresh, so their trackers start at zero on their
     own."""
@@ -736,7 +734,7 @@ def _dbo_run_remaining_s() -> float:
 
 
 class _DboWorkerProcess:
-    """W3.1 item 8 (A5): persistent bond-order worker interpreter.
+    """Persistent bond-order worker interpreter.
 
     One child serves every DetermineBondOrders-ladder request for the
     whole process lifetime (a fresh interpreter cost ~170 ms per
@@ -767,7 +765,7 @@ class _DboWorkerProcess:
                 self.proc.kill()
             except Exception:
                 pass
-        # BH-053: REAP the child — SIGKILL is delivered asynchronously,
+        # REAP the child — SIGKILL is delivered asynchronously,
         # so an immediate poll() can still report the corpse as alive
         # and the next request would be written into a dead pipe (false
         # bond_order_timeout for one molecule). After wait() the
@@ -790,7 +788,7 @@ class _DboWorkerProcess:
         """One framed request/response round trip.
 
         mode: "ladder" (historical charge ladder via _dbo_ladder_core) or
-        "capped" (item-3: the carboxylate-capped single-shot via
+        "capped" (the carboxylate-capped single-shot via
         _dbo_capped_core — its DetermineBondOrders call is RDKit C++ and
         can spin for hours in-process; the killable child is the only
         protection that works).
@@ -832,12 +830,12 @@ class _DboWorkerProcess:
 
 
 _dbo_worker_lock = threading.Lock()
-# W3 BH-053: ONE worker per calling THREAD (keyed by (pid, thread id)).
-# The single process-global worker (W3.1 item 8) was written for the
-# serial in-process path; under --pool=threads two runs' concurrent
-# ladders interleaved frames on one pipe (a reply could be applied to
+# ONE worker per calling THREAD (keyed by (pid, thread id)).
+# A single process-global worker would suit the
+# serial in-process path only; under --pool=threads two runs' concurrent
+# ladders would interleave frames on one pipe (a reply could be applied to
 # the WRONG molecule — silent wrong bond orders) and one run's timeout
-# kill killed the other run's in-flight request (false
+# kill would kill the other run's in-flight request (false
 # bond_order_timeout). Each thread's worker keeps its own session /
 # process group, so a budget kill only ever reaches the requesting
 # thread's worker. Keyed by pid as well: a forked child never reuses
@@ -846,7 +844,7 @@ _dbo_workers: "dict[tuple[int, int], _DboWorkerProcess]" = {}
 
 
 def _get_dbo_worker():
-    """Fork-safe, THREAD-isolated persistent-worker accessor (BH-053).
+    """Fork-safe, THREAD-isolated persistent-worker accessor.
 
     One worker interpreter per calling thread: frames never interleave
     and a budget kill only ever hits the requesting thread's own worker
@@ -898,23 +896,22 @@ def _overlay_solved(mol, solved) -> None:
 def _dbo_ladder_subprocess(mol, net_charge: int, *,
                            ignore_run_cap: bool = False,
                            min_budget_s: float = 0.0) -> bool:
-    """W3.1 item 8 (A5): run the charge ladder in the PERSISTENT worker
+    """Run the charge ladder in the PERSISTENT worker
     interpreter with a per-request budget (_dbo_budget_s: 300 s base /
     atom-scaled); kill its whole process group and continue without
     bond orders when the budget expires (RDKit C++ is uninterruptible
     in-process; a child is killable). The parent mol is only overlaid
     on success, so a kill leaves the all-single pre-state.
 
-    W3.1 P24 follow-up: the effective budget is capped by the RUN-level
+    The effective budget is capped by the RUN-level
     ladder cap (~240 s total per generate_signatures stage) — a safety
     net so no case can burn 2 x 300 s on ladders whose outcome does
     not change the identifiers.
 
-    Item-3 follow-up (user ruling 11-03): the capped-timeout fall-through
+    The capped-timeout fall-through
     calls with ignore_run_cap=True + min_budget_s — the molecule class
     that kills the capped single-shot is exactly the class whose ladder
-    solve is SLOW (ga1: 9227's cyclic peptide took ~20 min of ladder,
-    log 09:56:36 -> 10:16:57), so the atom-scaled budget and the 240 s
+    solve is SLOW (a cyclic peptide can take ~20 min of ladder), so the atom-scaled budget and the 240 s
     run cap would discard recoverable chemistry. Still bounded: the
     subprocess kill applies at max(atom-scaled, min_budget_s) <= the
     documented 1800 s ceiling."""
@@ -931,7 +928,7 @@ def _dbo_ladder_subprocess(mol, net_charge: int, *,
         budget = min(budget, remaining)
     # keep the builder's SIGALRM soft budget (perceive_timeout_s) from
     # firing mid-solve: the ladder's own subprocess kill is the bound
-    # that matters here (item-3 follow-up; see _extend_soft_timeout)
+    # that matters here (see _extend_soft_timeout)
     _extend_soft_timeout(budget + 30.0)
     t0 = _time.monotonic()
     worker = _get_dbo_worker()
@@ -954,7 +951,7 @@ def _dbo_ladder_subprocess(mol, net_charge: int, *,
     return True
 
 
-# --- W3 A5 (BH-049) Fix B: carboxylate-capped single-shot DBO -------------
+# --- carboxylate-capped single-shot DBO ------------------------------------
 
 _COO_STD_VALENCE = {6: 4, 7: 3, 8: 2, 16: 2}
 
@@ -1060,7 +1057,7 @@ def _dbo_capped_carboxylate(mol, net_charge: int = 0):
 
 
 def _dbo_capped_core(mol, net_charge: int):
-    """Child-interpreter body for the capped single-shot (item 3): run
+    """Child-interpreter body for the capped single-shot: run
     the historical _dbo_capped_carboxylate on a PRIVATE copy and return
     (q_used, solved_binary) — or (None, None) when not applicable/failed.
     Never mutates the parent's mol: the parent overlays on success only,
@@ -1073,21 +1070,18 @@ def _dbo_capped_core(mol, net_charge: int):
 
 
 def _dbo_capped_carboxylate_subprocess(mol, net_charge: int = 0):
-    """Item 3 (c13 corpus): the carboxylate-capped single-shot's
+    """The carboxylate-capped single-shot's
     DetermineBondOrders call runs IN THE KILLABLE WORKER, never
     in-process.
 
-    Offline repro (entry 9227, .tmp/redteam/item3_repro): the capped
-    attempt itself spun >3 h inside RDKit C++ with no cooperative
-    checkpoint — SIGALRM cannot interrupt a C++ call (the W3 A5 hazard
-    the ladder's own comment documents; Fix C protected the ladder, Fix B
-    never got the same treatment). Fleet evidence: 9227/9260 wall-killed
-    at exactly 3 h with ZERO stage-budget warnings.
+    The capped attempt itself can spin for hours inside RDKit C++ with no
+    cooperative checkpoint — SIGALRM cannot interrupt a C++ call (the same
+    hazard the ladder's own comment documents).
 
     Returns ("ok", q_used) when solved+overlaid, ("na", None) when not
     applicable/failed (historical ladder still worth trying), or
     ("timeout", None) when the budget expired (the caller falls through
-    to the subprocess-capped ladder — user ruling 11-03 — with the
+    to the subprocess-capped ladder with the
     run-cap slice this attempt consumed refunded: a timeout bought
     nothing)."""
     import time as _time
@@ -1112,7 +1106,7 @@ def _dbo_capped_carboxylate_subprocess(mol, net_charge: int = 0):
             _dbo_run_elapsed.get(key, 0.0) + (_time.monotonic() - t0)
     if reply is None:
         # refund the run-cap slice: a timed-out capped attempt bought
-        # nothing, and the fall-through ladder (user ruling 11-03) needs
+        # nothing, and the fall-through ladder needs
         # the headroom — the run cap may overdraw for this class, the
         # per-molecule subprocess kill stays the hard bound.
         with _dbo_run_lock:
@@ -1133,12 +1127,12 @@ def _dbo_capped_carboxylate_subprocess(mol, net_charge: int = 0):
     return "ok", q_used
 
 
-# --- B-10 (red-team 4.4): united-atom / H-less correction ---------------------
+# --- united-atom / H-less correction -----------------------------------------
 
 _NOMINAL_MASSES = {
-    # keys TITLE-CASE to match the els normalisation below (bughunt
-    # BH-022: the table used UPPERCASE keys, so every two-letter element
-    # looked up as None and was silently skipped)
+    # keys TITLE-CASE to match the els normalisation below
+    # (UPPERCASE keys would make every two-letter element look up as None
+    # and be silently skipped)
     "C": 12.011, "N": 14.007, "O": 15.999, "H": 1.008, "S": 32.06,
     "P": 30.974, "F": 18.998, "Cl": 35.45, "Br": 79.904, "I": 126.904,
     "Se": 78.971, "Na": 22.990, "Mg": 24.305, "K": 39.098, "Ca": 40.078,
@@ -1146,7 +1140,7 @@ _NOMINAL_MASSES = {
     "Si": 28.085,
 }
 
-# bughunt BH-022: maximum implicit hydrogens a united-atom mass residual may
+# Maximum implicit hydrogens a united-atom mass residual may
 # encode, per element. A mass residual larger than the element's valence is
 # NOT implicit hydrogen — it is a wrong element assignment (CLA->C with
 # mass 35.45 computed h=23 -> "CH23"; FE->F in GRO -> "FH37"; NA->N ->
@@ -1174,7 +1168,7 @@ def _h_deficiency(fragment):
         return None
     if not els:
         return None
-    # dm1 audit (I1): united-atom lipids keep their POLAR hydrogens explicit
+    # United-atom lipids keep their POLAR hydrogens explicit
     # (Berger/GROMOS/OPLS-UA: NH3+, OH) while CH2/CH3 are united atoms. "Any
     # explicit H = all-atom" left those carbons without H and bond perception
     # invented triple bonds and charges (POPE -> [C-]#CC#C..., C39H3NO8P).
@@ -1195,7 +1189,7 @@ def _h_deficiency(fragment):
         max_h = _MAX_UA_H.get(e)
         if max_h is None:
             # element has no united-atom form (metal, halogen): a mass
-            # residual is never implicit hydrogen (bughunt BH-022)
+            # residual is never implicit hydrogen
             continue
         h = int(round((m - nominal) / 1.008))
         if not (0 < h <= max_h):
@@ -1215,7 +1209,7 @@ def _h_deficiency(fragment):
 
 
 def _inject_inferred_hydrogens(molecule_build, parent_rdkit_idx, count):
-    """B-10 counts-mode: united-atom masses name their exact implicit H
+    """Counts-mode: united-atom masses name their exact implicit H
     count; materialise those H as explicit atoms so bond-order
     determination sees the true valence budget (UA ethanol -> CCO)."""
     from rdkit import Chem as _Chem
@@ -1225,7 +1219,7 @@ def _inject_inferred_hydrogens(molecule_build, parent_rdkit_idx, count):
         molecule_build.AddBond(parent_rdkit_idx, h_idx, _Chem.BondType.SINGLE)
 
 
-# --- B-11 (red-team 4.5): stereochemistry from 3D ------------------------------
+# --- stereochemistry from 3D ---------------------------------------------------
 
 def assign_stereo_from_3d(mol, fragment) -> None:
     """Attach the fragment's 3D coordinates to the built mol and assign
@@ -1233,16 +1227,16 @@ def assign_stereo_from_3d(mol, fragment) -> None:
     UHFFFAOYSA block).
 
     The atom order follows the family builders exactly: heavy atoms in
-    fragment-index order, with B-10 UA-injected hydrogens directly behind
+    fragment-index order, with UA-injected hydrogens directly behind
     their parent. Injected H get a deterministic tetrahedral position
     opposite their heavy neighbours. Any failure degrades to the previous
-    flat output (stereo is best-effort on top of the 4.1 cache copies).
+    flat output (stereo is best-effort on top of the cache copies).
     """
     import numpy as np
     from rdkit import Chem as _Chem
     from ...loader.coordinates import coordinates_absent
     if coordinates_absent(fragment):
-        return  # dm1 audit (L2): no geometry, stereo stays unspecified
+        return  # No geometry, stereo stays unspecified
     try:
         n_heavy = fragment.n_atoms
         if mol.GetNumAtoms() < n_heavy:
@@ -1298,7 +1292,7 @@ def assign_stereo_from_3d(mol, fragment) -> None:
         return
 
 
-# --- B-08 (red-team 4.7): intra-fragment bonds + H-capping ----------------------
+# --- intra-fragment bonds + H-capping -----------------------------------------
 
 def _intra_bond_pairs(fragment):
     """AtomGroup.bonds returns every bond with >=1 endpoint in the group;
@@ -1327,7 +1321,7 @@ def _intra_bond_pairs(fragment):
 
 
 def _external_cut_counts(fragment):
-    """B-08: {universe_atom_idx: number of cut external partners} for atoms
+    """{universe_atom_idx: number of cut external partners} for atoms
     retained in the fragment — used to H-cap attachment points so
     perception sees a chemically valid molecule."""
     idxset = set(int(a) for a in fragment.atoms.indices)
@@ -1335,7 +1329,7 @@ def _external_cut_counts(fragment):
     universe_atoms = getattr(getattr(fragment, "universe", None), "atoms", None)
 
     def _pseudo(idx: int) -> bool:
-        # 2026-11-21 (mdval audit item 4): a bond to a stripped Drude/LP
+        # A bond to a stripped Drude/LP
         # particle is not a cut — no H cap for it
         if universe_atoms is None:
             return False

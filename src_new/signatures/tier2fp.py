@@ -1,16 +1,15 @@
 """Tier-2 structural fingerprints ("t2fp") — homologue/stereoisomer separation.
 
-Red-team batch-4 (D-05/B-06). Tier-1 skelfp is deliberately coarse
-(bond-order/charge/protonation-insensitive): it is the F7 GATE — "same
+Tier-1 skelfp is deliberately coarse
+(bond-order/charge/protonation-insensitive): it is the verification GATE — "same
 heavy-atom family?". But it collapses DPPC/DMPC (both 1.0), glucose/
 galactose (1.0), even benzene/cyclohexane (1.0), so every ranking/grouping
 downstream of it called distinct molecules "the same".
 
 Tier-2 = hashed count-Morgan, radius 3, 4096 bits, chirality on, computed
 on the ORIGINAL molecule (bond orders / aromaticity / charge / stereo all
-count). Empirical separation table (probe 2026-10-23 over the audit pair
-corpus; structures recorded in tests/src_new/verification/fixtures/d05/;
-RDKit TanimotoSimilarity on count vectors):
+count). Empirical separation table (structures recorded in
+tests/src_new/verification/fixtures/d05/; RDKit TanimotoSimilarity on count vectors):
 
     same-entity (re-parse)                    1.0000
     DPPC / DMPC                               0.9106  (tier-1: 1.0000)
@@ -66,7 +65,7 @@ def tier2_tanimoto(fp_a, fp_b) -> float | None:
 def tier2_key(mol: "Chem.Mol") -> str | None:
     """Stable 8-char content discriminator for the tier-2 fingerprint.
 
-    Used as the D-05 class-id suffix: two molecules with the same tier-1
+    Used as the class-id suffix: two molecules with the same tier-1
     skeleton but DIFFERENT bond/stereo content get different class ids.
     Derived from the fp's nonzero elements only (deterministic, no nib
     layout leakage).

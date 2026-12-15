@@ -1,5 +1,5 @@
 /**
- * Messages (UI pass 2026-12-01): compact lines instead of alert boxes, in two
+ * Messages: compact lines instead of alert boxes, in two
  * parts: what affects the whole run, and what concerns one molecule (a
  * message whose details name a segment), under the molecule's name as the
  * picker shows it. The same message repeated for one molecule and the same

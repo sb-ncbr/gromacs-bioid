@@ -1,17 +1,17 @@
-# NCBI BLAST database update, 2026-11-19: download AWS snapshot
+# NCBI BLAST database update: download AWS snapshot
 # 2026-10-22-01-05-01 of nr, nt and core_nt onto NFS (src_new/blastdb_fetch.py)
 # next to the July copies, while the BLAST services download the same snapshot
 # onto their NVMe volumes. Then: pause campaigns, drain, switch the symlinks
 #   cd /app/databases && ln -sfn .staging/nr-20261022-010501 nr.new && mv -T nr.new nr
 # (likewise nt, core_nt); workers and services pick the new release up.
 # Reruns resume per file: kubectl delete job ... && kubectl apply -f this file.
-#   kubectl -n ceitec-biodata-ns apply -f deploy/blastdb-update.yaml
+#   kubectl -n <namespace> apply -f deploy/blastdb-update.yaml
 ---
 apiVersion: batch/v1
 kind: Job
 metadata:
   name: bioid-blastdb-fetch-nr
-  namespace: ceitec-biodata-ns
+  namespace: <namespace>
   labels: {app: bioid-blastdb-fetch}
 spec:
   backoffLimit: 4
@@ -28,7 +28,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: fetch
-          image: cerit.io/tomsko/bat3-validation-api@sha256:a433a3e4147bbcff3320e5d82f2d3cb841f4e73bcb6fdb843c4148b62c15e0bb
+          image: <registry>/bat3-validation-api@sha256:a433a3e4147bbcff3320e5d82f2d3cb841f4e73bcb6fdb843c4148b62c15e0bb
           workingDir: /app
           command: ["python", "-m", "src_new.blastdb_fetch", "nr", "2026-10-22-01-05-01",
                     "/app/databases/.staging/nr-20261022-010501", "--streams", "8"]
@@ -48,7 +48,7 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: bioid-blastdb-fetch-nt
-  namespace: ceitec-biodata-ns
+  namespace: <namespace>
   labels: {app: bioid-blastdb-fetch}
 spec:
   backoffLimit: 4
@@ -65,7 +65,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: fetch
-          image: cerit.io/tomsko/bat3-validation-api@sha256:a433a3e4147bbcff3320e5d82f2d3cb841f4e73bcb6fdb843c4148b62c15e0bb
+          image: <registry>/bat3-validation-api@sha256:a433a3e4147bbcff3320e5d82f2d3cb841f4e73bcb6fdb843c4148b62c15e0bb
           workingDir: /app
           command: ["python", "-m", "src_new.blastdb_fetch", "nt", "2026-10-22-01-05-01",
                     "/app/databases/.staging/nt-20261022-010501", "--streams", "8"]
@@ -85,7 +85,7 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: bioid-blastdb-fetch-core-nt
-  namespace: ceitec-biodata-ns
+  namespace: <namespace>
   labels: {app: bioid-blastdb-fetch}
 spec:
   backoffLimit: 4
@@ -102,7 +102,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: fetch
-          image: cerit.io/tomsko/bat3-validation-api@sha256:a433a3e4147bbcff3320e5d82f2d3cb841f4e73bcb6fdb843c4148b62c15e0bb
+          image: <registry>/bat3-validation-api@sha256:a433a3e4147bbcff3320e5d82f2d3cb841f4e73bcb6fdb843c4148b62c15e0bb
           workingDir: /app
           command: ["python", "-m", "src_new.blastdb_fetch", "core_nt", "2026-10-22-01-05-01",
                     "/app/databases/.staging/core_nt-20261022-010501", "--streams", "8"]

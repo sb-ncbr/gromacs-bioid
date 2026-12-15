@@ -1,4 +1,4 @@
-"""Resolver results shared between worker pods (2026-11-17).
+"""Resolver results shared between worker pods.
 
 Every pod keeps its own SQLite resolver cache (cache_manager.py); a shared
 SQLite file on NFS was corrupted repeatedly, so the shared layer is a

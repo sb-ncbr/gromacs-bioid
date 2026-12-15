@@ -209,7 +209,7 @@ describe("status: statusStyle", () => {
     expect(statusStyle("warning").variant).toBe("outline");
     expect(statusStyle("mystery").label).toBe("Unknown");
   });
-  it("marks a partial or incomplete success (2026-11-21)", () => {
+  it("marks a partial or incomplete success", () => {
     expect(statusStyle("success", "partial").label).toBe("Completed: partial");
     expect(statusStyle("success", "incomplete").className).toContain("--vm-attention");
     expect(statusStyle("success", "complete").label).toBe("Completed");
@@ -242,7 +242,7 @@ describe("status: queueChipText", () => {
   });
 });
 
-describe("config: v3.142 Phase 3 weights helper", () => {
+describe("config: confidence weights helper", () => {
   it("normalizedWeights mirrors backend sum-normalization", () => {
     expect(normalizedWeights({ resolver_weight: 0.4, similarity_weight: 0.4, annotation_weight: 0.2 }))
       .toEqual([0.4, 0.4, 0.2]);

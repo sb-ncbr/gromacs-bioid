@@ -1,4 +1,4 @@
-# BLAST service with a node-local NVMe copy of one database (2026-11-19),
+# BLAST service with a node-local NVMe copy of one database,
 # src_new/blast_service.py. Workers send searches here when it is ready with
 # the same release and BLAST version as their NFS copy
 # ([blast] *_service_url in config.ini); otherwise they search NFS as before.
@@ -11,15 +11,15 @@
 # the PVC; Turn on = new PVC, the service copies the database from NFS.
 # Any template change restarts it old-pod-first (Recreate) on that one node: on
 # a CPU-starved cluster other pods take the CPU and it stays Pending
-# (2026-12-02, after the #54 account patch); bundle changes, or turn it off/on.
+# (after the service-account patch); bundle changes, or turn it off/on.
 # NOT updated by deploy/release.sh: a restart would send in-flight searches back
 # to NFS. Update the image here when blast_service.py changes, between searches.
-#   kubectl -n ceitec-biodata-ns apply -f deploy/bioid-blast-core-nt.yaml
+#   kubectl -n <namespace> apply -f deploy/bioid-blast-core-nt.yaml
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: bioid-blast-core-nt-nvme
-  namespace: ceitec-biodata-ns
+  namespace: <namespace>
   labels: {app: bioid-blast-core-nt}
 spec:
   accessModes: [ReadWriteOnce]
@@ -30,7 +30,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: bioid-blast-core-nt
-  namespace: ceitec-biodata-ns
+  namespace: <namespace>
   labels: {app: bioid-blast-core-nt}
 spec:
   replicas: 1
@@ -41,7 +41,7 @@ spec:
     metadata:
       labels: {app: bioid-blast-core-nt}
     spec:
-      serviceAccountName: bioid-workload  # no Kubernetes API (#54)
+      serviceAccountName: bioid-workload  # no Kubernetes API
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
@@ -52,7 +52,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: blast
-          image: cerit.io/tomsko/bat3-validation-api@sha256:5a38eaa2ceca4e266bd3c67b8e468c3d12f1da15f3985a6daa386f0c04046d54
+          image: <registry>/bat3-validation-api@sha256:5a38eaa2ceca4e266bd3c67b8e468c3d12f1da15f3985a6daa386f0c04046d54
           imagePullPolicy: IfNotPresent
           workingDir: /app
           command: ["python", "-m", "src_new.blast_service"]
@@ -93,7 +93,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: bioid-blast-core-nt
-  namespace: ceitec-biodata-ns
+  namespace: <namespace>
   labels: {app: bioid-blast-core-nt}
 spec:
   selector: {app: bioid-blast-core-nt}

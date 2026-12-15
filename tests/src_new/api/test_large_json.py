@@ -1,4 +1,4 @@
-"""large_json: very large results.json files are parsed in a child process (2026-11-29)."""
+"""large_json: very large results.json files are parsed in a child process."""
 
 from __future__ import annotations
 
@@ -94,7 +94,7 @@ def test_requeue_of_a_large_run_reads_it_in_the_child(tmp_path, tiny_limit, monk
 
 
 def test_one_child_parse_at_a_time_across_processes(tmp_path, monkeypatch):
-    """The lock is a file lock, held by the whole container's workers (2026-12-01)."""
+    """The lock is a file lock, held by the whole container's workers."""
     import fcntl
     from src_new.api import large_json
     monkeypatch.setattr(large_json, "_CHILD_LOCK_PATH", str(tmp_path / "lock"))

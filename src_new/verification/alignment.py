@@ -1,10 +1,9 @@
 """Shared local-alignment measurement for verification workers.
 
-Red-team batch-4 (D-01): the old metric was "identity over a GLOBAL
-alignment" with gaps cheaper than mismatches (open -0.5 / extend -0.1),
-which (a) diluted any length difference — the correct full-length entry of
-a simulated domain scored below a random sequence — and (b) made coverage
-always 1.0 by construction.
+A metric of "identity over a GLOBAL alignment" with gaps cheaper than
+mismatches (open -0.5 / extend -0.1) would (a) dilute any length difference —
+the correct full-length entry of a simulated domain would score below a random
+sequence — and (b) make coverage always 1.0 by construction.
 
 This module is the single choke point: local Smith-Waterman alignment
 (BLOSUM62, open -11 / extend -1; simple match/mismatch for nucleotide
@@ -25,12 +24,12 @@ logger = logging.getLogger(__name__)
 
 # DP-matrix cell cap for alignment (lenA * lenB). Above this the pairwise
 # enumeration/matrix gets pathological (titin-vs-titin class pairs burned
-# hours per call in production; see wave-3 postmortem). 25M cells covers all
+# hours per call). 25M cells covers all
 # sane protein/PDB entity pairs (5k x 5k).
 MAX_ALIGN_MATRIX_CELLS = 25_000_000
 
 _NUC_ALPHABET = frozenset("ACGTUNX")
-# GitHub #10: IUPAC ambiguity codes, aligned as N when the caller states the
+# IUPAC ambiguity codes, aligned as N when the caller states the
 # sequences are nucleotides (never used by the heuristic below: most of these
 # letters are amino acids too).
 _NUC_AMBIGUITY = frozenset("RYSWKMBDHV")
@@ -87,7 +86,7 @@ def local_identity_coverage(query: str, reference: str,
         or None on any failure (empty input, oversized DP matrix, no
         alignment, zero aligned columns).
 
-    is_nucleotide (GitHub #10): True = the caller's signature is a
+    is_nucleotide: True = the caller's signature is a
     nucleotide sequence; when the query is nucleotide text, a non-nucleotide
     reference (protein entity) is not comparable (None, no protein-matrix
     fallback). Otherwise the alphabet heuristic decides, as before.

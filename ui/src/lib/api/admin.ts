@@ -99,13 +99,13 @@ export interface AdminRun {
   retention: RunRetention;
   has_owner_token: boolean;
   example: boolean;
-  /** 2026-11-18 (absent from older APIs) */
+  /** Absent from older APIs. */
   queue?: string;
   attempt?: number;
   retry_at?: number | null;
   incomplete?: number;
   superseded_by?: string | null;
-  /** 2026-11-21: complete | partial | incomplete (null until success) */
+  /** complete | partial | incomplete (null until success) */
   completeness?: string | null;
   partial_stages?: string[];
 }
@@ -189,13 +189,13 @@ export interface AdminOverview {
   reports?: Section<{ open: number; total: number }>;
   checks?: Section<ChecksSummary>;
   services?: Section<ServicesSummary>;
-  /** BLAST services with an NVMe copy (2026-11-19); absent from older APIs. */
+  /** BLAST services with an NVMe copy; absent from older APIs. */
   blast_services?: Section<BlastService[]>;
-  /** One card per queue (2026-11-18); absent from older APIs. */
+  /** One card per queue; absent from older APIs. */
   lanes?: Section<LaneCard[]>;
 }
 
-// -- queues as cards: workers, retry policy, token (2026-11-18) --------------
+// -- queues as cards: workers, retry policy, token --------------
 
 export interface RetryPolicy {
   enabled: boolean;
@@ -208,7 +208,7 @@ export interface RetryPolicy {
 }
 
 export interface LaneCard {
-  /** "web" | "repository"; null for queues outside BioID's lanes (fleet, bughunt). */
+  /** "web" | "repository"; null for queues outside BioID's lanes (fleet). */
   lane: string | null;
   title: string;
   about: string;
@@ -251,7 +251,7 @@ export interface CampaignArm {
   rejected: number;
 }
 
-// -- calls per database / web service (2026-11-18, service_stats.py) --------
+// -- calls per database / web service (service_stats.py) --------
 
 export interface ServiceRow {
   /** "db:<resolver>[@sim]" (identify lookups) or "http:<host>" (every HTTP request). */
@@ -287,7 +287,7 @@ export interface ServicesSummary {
   ncbi_alarm_at: number;
 }
 
-// -- reports and the nightly known-answers check (2026-11-17) ----------------
+// -- reports and the nightly known-answers check ----------------
 
 export interface IdentificationReport {
   id: string;
@@ -458,7 +458,7 @@ export function saveSession(session: AdminSession | null): void {
   }
 }
 
-// -- shared cache (GET /admin/cache, 2026-11-21) ----------------------------------
+// -- shared cache (GET /admin/cache) ----------------------------------
 
 export interface CacheRedis {
   used_bytes: number;
@@ -528,7 +528,7 @@ async function request<T>(path: string, token: string | null, init: RequestInit 
   }
   const contentType = res.headers.get("content-type") ?? "";
   // The API never answers HTML: an HTML page here is the ingress's error page
-  // (served with status 200 while the API is down), not data (2026-11-17).
+  // (served with status 200 while the API is down), not data.
   if (contentType.includes("text/html")) {
     throw new ApiError(503, JSON.stringify({ detail: "BioID's server is not available right now. Please try again in a few minutes." }), 60);
   }
@@ -617,7 +617,7 @@ export const adminApi = {
     request<LimitSettings>(`/settings/limits/exceptions?address=${seg(address)}`, token, { method: "DELETE" }),
 };
 
-// -- BLAST services with an NVMe copy (2026-11-19) ----------------------------
+// -- BLAST services with an NVMe copy ----------------------------
 
 export interface BlastService {
   db: string;

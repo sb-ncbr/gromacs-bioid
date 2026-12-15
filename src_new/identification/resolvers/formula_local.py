@@ -1,7 +1,7 @@
 """Molecular formula resolver backed by the local PubChem mirror DB.
 
-Offline-by-design replacement for the PUG fastformula endpoint (our cluster
-egress IPs are blacklisted at NCBI; see docs/PLAN_PUBCHEM_MIRROR.md §8).
+Offline-by-design replacement for the PUG fastformula endpoint (which can be
+blocked for shared egress IPs).
 Lookup is a local SQLite index scan; no network, no pacing needed.
 """
 
@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger("identifier")
 
 # Legacy PUG `cids/txt` returned the full match list with no cap (parity for
-# C18H21N3O3S = 8,999; verified 2026-09-24). Mirror-side verification is
+# C18H21N3O3S = 8,999). Mirror-side verification is
 # ~10ms/candidate offline, so we cap at 50k as a pathological-class guardrail
 # only; realistic ligand classes fit entirely. (hfamily keeps its own
 # 200-per-query cap to stay faithful to its PUG history.)

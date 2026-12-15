@@ -1,6 +1,6 @@
 /**
- * Nightly known-answers check, alarms and identification reports
- * (2026-11-17). Both load their own data (GET /admin/checks, /admin/reports).
+ * Nightly known-answers check, alarms and identification reports.
+ * Both load their own data (GET /admin/checks, /admin/reports).
  */
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";

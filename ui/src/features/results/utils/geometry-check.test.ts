@@ -27,7 +27,7 @@ function scattered(n: number, boxSide: number): Array<[number, number, number]> 
 }
 
 describe("probeStructureGeometry", () => {
-  it("flags nm-collapsed geometry (a5b785cc shape)", () => {
+  it("flags nm-collapsed geometry", () => {
     // 2000 atoms in a 0.8 A cube == 0.00026 A^3/atom (the real collapse)
     const probe = probeStructureGeometry(makeFile(scattered(2000, 0.8)));
     expect(probe.status).toBe("degenerate");

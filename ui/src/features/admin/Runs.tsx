@@ -210,7 +210,7 @@ function Created({ iso, nowMs }: { iso: string | null; nowMs: number }) {
   );
 }
 
-/** Queue, attempt and failed lookups of a run (2026-11-18). */
+/** Queue, attempt and failed lookups of a run. */
 function QueueCell({ run }: { run: AdminRun }) {
   return (
     <span className="flex flex-wrap gap-1">

@@ -1,4 +1,4 @@
-"""One BLAST database on a node-local NVMe volume, as an HTTP service (2026-11-19).
+"""One BLAST database on a node-local NVMe volume, as an HTTP service.
 
     python -m src_new.blast_service      (deploy/bioid-blast-<db>.yaml)
 
@@ -13,8 +13,8 @@ while the new one is copied; the old copy is removed once the new one is
 complete.
 
 Same image, same BLAST binary and same database files as the workers, so a
-search here returns what it would on NFS (checked 2026-11-18 on nr: same 3
-identity hits and 2,980 similarity hits, same order and scores).
+search here returns what it would on NFS (checked on nr: same identity
+and similarity hits, same order and scores).
 
 Env:
     BLAST_DB_PATH     the database as workers name it, e.g. /app/databases/nr/nr
@@ -44,7 +44,7 @@ POST /search {release, query, task, max_target_seqs, timeout_s}: 200
 {release, seconds, output: <-outfmt 15 report>}; 409 not ready or another
 release; 422 bad request; 504 out of time; 500 BLAST failed.
 
-2026-11-23: batches, and clients that leave. nt (1.1 TB) does not fit in the
+Batches, and clients that leave. nt (1.1 TB) does not fit in the
 page cache, so every blastn search read the whole NVMe copy: 4 slots ran
 ~8 searches an hour while 46 waited. Searches with the same release, task
 and max_target_seqs that wait together now run as one BLAST process with a
@@ -84,12 +84,12 @@ MAX_QUERY = 100_000
 TASKS = {"blastp": {None, "blastp-short"}, "blastn": {None, "blastn-short"}}
 QUERY_RE = re.compile(r"^[A-Za-z*\-]+$")
 RECHECK_S = 60
-POLL_S = 2.0  # 2026-11-23: how often a waiting/running search checks its client
+POLL_S = 2.0  # How often a waiting/running search checks its client
 NO_HITS = "No hits found"
 
 
 class _Search:
-    """One POST /search while it waits, runs and is answered (2026-11-23)."""
+    """One POST /search while it waits, runs and is answered."""
 
     def __init__(self, release: str, query: str, task: Optional[str], max_targets: int,
                  deadline: float, gone: Optional[Callable[[], bool]]) -> None:
@@ -121,8 +121,8 @@ class Service:
         self.local = Path(local_dir)
         self.threads = threads
         self.stage_bps = stage_mbps * 1e6
-        self.lock = threading.RLock()  # 2026-11-23: also self.cv's lock; _finish under _take
-        # 2026-11-23: waiting searches, taken in batches by up to `slots`
+        self.lock = threading.RLock()  # Also self.cv's lock; _finish under _take
+        # Waiting searches, taken in batches by up to `slots`
         # runner threads (was a semaphore per search)
         self.slots = max(1, slots)
         self.batch_max = max(1, batch_max)
@@ -141,7 +141,7 @@ class Service:
         self.staging: dict[str, Any] = {}
         self.error = ""
         self.counts = {"running": 0, "waiting": 0, "searches": 0, "timeouts": 0, "failures": 0,
-                       # 2026-11-23: clients that left, BLAST processes killed for
+                       # Clients that left, BLAST processes killed for
                        # them, processes running, processes run and their searches
                        "abandoned": 0, "killed": 0, "processes": 0, "batches": 0, "batched": 0,
                        "deduplicated": 0}
@@ -182,7 +182,7 @@ class Service:
         if release != self.prefetch:
             return True
         # a downloaded copy counts once its files were checked for holes
-        # (blastdb_fetch since 2026-11-19; an older marker is checked again)
+        # (an older marker is checked again)
         try:
             return json.loads(marker.read_text()).get("checked") in ("md5", "blocks")
         except (OSError, ValueError):
@@ -313,7 +313,7 @@ class Service:
     def search(self, req: dict[str, Any],
                gone: Optional[Callable[[], bool]] = None) -> tuple[int, dict[str, Any]]:
         """Answer one search. `gone` tells whether the client closed the
-        connection (2026-11-23): then the search is dropped and 499 returned
+        connection: then the search is dropped and 499 returned
         (nothing is sent)."""
         release = self.release
         if not release or req.get("release") != release:
@@ -331,7 +331,7 @@ class Service:
             return 422, {"error": f"task {task} is not one of {sorted(t for t in TASKS[self.program] if t)}"}
         if not 1 <= max_targets <= 5000 or not 0 < timeout_s <= MAX_TIMEOUT_S:
             return 422, {"error": "max_target_seqs 1-5000, timeout_s 1-43200"}
-        # 2026-11-23: queue the search for the runner threads; check the
+        # Queue the search for the runner threads; check the
         # client and the deadline every POLL_S while it waits and runs
         s = _Search(release, query, task, max_targets, time.time() + timeout_s, gone)
         with self.cv:
@@ -347,7 +347,7 @@ class Service:
                                       else "BLAST ran out of time"}, "timeouts")
         return s.result
 
-    # -- 2026-11-23: batches ----------------------------------------------------
+    # -- Batches ----------------------------------------------------
 
     def _finish(self, s: _Search, code: int, body: dict[str, Any], count: Optional[str]) -> None:
         """Answer a search once (the first answer wins)."""
@@ -428,7 +428,7 @@ class Service:
         return self._spread[release]
 
     def _run_batch(self, batch: list[_Search]) -> None:
-        # 2026-11-23: identical queries (copies of one molecule in different
+        # Identical queries (copies of one molecule in different
         # runs) are searched once; every one of them gets that answer
         unique: list[_Search] = []
         index: dict[str, int] = {}
@@ -465,7 +465,7 @@ class Service:
              members: Optional[list[_Search]] = None) -> list[Optional[tuple[int, dict[str, Any]]]]:
         """Run one BLAST process for the batch: an answer per search, or None
         for a search to run again on its own. One search: its query on stdin,
-        as before 2026-11-23; more: a FASTA with empty deflines (BLAST then
+        as for a lone search; more: a FASTA with empty deflines (BLAST then
         names and titles each query as it does a lone one, Query_<n>).
         `members` are all the searches waiting on these queries (duplicates
         included): BLAST runs while any of them waits, up to their latest
@@ -576,7 +576,7 @@ def make_handler(service: Service) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
         def setup(self) -> None:
             super().setup()
-            # 2026-11-23: a worker whose pod vanished sends no FIN; keepalive
+            # A worker whose pod vanished sends no FIN; keepalive
             # probes find the dead connection within ~2 min (Linux)
             try:
                 self.connection.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
@@ -595,7 +595,7 @@ def make_handler(service: Service) -> type[BaseHTTPRequestHandler]:
             self.wfile.write(data)
 
         def _client_gone(self) -> bool:
-            """The client closed the connection (2026-11-23): the socket reads
+            """The client closed the connection: the socket reads
             as finished, or reports a hang-up or error."""
             p = select.poll()
             p.register(self.connection, select.POLLIN | select.POLLHUP | select.POLLERR)
@@ -628,7 +628,7 @@ def make_handler(service: Service) -> type[BaseHTTPRequestHandler]:
                 self._send(422, {"error": "body must be JSON"})
                 return
             code, body = service.search(req if isinstance(req, dict) else {}, gone=self._client_gone)
-            if code == 499:  # 2026-11-23: the client left; nobody to answer
+            if code == 499:  # The client left; nobody to answer
                 self.close_connection = True
                 return
             try:

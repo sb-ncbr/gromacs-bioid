@@ -110,9 +110,9 @@ _REDACT_OVERLAP = 512
 
 
 def stream_redacted(path, chunk_size: int = 1 << 20):
-    """2026-12-01: a large results.json streamed with PRIVATE_PIPELINE_KEYS'
-    values set to null, without parsing it (a 272 MB file parsed per request
-    took the API pod down). Chunks overlap so a key/value pair across a
+    """A large results.json streamed with PRIVATE_PIPELINE_KEYS'
+    values set to null, without parsing it (parsing a file of hundreds of MB
+    per request would take the API pod down). Chunks overlap so a key/value pair across a
     chunk boundary is still found; the document stays valid JSON."""
     def sub(b: bytes) -> bytes:
         return _PRIVATE_VALUE.sub(rb"\1null", b)
@@ -188,7 +188,7 @@ def current_limits() -> dict:
         "submit_per_hour": int(data.get("submit_per_hour", SUBMIT_LIMIT_PER_HOUR)),
         "queue_cap": int(data.get("queue_cap", QUEUE_CAP)),
         "exceptions": dict(data.get("exceptions") or {}),
-        # 2026-12-01: owners may change how long their runs are kept (retention.py)
+        # Owners may change how long their runs are kept (retention.py)
         "owner_retention_changes": bool(data.get("owner_retention_changes", True)),
         "defaults": {"submit_per_hour": SUBMIT_LIMIT_PER_HOUR, "queue_cap": QUEUE_CAP},
     }

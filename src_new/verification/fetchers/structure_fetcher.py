@@ -11,8 +11,8 @@ from . import rcsb_cache
 logger = logging.getLogger(__name__)
 
 
-# AFDB model-file URL template + version preference. Live evidence
-# (2026-10-19, worker-pod egress): v4 URLs 404, v6 serves real models —
+# AFDB model-file URL template + version preference. v4 URLs 404 and v6 serves
+# real models —
 # walk newest-first so future version bumps keep working.
 _AFDB_FILE_TPL = "https://alphafold.ebi.ac.uk/files/AF-{acc}-F1-model_v{ver}.pdb"
 _AFDB_MODEL_VERSIONS = (6, 5, 4)
@@ -23,7 +23,7 @@ def _alphafold_accession(identifier: str) -> str:
     """Normalize an AlphaFold-family identifier to a bare UniProt accession.
 
     AlphaFind's stage API emits raw UniProt accessions as object_id
-    ("P01542"; live probe 2026-10-19); handle the wrapped
+    ("P01542"); handle the wrapped
     "AF-<ACC>-F1-model_vN" form defensively too."""
     ident = identifier.strip().upper()
     m = _AF_WRAPPED_ID_RE.match(ident)
@@ -57,8 +57,7 @@ class StructureSignatureFetcher(SignatureFetcher):
                 return self._fetch_pdb(identifier)
             elif ident_type in ("ALPHAFOLD_ID", "ALPHAFIND_ID"):
                 # AlphaFind object_ids are UniProt accessions of AlphaFold DB
-                # models (live stage-API evidence 2026-10-19, superseding the
-                # historic "hits are PDB IDs" assumption); fetch the model
+                # models (not PDB IDs); fetch the model
                 # from AFDB. ALPHAFIND_ID kept as a legacy alias.
                 return self._fetch_alphafold(identifier)
             else:
@@ -97,9 +96,9 @@ class StructureSignatureFetcher(SignatureFetcher):
         Downloads the .pdb file (not .cif) since simulation signatures are PDB strings.
         Strips _entity suffix, uppercases, downloads from RCSB.
 
-        Red-team batch-4 (D-13 defect 3): the legacy PDB-format file does
+        The legacy PDB-format file does
         not exist for large entries (PDB-format-incompatible assemblies).
-        A missing or invalid .pdb now falls back to the mmCIF file, which
+        A missing or invalid .pdb falls back to the mmCIF file, which
         the worker parses via gemmi with identical semantics.
         """
         # Strip _entity suffix if present

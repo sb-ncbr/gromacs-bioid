@@ -1,4 +1,4 @@
-"""'This identification looks wrong' reports (2026-11-17).
+"""'This identification looks wrong' reports.
 
 Anyone viewing a result can report a molecule; reports land on the admin
 page. One JSON file per report under <runs>/_reports/ (atomic, never served:

@@ -11,7 +11,7 @@ from MDAnalysis import Universe
 from MDAnalysis.guesser.default_guesser import DefaultGuesser
 
 from ..config.loader import RunConfig
-from .repair import element_based_vdwradii  # A-04 (3.2): radii from elements
+from .repair import element_based_vdwradii  # radii from elements
 
 logger = logging.getLogger("base")
 
@@ -35,14 +35,14 @@ class PbcRepairReport:
     reference: str = ""
     selection: str = ""
     bonds_guessed: int = 0
-    # W3.1 item 11: coordination bonds added to stranded residue metals
+    # Coordination bonds added to stranded residue metals
     metal_coordination_bonds: int = 0
     jumps_detected: bool = False
     max_bond_length: float | None = None
     bond_jumps: int = 0
     max_backbone_gap: float | None = None
     backbone_jumps: int = 0
-    # BH-052 self-check fields
+    # Self-check fields
     unwrap_incomplete: bool = False
     post_unwrap_bonds_over_4a: int = 0
     post_unwrap_max_bond_length: float | None = None
@@ -100,7 +100,7 @@ class PbcRepair:
 
         from .coordinates import coordinates_absent
         if coordinates_absent(self.u):
-            return report  # dm1 audit (L2): placeholder coordinates
+            return report  # Placeholder coordinates
 
         # Capture box dimensions
         if hasattr(self.u, 'dimensions') and self.u.dimensions is not None:
@@ -129,7 +129,7 @@ class PbcRepair:
                 if bonds_insufficient(self.u):
                     report.bonds_guessed = self._guess_bonds()
 
-            # W3.1 item 11: the pipeline's bond guessing lives HERE (the
+            # The pipeline's bond guessing lives HERE (the
             # repair step's guessing is off by default) — bond stranded
             # residue metals (heme Fe, chlorophyll Mg) to their
             # coordination partners so the residue does not split into a
@@ -175,12 +175,11 @@ class PbcRepair:
             except Exception:  # noqa: BLE001 — display aid only
                 self.unwrap_displacement = None
 
-        # A-17.1 (red-team 3.7) / BH-052: lock the corrected frame into a
+        # Lock the corrected frame into a
         # mutable single-frame snapshot. Never use transfer_to_memory for
         # this: it re-reads frame 0 from DISK and silently discards the
-        # in-memory unwrap corrections (BH-052, found via the W3.1 A8
-        # trajectory twins: a wrapped multi-frame XTC kept 67 A broken
-        # bonds while the report claimed unwrapped=True, giving wrong
+        # in-memory unwrap corrections (a wrapped multi-frame XTC would
+        # keep 67 A broken bonds while the report claimed unwrapped=True, giving wrong
         # stereochemistry and a wrong InChIKey). Snapshot the corrected
         # positions instead.
         try:
@@ -195,7 +194,7 @@ class PbcRepair:
         except Exception as exc:
             report.warnings.append(f"frame0 snapshot failed: {exc}")
 
-        # BH-052 self-check: the report must not claim success while
+        # Self-check: the report must not claim success while
         # bonded atoms are still split across the box. Any bonded pair
         # above 4 A after the snapshot flips unwrapped to False and
         # warns with the count and the maximum.
@@ -214,7 +213,7 @@ class PbcRepair:
         return report
 
     def _post_unwrap_bond_check(self) -> tuple[int, float | None]:
-        """BH-052 self-check: bonded pairs above 4 A and the max distance.
+        """Self-check: bonded pairs above 4 A and the max distance.
 
         Reads bonds through the topology storage (same fast path as
         detect_jumps) and needs a box; without a box or bonds there is
@@ -237,8 +236,8 @@ class PbcRepair:
     def _guess_bonds(self) -> int:
         """Guess bonds UNIONED with any existing set using DefaultGuesser.
 
-        Wave-2 item 6a: same insufficient-bonds predicate as repair (0.25
-        bonds/atom) — partial bond coverage no longer skips guessing."""
+        Same insufficient-bonds predicate as repair (0.25
+        bonds/atom) — partial bond coverage does not skip guessing."""
         from .repair import guess_bonds_union
         return guess_bonds_union(
             self.u,
@@ -271,8 +270,8 @@ class PbcRepair:
 
         min_box_edge = min(box[:3])
 
-        # Bond-length scan (A-13, red-team 3.8: vectorized — was a per-bond
-        # Python loop, 25 s on a 2M-atom box). Guards go through the topology
+        # Bond-length scan (vectorized — a per-bond
+        # Python loop took 25 s on a 2M-atom box). Guards go through the topology
         # storage attr: `hasattr(atoms, "bonds")` itself materializes the
         # TopologyGroup (~0.35 s @100k) when bonds exist.
         _top = getattr(self.u, "_topology", None)
@@ -307,7 +306,7 @@ class PbcRepair:
                 is_nucleic = self._is_nucleic_segment(resnames)
 
                 if is_protein:
-                    # A-18: boolean selection — `segid {seg.segid} ...` breaks
+                    # Boolean selection — `segid {seg.segid} ...` breaks
                     # on space-containing/blank segids and the bare except
                     # then silently killed the whole scan
                     try:
@@ -375,7 +374,7 @@ class PbcRepair:
     def _compute_consecutive_gaps(self, atom_group) -> list[float]:
         """Distances between consecutive backbone atoms, chain-aware.
 
-        A-18 (red-team 3.7): the old resid-only sort merged separate chains
+        A resid-only sort would merge separate chains
         that share a segment (and restarted numbering), producing false
         `backbone_jumps`. Sort by (chainID, resindex); never compare atoms
         across a chain boundary (or a numbering restart when no chainIDs).

@@ -1,4 +1,4 @@
-# Minimal packaging metadata (F-27 / CODE_HEALTH #1-2, 2026-10-05).
+# Minimal packaging metadata.
 #
 # NOTE: this is intentionally NOT the dependency source of truth for runtime
 # images — Dockerfiles install from requirements.txt (and
@@ -7,20 +7,19 @@
 [project]
 name = "bat3-validation"
 version = "3.129.0"
-description = "BAT3 validation pipeline (src_new backyard): queue-driven simulation validation with identification, verification, and statistics."
+description = "BioID: verified molecular annotation of molecular dynamics simulations."
 requires-python = ">=3.11"
 readme = "README.md"
-license = { text = "Proprietary" }
+license = { text = "Apache-2.0" }
 
 [project.optional-dependencies]
-# developer extras: tests + the replay/audit harnesses
+# developer extras: tests
 dev = ["pytest>=8", "pytest-xdist>=3"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# pre-existing environmental failures live in tests needing BLAST DB paths,
-# gromacs fixtures, or NFS fragment stores (documented, md5-of-failure-set
-# pinned per wave in docs/CHEMISTRY_FIX_TODO.md)
+# Some tests need BLAST database paths, gromacs fixtures, or NFS fragment
+# stores and fail without that environment.
 addopts = "-ra"
 
 [tool.setuptools.packages.find]

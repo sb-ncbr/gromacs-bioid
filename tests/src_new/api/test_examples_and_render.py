@@ -1,4 +1,4 @@
-"""API tests for v3.137 Phase C: render-path extension + examples endpoint.
+"""API tests for the render-path extension and the examples endpoint.
 
 Fixtures build fake run dirs (results.json + render/system.png) directly under
 a tmp runs root, monkeypatching get_runs_dir where the handlers read it.
@@ -175,7 +175,7 @@ def test_render_endpoint_tolerates_missing_render_block(tmp_path):
 
 
 def test_render_endpoint_passes_geometry_status(tmp_path):
-    """v3.139: server-side geometry flag (recorded at export) reaches the UI."""
+    """Server-side geometry flag (recorded at export) reaches the UI."""
     d = _mk_fake_run(tmp_path, "geo")
     payload = json.loads((d / "results.json").read_text())
     payload["data"]["render"]["geometry"] = {

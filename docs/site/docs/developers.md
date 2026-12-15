@@ -22,19 +22,10 @@ mcp_server/              MCP server (python -m mcp_server)
 tests/                   pytest suites (tests/src_new/, tests/mcp_server/, …)
 scripts/                 database builders, statistics and audit tools (scripts/stats/)
 docs/site/               this documentation (mkdocs)
-bat3-chart/ deploy/ k8s/ Helm chart, extra manifests, database build Jobs
+deploy/ k8s/             Kubernetes manifests, release script, database build Jobs
 config.ini               settings of web/API runs
-main.py, queue_processor.py, models.py, tasks.py, mddbr_client.py
-                         campaign control plane (validation-api), dormant
-Dockerfile.full, .frontend, .mcp, .docs   images in use
+Dockerfile.full, .frontend, .mcp, .docs   images
 ```
-
-Legacy, not used by anything deployed: `src/` (the previous pipeline; its
-constants were copied into `src_new/constants.py`, F-27), `web/` (old React
-UI, see `web/DEPRECATED.md`), `cli/`, `api/`, `__old_deployment/`,
-`Dockerfile.{api,worker,web,ui}`, and most Markdown files at the root and in
-`docs/` (written for older states of the code). `validation` is a symlink to a
-separate repository (`bat3_validation`, the validation UI).
 
 ## Setup and tests
 
@@ -85,15 +76,12 @@ and the bundled name tables work; paths are set in `config.ini`.
    MCP server and the statistics tools: add fields, never rename or
    restructure existing ones.
 4. **Serial path is the reference**: the parallel stage workers delegate to
-   the serial implementation (F-15); keep it that way.
-5. **Campaign data**: anything that changes campaign results needs a
-   snapshot and a replay-measured impact first.
+   the serial implementation; keep it that way.
+5. **Evaluation data**: a change that alters stored evaluation results needs
+   a snapshot of the old results and a replay-measured impact first.
 
-## Findings registers
+## Contributing
 
-- `docs/CHEMISTRY_FIX_TODO.md`: the 2026-10-04 audit, F-01…F-28.
-- `.opencode/context/bat3/`: operational lessons (V-xx), deployment facts,
-  design records of later waves.
-- Commit messages carry the identifiers used in the code comments
-  (`BH-xxx` bug hunt, `D-xx`/`C-xx` red-team items, `G1`…`G9` API additions,
-  `W3.x` waves); `git log --grep` finds the reasoning behind a change.
+Open an issue or pull request on GitHub. Keep a change focused, add or update
+tests for it, and describe the reason for the change in the commit message.
+`git log` and `git blame` show the reasoning behind existing code.

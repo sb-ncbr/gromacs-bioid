@@ -1,4 +1,4 @@
-# Exported from ceitec-biodata-ns by deploy/export-live.sh; do not edit by hand
+# Exported from <namespace> by deploy/export-live.sh; do not edit by hand
 # without applying the same change to the cluster.
 apiVersion: apps/v1
 kind: Deployment
@@ -7,7 +7,7 @@ metadata:
   labels:
     app: bat3-ui-worker
   name: bat3-ui-worker
-  namespace: ceitec-biodata-ns
+  namespace: <namespace>
 spec:
   progressDeadlineSeconds: 600
   replicas: 25
@@ -36,9 +36,9 @@ spec:
         - validation.ui.celery
         env:
         - name: CELERY_BROKER_URL
-          value: redis://bat3-redis.ceitec-biodata-ns.svc.cluster.local:6379/0
+          value: redis://bat3-redis.<namespace>.svc.cluster.local:6379/0
         - name: CELERY_RESULT_BACKEND
-          value: redis://bat3-redis.ceitec-biodata-ns.svc.cluster.local:6379/0
+          value: redis://bat3-redis.<namespace>.svc.cluster.local:6379/0
         - name: BAT3_RUNS_DIR
           value: /app/runs
         - name: CLEANUP_DAYS
@@ -50,7 +50,7 @@ spec:
         - name: SPIN_DEBUG
           value: '1'
         - name: DEPLOYMENT_FILE_URL
-          value: https://bioid-ceitec.dyn.cloud.e-infra.cz
+          value: https://<cluster-host>
         - name: BLASTDB_MEM_MAP
           value: '0'
         - name: BAT3_CODE_VERSION
@@ -68,7 +68,7 @@ spec:
               name: bioid-api-secrets
         - name: BAT3_SHARED_CACHE_URL
           value: redis://bioid-cache-redis:6379/0
-        image: cerit.io/tomsko/bat3-validation-api@sha256:92cfc0b9f7a075b12d888634a45036a334d5395a1906f120bcf58bc58bc95db8
+        image: <registry>/bat3-validation-api@sha256:92cfc0b9f7a075b12d888634a45036a334d5395a1906f120bcf58bc58bc95db8
         imagePullPolicy: Always
         name: ui-worker
         resources:

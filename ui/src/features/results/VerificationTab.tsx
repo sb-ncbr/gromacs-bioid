@@ -192,7 +192,7 @@ const VerificationTab: React.FC<VerificationTabProps> = ({
                               </TooltipTrigger>
                               <TooltipContent>
                                 <span className="font-mono text-xs">
-                                  {confidenceBreakdown(h) || "legacy row (pre-v3.142)"}
+                                  {confidenceBreakdown(h) || "legacy row"}
                                 </span>
                               </TooltipContent>
                             </Tooltip>

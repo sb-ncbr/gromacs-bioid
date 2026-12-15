@@ -1,9 +1,9 @@
 #!/bin/sh
 # Pre-release smoke test of a backend image: start a real Celery worker from
 # it against a throwaway Redis and require "ready". Catches dependency drift
-# that unit tests cannot (2026-11-10: kombu 5.7 vs redis-py 5.0 crash-looped
+# that unit tests cannot (for example kombu 5.7 vs redis-py 5.0 crash-looped
 # every worker after a rebuild). Run before release.sh:
-#   deploy/smoke-worker.sh cerit.io/tomsko/bat3-validation-api:<tag>
+#   deploy/smoke-worker.sh <registry>/bat3-validation-api:<tag>
 set -eu
 IMAGE=$1
 NET=bioid-smoke-$$

@@ -1,4 +1,4 @@
-"""bughunt verify §5: pipeline.code_version in every results.json.
+"""pipeline.code_version in every results.json.
 
 New results.json files carry pipeline.code_version (BAT3_CODE_VERSION env >
 git commit of the checkout > 'unknown'). Existing files are NEVER

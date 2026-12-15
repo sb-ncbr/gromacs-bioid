@@ -102,7 +102,7 @@ class LipidShorthandResolver(IdentifierResolver):
 
         The chain-resolved shorthand cannot be queried: it contains "/",
         which LMSD's REST paths reject with 404 even URL-encoded, so it was
-        silently "not found" for every acyl-specific lipid (2026-11-17). The
+        silently "not found" for every acyl-specific lipid. The
         species ("PC 34:1") lists every isomer; verification compares their
         structures with the molecule and keeps the right one.
         """

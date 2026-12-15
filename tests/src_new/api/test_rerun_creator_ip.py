@@ -1,4 +1,4 @@
-"""A rerun records the requester's IP (user request 2026-11-09).
+"""A rerun records the requester's IP.
 
 New submissions stored pipeline.creator_ip, reruns did not, so a rerun
 never showed under "Your annotations" (GET /runs?mine=1).
@@ -14,7 +14,7 @@ from src_new.api.main import app
 from src_new.api.routes.runs import _rerun_name
 from src_new.api.security import ip_hash
 
-# GitHub #24: requests arrive through the ingress (a trusted cluster proxy)
+# Requests arrive through the ingress (a trusted cluster proxy)
 INGRESS_PEER = ("10.42.0.10", 50000)
 
 

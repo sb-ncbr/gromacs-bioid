@@ -1,5 +1,5 @@
 /**
- * Stage card model (SPEC.md §3.5, COPY.md §2.4–2.6) — pure derivations for
+ * Stage card model — pure derivations for
  * the answer header, the matches/sequence/chemistry/notes tabs, and the
  * "Same as" linkage. The components stay thin renderers.
  */
@@ -39,7 +39,7 @@ export interface Badge {
 }
 
 /**
- * The badge line (COPY.md §2.4). `stopped`: the run ended (failed or
+ * The badge line. `stopped`: the run ended (failed or
  * cancelled) before this molecule had a result — "Not searched", not a
  * spinner that never stops.
  */
@@ -78,7 +78,7 @@ export function bestLine(m: Molecule, resolved: boolean): { db: string; id: stri
 
 /**
  * "Same as Chain B, Chain C and 1 more" — molecules sharing the same best
- * database entry (from the identification grouping, SPEC.md §3.5a).
+ * database entry (from the identification grouping).
  */
 export function sameAs(molecules: Molecule[], selectedId: string): { id: string; label: string }[] {
   const groups = identGroups(molecules);
@@ -122,7 +122,7 @@ export interface ChemRow {
   copiable: boolean;
 }
 
-/** Chemistry definition list (COPY.md §2.4 labels, fixed order). */
+/** Chemistry definition list. */
 export function chemRows(m: Molecule): ChemRow[] {
   const d = m.descriptor;
   const rows: ChemRow[] = [];
@@ -146,7 +146,7 @@ export function moleculeNotes(m: Molecule, all: Note[]): Note[] {
 }
 
 /* ------------------------------------------------------------------ */
-/* Not-identified guidance (COPY.md §2.6, verbatim)                     */
+/* Not-identified guidance                     */
 /* ------------------------------------------------------------------ */
 
 export const NOT_IDENTIFIED_POINTS: readonly string[] = [
@@ -155,7 +155,7 @@ export const NOT_IDENTIFIED_POINTS: readonly string[] = [
   "If you know what it is, describe it by hand when you deposit the simulation.",
 ];
 
-/** 2026-11-21 (mdval audit item 8b): the matches tab of a coarse-grained molecule. */
+/** The matches tab of a coarse-grained molecule. */
 export const COARSE_GRAINED_POINTS: readonly string[] = [
   "Each bead stands for several atoms, so BioID cannot compare the molecule with a database structure.",
   "The name shown comes from the residue name only; it was not checked.",

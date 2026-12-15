@@ -1,5 +1,5 @@
 /**
- * Average molecular mass from a formula (2026-11-17), for molecules BioID
+ * Average molecular mass from a formula, for molecules BioID
  * could not identify: the backend computes the formula, not the mass.
  * Standard atomic weights (IUPAC 2021, abridged); null for an element not
  * listed or a formula that does not parse.

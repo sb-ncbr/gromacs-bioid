@@ -1,4 +1,4 @@
-"""N1 cross-class reference scan — per-resolver mol_with_hits by molecule class.
+"""Cross-class reference scan — per-resolver mol_with_hits by molecule class.
 Read-only; same frame as bag_funnel_v11. Counters only."""
 import json, os, sys, collections
 from multiprocessing import Pool

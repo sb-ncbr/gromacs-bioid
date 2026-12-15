@@ -46,7 +46,7 @@ def run_with_thread_pool(
     Returns:
         List of results in the same order as items.
     """
-    # 2026-11-23: each item runs in a copy of the caller's context, so the
+    # Each item runs in a copy of the caller's context, so the
     # worker threads see the current run (cancellation.bind).
     ctx = contextvars.copy_context()
 

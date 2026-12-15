@@ -1,4 +1,4 @@
-"""Watchdog (2026-11-17): crash-loop alarms and the nightly known-answers check.
+"""Watchdog: crash-loop alarms and the nightly known-answers check.
 
 Called from the run reaper's leader loop every few minutes (tick()); never
 raises into it.
@@ -124,7 +124,7 @@ def compare(expected: dict[str, dict], observed: dict[str, dict]) -> list[dict[s
         if (exp["identifier"], exp["database"], exp["state"]) != (obs["identifier"], obs["database"], obs["state"]):
             diffs.append({"segment": seg, "kind": "identity", "expected": _label(exp), "observed": _label(obs)})
         if obs.get("answered_by") == ["water_local"]:
-            # GitHub #13: water is no longer sent to the resolvers (one local
+            # Water is no longer sent to the resolvers (one local
             # identity hit); cases recorded before it expect a dozen databases
             # to answer for water, which made three cases red every night
             continue
@@ -323,7 +323,7 @@ def _check_crash_loops() -> None:
             f"crashloop:{b['deployment']}", f"{b['deployment']}: {b['pods']} pod(s) in {b['reason']}",
             f"Deployment {b['deployment']}: {b['pods']} of {b['of']} pods are in {b['reason']}"
             f" (last exit: {b['last_exit'] or 'n/a'}).\n\nCheck the admin page (/admin) or"
-            f" `kubectl -n ceitec-biodata-ns get pods`.")
+            f" `kubectl get pods` in the BioID namespace.")
 
 
 def _check_services() -> None:

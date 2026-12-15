@@ -39,7 +39,7 @@ class GlycanCompositionGenerator(SignatureGenerator):
         fragment: AtomGroup,
         facade: LoadedUniverse,
     ) -> str:
-        # wave-2 item 8b: consult ALL forcefield/CCD maps (union) — the
+        # Consult ALL forcefield/CCD maps (union) — the
         # charmm36-only lookup dropped GLYCAM and CCD codes as 'X'.
         ff_maps: dict[str, str] = {}
         for mapping in GLYCAN_FORCEFIELD_MAPS.values():
@@ -56,7 +56,7 @@ class GlycanCompositionGenerator(SignatureGenerator):
             if resname_upper in ff_maps:
                 class_counts[ff_maps[resname_upper]] += 1
             elif resname_upper in CHARMM_TRUNCATED_GLYCANS:
-                # 2026-11-29: a truncated CHARMM name (BGL = BGLC or BGLCNA)
+                # A truncated CHARMM name (BGL = BGLC or BGLCNA)
                 plain, with_n = CHARMM_TRUNCATED_GLYCANS[resname_upper]
                 class_counts[with_n if _has_nitrogen(atoms) else plain] += 1
             else:

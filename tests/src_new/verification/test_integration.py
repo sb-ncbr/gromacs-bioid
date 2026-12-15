@@ -165,7 +165,7 @@ class TestVerificationWithRealNetwork:
         # Assert test_protein is in the returned dict
         assert "test_protein" in per_segment
         
-        # Corpus c13 fix (F2b): a structure-ONLY group (pdb_struct similarity
+        # A structure-ONLY group (pdb_struct similarity
         # rows with no sequence/chemical signature of their own) is kept out
         # of the verification window — it stays a candidate with attribution
         # but produces no window hits, and the exclusion is recorded in the

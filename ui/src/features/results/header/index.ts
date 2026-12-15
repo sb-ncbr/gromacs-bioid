@@ -1,4 +1,4 @@
-/** Public surface of the run-header feature (SPEC.md §2, §3.1–3.2). */
+/** Public surface of the run-header feature. */
 export { RunHeader, default as RunHeaderDefault, type RunHeaderProps } from "./RunHeader";
 export { ErrorBanner, default as ErrorBannerDefault, type ErrorBannerProps } from "./ErrorBanner";
 export {

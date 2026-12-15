@@ -159,7 +159,7 @@ class TestAlphaFindIdentityFilter:
             assert similarity[1] == ("A0A2", 95.0)
             assert similarity[2] == ("A0A3", 80.0)
             
-            # Identity (v3.143 C-02): TM-score >= 0.98 AND sequence-aligned
+            # Identity: TM-score >= 0.98 AND sequence-aligned
             # percentage >= 0.99 — entries lacking the metrics are NOT identity
             identity = resolver._alphafind_identity("/fake/path.pdb")
             assert len(identity) == 1

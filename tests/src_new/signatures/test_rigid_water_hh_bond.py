@@ -1,5 +1,5 @@
 """Rigid water models carry an H-H "bond" (AMBER TIP3P/SPC, CHARMM TIP3):
-it must not reach chemistry perception (run 575c8fe7: water read as the
+it must not reach chemistry perception (water read as the
 ring [H]1[H]O1, no database water matched)."""
 from __future__ import annotations
 

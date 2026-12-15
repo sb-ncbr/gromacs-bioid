@@ -1,4 +1,4 @@
-"""Cancelling a running run (2026-11-23, src_new/cancellation.py).
+"""Cancelling a running run (src_new/cancellation.py).
 
 The threads pool cannot terminate a task: cancel and delete record the
 request, and the pipeline (executor, resolvers, BLAST service calls, local

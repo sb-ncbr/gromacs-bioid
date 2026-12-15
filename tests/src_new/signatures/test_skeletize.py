@@ -1,4 +1,4 @@
-"""Unit tests for skeleton fingerprints (F12 contract). No network."""
+"""Unit tests for skeleton fingerprints. No network."""
 from rdkit import Chem
 
 import sys, os
@@ -67,7 +67,7 @@ def test_robustness_on_none():
     assert tanimoto_hex("", "") == 0.0
 
 
-# 2026-12-01: metal-ligand bonds are broken by the standard rules
+# Metal-ligand bonds are broken by the standard rules
 # (rdMolStandardize.MetalDisconnector) before the skeleton is taken, so an MD
 # structure with distance-inferred metal bonds compares with database records
 # that draw the metal as a separate ion.
@@ -92,7 +92,7 @@ def test_heme_with_inferred_fe_n_bonds_matches_the_ionic_record():
 def test_a_molecule_without_computed_valences_is_disconnected_too():
     """The generator's molecule (unsanitized, no property cache) made the
     disconnector raise "Pre-condition Violation" and the old skeleton was
-    used (first live rerun of the heme, 2026-12-01)."""
+    used (seen on heme)."""
     from rdkit import Chem
     from src_new.signatures.skeletize import from_smiles, skeleton_fp, tanimoto
     raw = Chem.MolFromSmiles(HEME_MD, sanitize=False)  # no UpdatePropertyCache

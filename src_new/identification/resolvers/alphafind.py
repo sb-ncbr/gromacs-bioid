@@ -21,12 +21,11 @@ logger = logging.getLogger("identifier")
 def _normalize_aligned_percentage(value) -> float:
     """Normalize AlphaFind's aligned_percentage to a 0-100 scale.
 
-    Live stage-API evidence (2026-10-19 probe, crambin/1CRN): the endpoint
-    returns fractions on a 0..1 scale ("aligned_percentage": 1.0). Historical
-    consumers of these tuples expect percentages 0..100. Values <= 1.0 are
-    treated as fractions and scaled up; larger values pass through. This also
-    fixes the identity filter, which compared against exactly 100.0 and
-    could therefore never fire on 0..1 input."""
+    The endpoint returns fractions on a 0..1 scale ("aligned_percentage": 1.0),
+    while consumers of these tuples expect percentages 0..100. Values <= 1.0 are
+    treated as fractions and scaled up; larger values pass through. Without
+    this, a filter comparing against exactly 100.0 could never fire on 0..1
+    input."""
     try:
         pct = float(value)
     except (TypeError, ValueError):
@@ -113,7 +112,7 @@ class AlphaFindStructResolver(IdentifierResolver):
             return results
         except Exception as exc:
             logger.warning(f"AlphaFind structure resolution failed: {exc}")
-            self._last_error = f"alphafind_failed: {exc}"  # GitHub #39
+            self._last_error = f"alphafind_failed: {exc}"
             return []
         finally:
             if os.path.exists(pdb_path):
@@ -142,7 +141,7 @@ class AlphaFindStructResolver(IdentifierResolver):
             return results
         except Exception as exc:
             logger.warning(f"AlphaFind structure resolution failed: {exc}")
-            self._last_error = f"alphafind_failed: {exc}"  # GitHub #39
+            self._last_error = f"alphafind_failed: {exc}"
             return []
         finally:
             if os.path.exists(pdb_path):
@@ -238,9 +237,9 @@ class AlphaFindStructResolver(IdentifierResolver):
             return None
         
         # Case 1: Search completed - has 'results' and is NOT a queued ticket.
-        # v3.143 (red-team C-04): a queued reply carries BOTH 'results': []
-        # AND 'queue_position' (live probe P0CG48 2026-10); testing 'results'
-        # alone returned the empty ticket as final and the poll branch was
+        # A queued reply carries BOTH 'results': []
+        # AND 'queue_position'; testing 'results'
+        # alone would return the empty ticket as final and the poll branch would be
         # unreachable. Complete == no queue_position, or results populated.
         if 'results' in response and 'queue_position' not in response:
             return response
@@ -263,7 +262,7 @@ class AlphaFindStructResolver(IdentifierResolver):
             max_polls = self.alphafind_config.max_poll_attempts
             
             for attempt in range(max_polls):
-                # v3.143: honor the stage deadline while polling (C-04/E-01).
+                # Honor the stage deadline while polling.
                 _dl = getattr(self, "_stage_deadline_epoch", None)
                 if _dl is not None and time.time() > _dl:
                     logger.warning("AlphaFind poll aborted: stage deadline exceeded")
@@ -312,13 +311,13 @@ class AlphaFindStructResolver(IdentifierResolver):
         response = self._alphafind_fetch_response(pdb_path)
         
         if response is None or 'results' not in response:
-            # GitHub #39: every None above is a failed search (transport,
+            # Every None above is a failed search (transport,
             # API error, poll budget/deadline) — an error, not zero hits
             self._last_error = "alphafind_unavailable"
             return []
 
         results: list[tuple[str, float]] = []
-        # v3.143 (red-team C-02): keep the absolute measures per entry for the
+        # Keep the absolute measures per entry for the
         # identity rule; aligned_percentage is COVERAGE, not identity.
         self._last_entry_metrics = {}
         for entry in response['results']:
@@ -327,8 +326,8 @@ class AlphaFindStructResolver(IdentifierResolver):
                 tm = entry.get('tm_score')
                 seq_aln = entry.get('sequence_aligned_percentage')
                 self._last_entry_metrics[oid] = {"tm": tm, "seq": seq_aln}
-                # v3.143: similarity score = TM-score x100 when available
-                # (auditor-recommended); coverage percentage as fallback.
+                # Similarity score = TM-score x100 when available;
+                # coverage percentage as fallback.
                 if isinstance(tm, (int, float)):
                     score = round(tm * 100, 4)
                 else:
@@ -349,10 +348,10 @@ class AlphaFindStructResolver(IdentifierResolver):
         """
         similar_results = self._alphafind_similarity(pdb_path)
         
-        # v3.143 (red-team C-02): aligned_percentage is the fraction of query
+        # aligned_percentage is the fraction of query
         # residues structurally aligned — well-folded ORTHOLOGS align fully,
-        # so coverage >= 99.5 minted up to 50 false "identity" rows per query.
-        # Identity now requires the absolute measures the API already returns:
+        # so coverage >= 99.5 would mint up to 50 false "identity" rows per query.
+        # Identity therefore requires the absolute measures the API already returns:
         #   TM-score >= 0.98  AND  sequence-aligned percentage >= 0.99.
         # Entries lacking these fields are conservatively NOT identity.
         metrics = getattr(self, "_last_entry_metrics", {}) or {}

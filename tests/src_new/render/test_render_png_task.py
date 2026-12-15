@@ -1,4 +1,4 @@
-"""Integration tests for the render_png pipeline task (v3.137).
+"""Integration tests for the render_png pipeline task.
 
 Runs the REAL task handler (`src_new.pipeline_steps._render_png`) against a
 fake-but-faithful StepContext: run directory with exported mmcifs, fake facade,
@@ -157,7 +157,7 @@ def test_render_png_no_facade_is_warning_and_success(tmp_path, monkeypatch):
     assert any(w["code"] == "render_no_facade" for w in ctx.results._payload["warnings"])
 
 
-# 2026-11-21 (mdval audit item 8c): repository workers switch the task off
+# Repository workers switch the task off
 @pytest.mark.parametrize("value", ["1", "true", "YES"])
 def test_render_png_disabled_by_env_is_silent(tmp_path, monkeypatch, value):
     run_dir, results, ctx = _mk_run(tmp_path)

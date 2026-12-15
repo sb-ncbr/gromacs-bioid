@@ -1,4 +1,4 @@
-"""Incomplete runs, queues and automatic retries (2026-11-18)."""
+"""Incomplete runs, queues and automatic retries."""
 from __future__ import annotations
 
 import json
@@ -89,7 +89,7 @@ def test_schedule_then_requeue_keeps_the_run_id(runs_dir):
     assert retries.requeue(run, enqueue=lambda *a: sent.append(a))
     fresh = json.loads((run / "results.json").read_text())
     p = fresh["pipeline"]
-    # 2026-11-23: the task carries the run's new dispatch
+    # The task carries the run's new dispatch
     assert sent == [("r1", str(run / "input"), str(run / "results.json"), str(run / "config.ini"),
                      "validation.repo.celery", p["dispatch"])]
     assert p["status"] == "queued" and p["run_id"] == "r1" and p["owner_token_sha256"] == "abc"
@@ -294,7 +294,7 @@ def test_cancel_a_waiting_retry_keeps_results(client, runs_dir):
     assert p["status"] == "success" and p["retry"]["cancelled"] is True
 
 
-# 2026-11-21 (mdval audit item 7): partial runs and their retries
+# Partial runs and their retries
 
 W_ID_BUDGET = {"code": "stage_time_budget", "step_id": "identify_molecules",
                "message": "identify_molecules exceeded its time budget; proceeding with partial identifications"}
@@ -378,7 +378,7 @@ def _attempt_with_results(run, payload, sent):
 
 
 def test_lost_last_attempt_keeps_the_last_finished_one(runs_dir):
-    # dm2 failure analysis (F4): two attempts finished with remote gaps, the
+    # Two attempts finished with remote gaps, the
     # third died with its worker; the run used to end "failed", keeping nothing
     from src_new.api import run_reaper
     retries.set_policy("repository", {"enabled": True, "max_attempts": 3, "delay_minutes": 1})
@@ -416,8 +416,8 @@ def test_lost_last_attempt_without_a_finished_one_fails(runs_dir):
 
 
 def test_the_fast_sweep_requeues_due_retries(runs_dir, monkeypatch):
-    # 2026-11-29: due retries waited for the full sweep, which retention kept
-    # busy for an hour after API restarts (g2 retries up to 111 min late)
+    # Due retries waited for the full sweep, which retention kept busy for an
+    # hour after API restarts (retries up to 111 min late).
     from src_new.api import run_reaper
     retries.set_policy("repository", {"enabled": True, "delay_minutes": 1})
     run = runs_dir / "r1"

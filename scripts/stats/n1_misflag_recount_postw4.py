@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""N1 leftover (D4): post-W4 mis-flag segment recount over the frozen frame.
+"""Mis-flag segment recount over the frozen frame, after the nucleic-acid
+segmentation/strand-selection rework.
 
-Lineage: n1_nucleic_audit found "21 nucleic-frame molecules carry protein
-signatures" (universe_facade frame-flag minority class, 1.2% of frame; n1
-audit supporting_facts). W4 reworked NA segmentation/strand selection;
-this recount re-applies the SAME frame conditions (entry range 1..14623;
+An earlier nucleic audit found 21 nucleic-frame molecules (1.2% of the frame)
+that carry protein signatures (a frame-flag minority class in the universe
+facade). This recount re-applies the SAME frame conditions (entry range 1..14623;
 load_simulation+analyze_universe success gate; data.universe.segments
 properties.is_nucleic) and counts nucleic-prop segments whose generated
 map contains protein-family generator keys.

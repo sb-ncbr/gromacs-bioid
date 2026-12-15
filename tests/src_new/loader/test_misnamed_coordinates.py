@@ -1,6 +1,6 @@
-"""dm1 audit (L10): coordinate files whose suffix hides their format, which
-dm1 repaired outside BioID (prepare_inputs netcdf_mdcrd / rename), and the
-AMBER NetCDF restart MDAnalysis refuses (figshare/29716145 min2.rst.nc)."""
+"""Coordinate files whose suffix hides their format (netcdf_mdcrd /
+renamed files), and the AMBER NetCDF restart MDAnalysis refuses
+(min2.rst.nc)."""
 import shutil
 from pathlib import Path
 
@@ -10,7 +10,7 @@ import pytest
 mda = pytest.importorskip("MDAnalysis")
 netcdf = pytest.importorskip("scipy.io").netcdf_file
 
-from tests.src_new.loader.test_chainless_topology_w31 import _run_results  # noqa: E402
+from tests.src_new.loader.test_chainless_topology import _run_results  # noqa: E402
 
 AMBER = Path(__file__).resolve().parents[2] / "data" / "amber_prmtop_rst7"
 CHARMM = Path(__file__).resolve().parents[2] / "data" / "charmm_psf_pdb"

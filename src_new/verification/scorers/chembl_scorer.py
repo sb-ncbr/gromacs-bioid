@@ -16,7 +16,7 @@ class ChemblAnnotationScorer(AnnotationQualityScorer):
     """Scores annotation quality for ChEMBL compounds."""
 
     def __init__(self) -> None:
-        # W3.3 item 2 (determinism): successful scores cached per canonical
+        # Determinism: successful scores cached per canonical
         # CHEMBL id; transient failures (None) are never cached.
         self._score_cache: dict[str, AnnotationQuality] = {}
 
@@ -27,7 +27,7 @@ class ChemblAnnotationScorer(AnnotationQualityScorer):
     def score(self, identifier: str, ident_type: str) -> AnnotationQuality | None:
         """Score the annotation quality for a ChEMBL identifier (cached).
 
-        W3.3 item 2: fetch failure -> None (annotation UNKNOWN; the blend
+        Fetch failure -> None (annotation UNKNOWN; the blend
         re-weights), never a real 0.0/lower score.
         """
         if not self.supports(ident_type):

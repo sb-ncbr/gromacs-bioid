@@ -1,5 +1,5 @@
 /**
- * Info-button texts (2026-11-27 accessibility round). Each entry is a short
+ * Info-button texts. Each entry is a short
  * plain-language explanation plus the documentation section that says more.
  * `docs` is "<page>#<anchor>" in docs/site/docs; the anchors are explicit
  * `{#id}` or mkdocs heading slugs, checked by help.test.ts against the

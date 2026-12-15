@@ -1,14 +1,13 @@
-"""Water ground-truth rule tests (v3.140, V-36). No network.
+"""Water ground-truth rule tests. No network.
 
 Rule: for a segment typed WATER (fragments/segments record from analyze),
 the skeleton fingerprint is degenerate in a specific way — every candidate
-whose canonical smiles is water-equivalent yields skel == 1.0 (observed in
-run b4813beb: 67 TIP3 hits "verified", all the same identity dressed in
-different database records). The FIRST such hit is the water ground truth
-(conf lift to 100, ground_truth_override="water_triatomic"); the rest are
-duplicate records of the identity and become unverified with
-rejection_reason="water_duplicate_identity". Non-water segments unchanged.
-"""
+whose canonical smiles is water-equivalent yields skel == 1.0 (observed: 67
+TIP3 hits "verified", all the same identity dressed in different database
+records). The FIRST such hit is the water ground truth (conf lift to 100,
+ground_truth_override="water_triatomic"); the rest are duplicate records of
+the identity and become unverified with
+rejection_reason="water_duplicate_identity". Non-water segments unchanged."""
 
 from __future__ import annotations
 
@@ -71,7 +70,7 @@ def _grp(atom_score=100.0):
         "signature": "O",
         "signature_type": "smiles",
         "consensus_score": 100.0,
-        # v3.142 (R-a): production-path resolver component is the chain-count
+        # production-path resolver component is the chain-count
         # belief term; one identity chain -> calibrated 50.0 (dedup tests
         # cover the computation itself).
         "belief": 50.0,
@@ -181,14 +180,14 @@ def test_element_rule_unchanged_on_monoatomic():
     assert hits[0].final_confidence == 100.0
 
 
-# --- always-numeric confidence (v3.142, supersedes v3.140 plateau-null) ----
+# --- always-numeric confidence ----
 
 def test_plateau_confidence_always_numeric():
     """skel==1.0 + legacy 94-plateau shape emits a NUMERIC confidence now
-    (user ruling 2026-10-22: no null / no "—" anywhere). With the calibrated
-    belief term (R-a) and worker-primary similarity (M-a) the flat-94 family
+    (no null / no "—" anywhere). With the calibrated
+    belief term and worker-primary similarity the flat-94 family
     constant cannot even form; intra-class sameness is a presentation concern
-    owned by the Phase-4 equivalence collapse, not by hiding the number."""
+    owned by the equivalence collapse, not by hiding the number."""
     mgr = _mk_manager()
     seg = "seg_9_TOCL2"
     results = _mk_results(seg=seg, seg_type="lipid")
@@ -206,7 +205,7 @@ def test_plateau_confidence_always_numeric():
     out = _verify(mgr, results, {("CID_A", "PUBCHEM_CID"): _grp()})
     hit = _hits(out, seg)[0]
     assert hit.is_verified is True
-    # 0.4*belief(50) + 0.4*worker(100), annotation unknown: wave-2 (item 1c)
+    # 0.4*belief(50) + 0.4*worker(100), annotation unknown: the blend
     # re-weights over present terms — (0.4*50 + 0.4*100)/0.8 = 75, not the
     # old 0-taxed 60.
     assert hit.final_confidence == 75.0
@@ -242,13 +241,13 @@ def test_non_plateau_confidence_preserved():
                return_value=(0.9, "skelfp:v1", None)):
         hit = _hits(mgr.verify_all(results), seg)[0]
     assert hit.is_verified is True
-    # 0.4*belief(50) + 0.4*worker(100): wave-2 (item 1c) — worker-primary
-    # (M-a) keeps the composed value; unknown annotation now re-weights over
+    # 0.4*belief(50) + 0.4*worker(100): worker-primary
+    # similarity keeps the composed value; unknown annotation now re-weights over
     # the present terms instead of contributing a 0.2*0 tax (was 60).
     assert hit.final_confidence == 75.0
 
 
-# --- oxygen-only crystal water (live run e1605717, 3PTB) ---------------------
+# --- oxygen-only crystal water (3PTB) ---------------------
 
 def _mk_o_only(seg="A__v3", seg_type="water", formula="H2O", heavy="O"):
     results = MagicMock()

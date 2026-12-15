@@ -147,7 +147,7 @@ class TestGuessBonds:
 
 
     def test_run_guesses_without_the_flag_when_bonds_are_missing(self):
-        # mdval audit 2026-11-21: PDB inputs without CONECT got 0 bonds from
+        # PDB inputs without CONECT used to get 0 bonds from
         # repair and an 'enable guess_missing_bonds' warning
         u = _make_minimal_universe(4, with_elements=True)
         config = RunConfig()
@@ -199,16 +199,16 @@ class TestInvalidElementStrings:
         final_elements = list(u.atoms.elements)
         
         # All elements should now be valid chemical symbols — or blank for
-        # virtual sites (v3.143/A-11: MW is no longer guessed as 'O', which
+        # virtual sites (MW is no longer guessed as 'O', which
         # had turned TIP4P water into H2O2 'hydrogen peroxide').
         for elem in final_elements:
             assert elem == "" or elem.strip().capitalize() in ATOMTABLE_ELEMENTS_MASSES, \
                 f"Invalid element remains: {elem}"
         mw_idx = list(u.atoms.names).index("MW")
         assert final_elements[mw_idx] == "", \
-            f"virtual site MW must stay element-blank (A-11), got {final_elements[mw_idx]!r}"
+            f"virtual site MW must stay element-blank, got {final_elements[mw_idx]!r}"
         
-        # Expected: O stays O, OW->O, HW1->H, MW->'' (A-11, was 'O'), C stays C
+        # Expected: O stays O, OW->O, HW1->H, MW->'' (was 'O'), C stays C
         expected = ['O', 'O', 'H', '', 'C']
         assert final_elements == expected, f"Expected {expected}, got {final_elements}"
         

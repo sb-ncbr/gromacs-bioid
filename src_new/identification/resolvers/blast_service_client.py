@@ -1,10 +1,10 @@
-"""BLAST searches on a database service with a node-local NVMe copy (2026-11-19).
+"""BLAST searches on a database service with a node-local NVMe copy.
 
 nr, nt, core_nt and UniRef50 are read from the shared NFS volume, which gives
 about 50 MB/s to all pods together: one nr search reads 397 GB and takes
 2.2 h or more. A BLAST service (src_new/blast_service.py, one per database)
-keeps a copy on a node-local NVMe volume; the 2026-11-18 pilot searched nr in
-5-13 min and returned the same hits as NFS.
+keeps a copy on a node-local NVMe volume; searching nr there takes
+5-13 min and returns the same hits as NFS.
 
 A search goes to the service only when all of these hold, checked per search
 (the answer is cached for 30 s per process):
@@ -84,7 +84,7 @@ def health(url: str, now: Optional[float] = None) -> Optional[dict[str, Any]]:
     if cached and now - cached[0] < HEALTH_TTL_S:
         return cached[1]
     # urllib, not requests: a probe is not a service call (service_stats counts
-    # every requests call; a stopped service was shown failing, 2026-12-02)
+    # every requests call; a stopped service would be shown failing)
     import urllib.request
     try:
         with urllib.request.urlopen(f"{url.rstrip('/')}/health", timeout=HEALTH_TIMEOUT_S) as r:
@@ -113,11 +113,11 @@ def search(url: str, *, release: str, query: str, task: Optional[str],
            max_target_seqs: int, timeout_s: float) -> dict[str, Any]:
     """Run one search on the service; returns the BLAST -outfmt 15 report.
 
-    2026-11-23: the request runs in a helper thread while this one polls the
+    The request runs in a helper thread while this one polls the
     run's cancellation every few seconds (cancellation.py). On a cancel the
     socket is shut down, so the service sees the client go away and stops the
     search, and RunCancelled is raised. (requests cannot be interrupted from
-    another thread: a cancelled run used to wait up to ncbi_timeout_s.)"""
+    another thread: a cancelled run would wait up to ncbi_timeout_s.)"""
     from ... import cancellation
     body = json.dumps({"release": release, "query": query, "task": task,
                        "max_target_seqs": max_target_seqs, "timeout_s": timeout_s}).encode()
@@ -151,7 +151,7 @@ def search(url: str, *, release: str, query: str, task: Optional[str],
 
 class _Post:
     """One JSON POST over http.client, abortable from another thread
-    (2026-11-23): abort() shuts the socket down, which ends the blocked read."""
+    abort() shuts the socket down, which ends the blocked read."""
 
     def __init__(self, url: str, body: bytes, *, connect_timeout: float, read_timeout: float) -> None:
         self.url, self.body = urlsplit(url), body

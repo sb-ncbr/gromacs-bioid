@@ -1,9 +1,9 @@
-# Repository-queue workers (2026-11-18): the same image and settings as
-# bat3-ui-worker, consuming validation.repo.celery (campaigns such as mdval,
+# Repository-queue workers: the same image and settings as
+# bat3-ui-worker, consuming validation.repo.celery (campaigns,
 # submitted with queue=repository and an X-Queue-Token). Starts at 0
 # replicas; the campaign scales it (kubectl scale or the admin page).
 # deploy/release.sh updates its image with the other workers.
-#   kubectl -n ceitec-biodata-ns apply -f deploy/bat3-repo-worker.yaml
+#   kubectl -n <namespace> apply -f deploy/bat3-repo-worker.yaml
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -11,7 +11,7 @@ metadata:
   labels:
     app: bat3-repo-worker
   name: bat3-repo-worker
-  namespace: ceitec-biodata-ns
+  namespace: <namespace>
 spec:
   progressDeadlineSeconds: 600
   replicas: 0
@@ -27,7 +27,7 @@ spec:
       labels:
         app: bat3-repo-worker
     spec:
-      serviceAccountName: bioid-workload  # no Kubernetes API (#54)
+      serviceAccountName: bioid-workload  # no Kubernetes API
       automountServiceAccountToken: false
       containers:
       - command:
@@ -42,9 +42,9 @@ spec:
         - validation.repo.celery
         env:
         - name: CELERY_BROKER_URL
-          value: redis://bat3-redis.ceitec-biodata-ns.svc.cluster.local:6379/0
+          value: redis://bat3-redis.<namespace>.svc.cluster.local:6379/0
         - name: CELERY_RESULT_BACKEND
-          value: redis://bat3-redis.ceitec-biodata-ns.svc.cluster.local:6379/0
+          value: redis://bat3-redis.<namespace>.svc.cluster.local:6379/0
         - name: BAT3_RUNS_DIR
           value: /app/runs
         - name: CLEANUP_DAYS
@@ -56,7 +56,7 @@ spec:
         - name: SPIN_DEBUG
           value: '1'
         - name: DEPLOYMENT_FILE_URL
-          value: https://bioid-ceitec.dyn.cloud.e-infra.cz
+          value: https://<cluster-host>
         - name: BLASTDB_MEM_MAP
           value: '0'
         - name: BAT3_CODE_VERSION
@@ -76,7 +76,7 @@ spec:
           value: redis://bioid-cache-redis:6379/0
         - name: BAT3_RENDER_DISABLE
           value: '1'
-        image: cerit.io/tomsko/bat3-validation-api@sha256:18ad70344a0399d71e1e56e7bdaf29d0ae9f464d552d896c612c08523b6484ab
+        image: <registry>/bat3-validation-api@sha256:18ad70344a0399d71e1e56e7bdaf29d0ae9f464d552d896c612c08523b6484ab
         imagePullPolicy: Always
         name: repo-worker
         resources:
@@ -111,7 +111,7 @@ spec:
         runAsNonRoot: true
         seccompProfile:
           type: RuntimeDefault
-      # 2026-11-23: a shutting-down worker stops its pipelines and re-queues
+      # A shutting-down worker stops its pipelines and re-queues
       # their runs under the same run id (src_new/api/tasks.py), ~20 s at most
       terminationGracePeriodSeconds: 60
       volumes:

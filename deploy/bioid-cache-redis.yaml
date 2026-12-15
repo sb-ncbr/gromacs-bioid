@@ -1,23 +1,23 @@
-# Shared resolver cache (src_new/identification/shared_cache.py), 2026-11-17.
+# Shared resolver cache (src_new/identification/shared_cache.py).
 #
 # Cache only: separate from the Celery broker (bat3-redis) so a full cache
 # can never evict the job queue. Workers and the API find it through
 # BAT3_SHARED_CACHE_URL=redis://bioid-cache-redis:6379/0; without that env
 # the layer is off. Holds the shared resolver answers (30-day expiry), the
-# service measurements (48 h) and, since 2026-11-18, annotation scores with
+# service measurements (48 h) and annotation scores with
 # NO expiry (kept until we decide on one). So:
 # - volatile-lru: under memory pressure only keys WITH an expiry are evicted;
 # - snapshot to the bioid-cache-redis-data volume hourly (and on shutdown),
 #   loaded again on start, so a restart keeps the cache;
 # - memory limit above maxmemory: the snapshot forks the server (copy-on-write
 #   measured at a few MB, so +8Gi headroom is plenty).
-# 2026-11-21: 1.5 GB was full after 3 days (120k results evicted; 30 days of
+# 1.5 GB was full after 3 days (120k results evicted; 30 days of
 # results at that rate is ~34 GB): maxmemory 40gb, limit 48Gi, and a 64Gi
 # volume for the snapshot (~40% of memory; nfs-csi volumes cannot grow, so the
 # 5Gi bioid-cache-redis-data was replaced by bioid-cache-redis-data-64g).
 #
-#   kubectl -n ceitec-biodata-ns apply -f deploy/bioid-cache-redis.yaml
-#   kubectl -n ceitec-biodata-ns set env deploy/bat3-ui-worker deploy/bat3-ceitec-bat3-worker \
+#   kubectl -n <namespace> apply -f deploy/bioid-cache-redis.yaml
+#   kubectl -n <namespace> set env deploy/bat3-ui-worker deploy/bat3-ceitec-bat3-worker \
 #       BAT3_SHARED_CACHE_URL=redis://bioid-cache-redis:6379/0
 # Off again: kubectl ... set env deploy/... BAT3_SHARED_CACHE_URL-
 apiVersion: apps/v1
@@ -34,7 +34,7 @@ spec:
     metadata:
       labels: {app: bioid-cache-redis}
     spec:
-      serviceAccountName: bioid-workload  # no Kubernetes API (#54)
+      serviceAccountName: bioid-workload  # no Kubernetes API
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true

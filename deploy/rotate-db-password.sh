@@ -1,19 +1,19 @@
 #!/bin/bash
-# Rotate the validation-postgres password (GitHub #32). Run by the owner; the
+# Rotate the validation-postgres password. Run by the operator; the
 # new password is generated here and never printed.
 #
 #   deploy/rotate-db-password.sh            # checks only, changes nothing
 #   deploy/rotate-db-password.sh --rotate
 #
-# Consumers (2026-12-02 inventory): the analysis Jobs read PGUSER/PGPASSWORD/
+# Consumers: the analysis Jobs read PGUSER/PGPASSWORD/
 # PGDATABASE from validation-postgres-secret (new Jobs pick up the new value).
 # BioID's API, workers and MCP do not use the database. The script refuses
 # while any deployment or CronJob carries a password inline in an env value
 # (the legacy validation-api and validation-worker did): those would break.
-# mdval: its pods and Jobs reference no database credential, but confirm with
+# Campaign clients: their pods and Jobs reference no database credential, but confirm with
 # its owner before rotating.
 set -euo pipefail
-NS=ceitec-biodata-ns
+NS=<namespace>
 SECRET=validation-postgres-secret
 
 inline=$(kubectl -n $NS get deploy,cronjob,statefulset -o json | python3 -c '

@@ -111,9 +111,8 @@ class TestSequenceFetcher:
 
     @patch("src_new.verification.fetchers.sequence_fetcher.requests.get")
     def test_sequence_fetcher_alphafold_bare_accession_fetches_uniprot(self, mock_get) -> None:
-        """AlphaFind emits bare UniProt accessions (live probe 2026-10-19):
-        fetch resolves via UniProt — this is the corpus-reality path
-        (9,161-row ALPHAFOLD coverage hole in calibration census, v3.142)."""
+        """AlphaFind emits bare UniProt accessions (seen on the live service):
+        fetch resolves via UniProt — this is the real-world path."""
         mock_response = Mock()
         mock_response.text = ">sp|P99999|CYC_HUMAN\nMGDVEKGKKIF\n"
         mock_response.status_code = 200
@@ -361,11 +360,11 @@ class TestStructureFetcher:
     
     @patch("src_new.verification.fetchers.structure_fetcher.rcsb_cache.get_cached")
     def test_structure_fetcher_alphafold_fetches_afdb(self, mock_get) -> None:
-        """ALPHAFOLD_ID fetches the AFDB model (v3.138 taxonomy fix).
+        """ALPHAFOLD_ID fetches the AFDB model .
 
-        Pre-v3.138 this asserted a None return, encoding the stale
-        "AlphaFind hits are PDB IDs" assumption; live stage-API evidence
-        (2026-10-19) shows object_id = UniProt accession, fetchable from
+        This once asserted a None return, encoding the stale
+        "AlphaFind hits are PDB IDs" assumption; the live service
+        shows object_id = UniProt accession, fetchable from
         AFDB — see test_alphafold_structure_chain.py for full coverage."""
         mock_response = Mock(status_code=200, text="HEADER AF\nATOM      1  N   GLY A   1\nEND\n")
         mock_get.return_value = mock_response

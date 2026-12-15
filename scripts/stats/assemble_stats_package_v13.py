@@ -1,9 +1,8 @@
-"""Assemble the full statistics package for figure-building (v13 / audit-heal era).
+"""Assemble the full statistics package for figure-building (v13).
 Reads official campaign_stats versions + audit + coverability probe baselines,
 emits /data/validation/stats_package_v13.json and .md.
-Lineage: copied from assemble_stats_package_v12.py (frozen v12 official
-package untouched). Includes v12 + new v13 (W10 OQ-9 full-family heal +
-OQ-11 chembl revival + F-24 code default-off) views.
+Derived from assemble_stats_package_v12.py (the v12 package is left
+untouched). Includes the v12 and the new v13 views.
 All numbers: absolute + percentage + denominator, never pct-only."""
 import json, os, collections, datetime
 
@@ -140,7 +139,7 @@ frames = {v: ((stats[v] or {}).get("full", {}).get("S7_similarity_hit_at_k", {})
 
 pkg = {
     "generated_at": datetime.datetime.utcnow().isoformat() + "Z",
-    "wave": "nucleic-fix-wave-1 (N1) -> S7 v12 ; w10-heal (OQ-9 family requeue, 4324) + OQ-11 chembl -> v13 (produced during tail-drain)",
+    "wave": "S7 v12 -> v13",
     "channels": channels,
     "entry_any_validated": entry_any,
     "stage_funnel": funnel,
@@ -160,7 +159,7 @@ with open(f"{D}/stats_package_v13.json", "w") as fh:
 # ---------- markdown ----------
 L = []
 ap = L.append
-ap(f"# BAT3 validation — full statistics package (v11, boxchem wave)")
+ap(f"# BAT3 validation — full statistics package (v13)")
 ap(f"generated {pkg['generated_at']}\n")
 ap("## 1. S7 hit@10 per channel (abs / %of-annotations / %of-attempted)")
 ap("| channel | version | annotations | attempted | att% | @1 est | @5 est | @10 est | @10 %ann | @10 %att |")

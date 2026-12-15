@@ -32,8 +32,8 @@ METALS = ("Ca", "Mg", "Zn", "Ni", "K", "Na", "Fe", "Cu", "Co", "Mn",
           "Cl", "F", "I", "Br", "Al", "Mo", "W", "V", "Ti", "Cr", "Sn", "Pb")
 EL_RE = re.compile(r"elements:([^|]+)")
 
-# era cuts (UTC epochs): 2026-09-24T00:00 = mass-requeue wave start-ish;
-# 2026-09-26T00:00 = definitely post spin-fix v2.42
+# era cuts (UTC epochs): the start of the mass re-queue (2026-09-24) and the
+# point after which the spin fix is certainly in place (2026-09-26)
 CUT_REQUEUE = 1790208000.0
 CUT_SPINFIX = 1790380800.0
 
@@ -89,7 +89,7 @@ def parse_entry(eid):
                 if sym in METALS:
                     els.add(sym)
                     metal_sources[f"{ktype}:{sym}"] += 1
-    # F19: canonical union — fragments/metals presence (add-only), with
+    # Canonical union — fragments/metals presence (add-only), with
     # source attribution for the ion_metal_sources diagnostics table
     token_els = set(els)
     fm = fr.get("metals") or {}
@@ -163,7 +163,7 @@ def main():
             "AND completed_at > %s", (POST_F14_SINCE,))
         cohort = {r[0] for r in cur2.fetchall()}
         con2.close()
-        print(f"post-v3.121 cohort since {POST_F14_SINCE}: {len(cohort)} entries",
+        print(f"post-fix cohort since {POST_F14_SINCE}: {len(cohort)} entries",
               file=sys.stderr)
         entries = [e for e in gt if e in cohort
                    and os.path.exists(f"{DATA}/{e}/results.json")]

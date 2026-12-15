@@ -1,4 +1,4 @@
-# BioID UI (rework)
+# BioID UI
 
 Vite 6 + React 19 + TS strict · Tailwind v4 · `@e-infra/design-system` (pinned `0.1.9`, custom theme `data-theme="custom"`, primary `#2E7D32`) · react-router v7 · TanStack Query.
 

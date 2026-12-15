@@ -30,7 +30,7 @@ class SignatureGenerator(ABC):
     
     name: str = ""
     signature_type: str = ""
-    # 2026-11-21 (mdval audit item 4): chemistry generators (RDKit builds)
+    # Chemistry generators (RDKit builds)
     # see the fragment without its pseudo atoms (Drude particles, lone
     # pairs, virtual sites: mass < 0.5 and no element)
     real_atoms_only: bool = False

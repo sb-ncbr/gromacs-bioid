@@ -6,7 +6,7 @@ import navmsRaw from "../viewmodel/fixtures/navms-finished.json";
 const navms = navmsRaw as unknown as ViewModel;
 const run = (over: Partial<ViewModel["run"]>): ViewModel["run"] => ({ ...navms.run, ...over });
 
-describe("pageName (SPEC §3.1)", () => {
+describe("pageName", () => {
   it("uses the run name; falls back to the first input file stem", () => {
     expect(pageName(navms.run)).toBe("NavMs in POPC membrane");
     // fixture files are awh_conf.gro etc.; the stem of the first file wins
@@ -15,7 +15,7 @@ describe("pageName (SPEC §3.1)", () => {
   });
 });
 
-describe("pageTitle (SPEC §2)", () => {
+describe("pageTitle", () => {
   it("prefixes with the state unless finished", () => {
     expect(pageTitle("My run", "queued")).toBe("Queued · My run · MD BioID");
     expect(pageTitle("My run", "running")).toBe("Running · My run · MD BioID");
@@ -24,7 +24,7 @@ describe("pageTitle (SPEC §2)", () => {
   });
 });
 
-describe("metaLine (SPEC §3.1)", () => {
+describe("metaLine", () => {
   it("format · files joined with \" + \" · atoms · submitted UTC · short id", () => {
     const line = metaLine(run({ submitted_at: "2026-10-11T19:37:20Z" }));
     expect(line).toContain(" + ");
@@ -41,7 +41,7 @@ describe("metaLine (SPEC §3.1)", () => {
   });
 });
 
-describe("headerActions (SPEC §2 table)", () => {
+describe("headerActions", () => {
   it("queued/running: Cancel run only", () => {
     expect(headerActions("queued", [])).toEqual([{ kind: "cancel", label: "Cancel run", primary: false }]);
     expect(headerActions("running", [])).toHaveLength(1);
@@ -61,7 +61,7 @@ describe("headerActions (SPEC §2 table)", () => {
   });
 });
 
-describe("bugReport (SPEC §3.2)", () => {
+describe("bugReport", () => {
   it("includes the full run id and the raw technical detail", () => {
     const txt = bugReport(navms.run, { title: "Failed", body: "b", action: "a", technical: "Traceback ..." });
     expect(txt).toContain(navms.run.id);
@@ -69,7 +69,7 @@ describe("bugReport (SPEC §3.2)", () => {
   });
 });
 
-describe("finishedChip (2026-11-21, mdval audit item 7)", () => {
+describe("finishedChip", () => {
   it("says Finished: partial only for a finished run that is not complete", () => {
     const chip = finishedChip({ status: "finished", completeness: "partial", partial_stages: ["identify_molecules"] });
     expect(chip?.label).toBe("Finished: partial");

@@ -1,10 +1,10 @@
-"""dm1 audit (I5): coarse-grained and CA-only proteins are DESCRIBED.
+"""Coarse-grained and CA-only proteins are DESCRIBED.
 
 A bead model has no atomistic chemistry, so nothing in it can be verified the
 way an all-atom molecule is, and the meaning of identification and
 verification does not change. What a bead model does carry is its residue
 sequence and its fold: structure searches still find the protein
-(figshare/11343020, CA-only BTK kinase domain: RCSB 3P08 at 100, Foldseek
+(e.g. a CA-only BTK kinase domain: RCSB 3P08 at 100, Foldseek
 Q06187 at 97.4). Each such protein segment gets a description: the
 residue-name sequence and the top structure / sequence leads, all marked
 unverified, under data/descriptions.

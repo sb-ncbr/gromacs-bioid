@@ -23,7 +23,7 @@ from src_new.loader.universe_facade import SegmentProperty
 
 
 def _create_cif_style_universe():
-    """mmCIF-style topology: resids but NO resnums attribute (BH-018)."""
+    """mmCIF-style topology: resids but NO resnums attribute."""
     u = Universe.empty(
         9,
         n_residues=3,
@@ -41,7 +41,7 @@ def _create_cif_style_universe():
 
 
 class TestCifResnumsFallback:
-    """bughunt BH-018: .resnums access killed three signatures on CIF."""
+    """.resnums access killed three signatures on CIF."""
 
     def test_no_resnums_attr(self):
         u = _create_cif_style_universe()

@@ -7,7 +7,7 @@ opaque Universe() exceptions. Topology counts are parsed only when a pairing
 needs them (probe is cheap; parse is not cached here — Universe construction
 parses again, acceptable at bat3's one-simulation-per-run scale).
 
-Topology-only scope (locked decision): trajectories are frame-0 coordinate
+Topology-only scope: trajectories are frame-0 coordinate
 sources, never analyzed as trajectories.
 
 Usage in strategies: match(topology_atoms, source_path) -> ProbeResult

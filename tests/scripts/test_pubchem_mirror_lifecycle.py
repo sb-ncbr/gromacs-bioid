@@ -1,10 +1,10 @@
-"""Lifecycle tests for scripts/populate_pubchem_mirror.py (A3).
+"""Lifecycle tests for scripts/populate_pubchem_mirror.py.
 
-Production reality on the NFS database volume (2026-10-07): `current` is a
+On the production NFS database volume `current` is a
 REAL DIRECTORY (legacy layout), while the script's activation expects the
 symlink pattern -- the original `_activate` would complete a multi-hour build
-and then crash on `os.replace(symlink, nonempty_dir)`. The A3 patch makes
-activation dir-safe (archive the legacy dir under a dated v-label) and adds
+and then crash on `os.replace(symlink, nonempty_dir)`. Activation is
+dir-safe (archive the legacy dir under a dated v-label) and adds
 --defer-activate / --activate-only so activation can be gated on a consumer
 liveness check on the shared volume.
 """

@@ -23,7 +23,7 @@ class SelfiesGenerator(SignatureGenerator):
     """SELFIES generator using RDKit and selfies package."""
     
     name = "selfies"
-    real_atoms_only = True  # 2026-11-21 (mdval audit item 4): no Drude/LP particles
+    real_atoms_only = True  # No Drude/LP particles
     signature_type = "selfies"
     
     def __init__(self, config: SignaturesConfig) -> None:
@@ -35,10 +35,9 @@ class SelfiesGenerator(SignatureGenerator):
         fragment: AtomGroup,
         facade: LoadedUniverse,
     ) -> bool:
-        # W3.1 P24 follow-up / wave-2 item 8d mirror: glycan segments
-        # are carried by the glycan_composition signature — smiles got
-        # this guard in item 8d, selfies (added later in B-14) did not,
-        # and the 1IGT glycans kept reaching the bond-order ladder
+        # Mirror of the smiles guard: glycan segments
+        # are carried by the glycan_composition signature; without this
+        # guard glycans would reach the bond-order ladder
         # through this generator (MolToSmiles fails on the unsanitized
         # fallback mol anyway, so the attempt is pure wasted budget).
         from ...molecules.instances import MoleculeType
@@ -66,7 +65,7 @@ class SelfiesGenerator(SignatureGenerator):
         
         try:
             for atom_idx1, atom_idx2 in fragment.bonds.indices:
-                # B-08: skip endpoints outside the fragment
+                # Skip endpoints outside the fragment
                 i1 = atom_indices.get(int(atom_idx1))
                 i2 = atom_indices.get(int(atom_idx2))
                 if i1 is not None:
@@ -87,12 +86,12 @@ class SelfiesGenerator(SignatureGenerator):
         fragment: AtomGroup,
         facade: LoadedUniverse,
     ) -> str:
-        # B-14 (red-team 4.1): shared perceive-once family "rdkit_once".
+        # Shared perceive-once family "rdkit_once".
         molecule = build_once_cached(
             fragment, "rdkit_once", lambda: build_once_family_mol(fragment),
             timeout_s=getattr(self.config, "perceive_timeout_s", 300),
         )
-        # B-11 (red-team 4.5): stereo from 3D on the private copy
+        # Stereo from 3D on the private copy
         assign_stereo_from_3d(molecule, fragment)
 
         molecule = Chem.RemoveHs(molecule, sanitize=False)

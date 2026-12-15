@@ -2,6 +2,7 @@
   "name": "bat3-ui",
   "private": true,
   "version": "1.0.0",
+  "license": "Apache-2.0",
   "type": "module",
   "scripts": {
     "dev": "vite --port 8081",
@@ -10,7 +11,7 @@
     "test": "vitest run",
     "lint": "eslint .",
     "typecheck": "tsc -b --pretty",
-    "gen:api": "openapi-typescript ../.tmp/tasks/ui-rework/contracts/openapi-full.json -o src/lib/api/types.ts"
+    "gen:api": "cd .. && python3 scripts/ui_openapi.py ui/openapi-full.json && cd ui && openapi-typescript openapi-full.json -o src/lib/api/types.ts"
   },
   "dependencies": {
     "@e-infra/design-system": "0.1.9",

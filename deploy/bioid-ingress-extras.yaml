@@ -2,7 +2,7 @@
 # bat3-ceitec-bat3-ingress (a path patched into it would be lost on the next
 # helm upgrade). TLS reuses that ingress's certificate secret; no
 # cert-manager annotations here (the main ingress owns the certificate).
-#   kubectl -n ceitec-biodata-ns apply -f deploy/bioid-ingress-extras.yaml
+#   kubectl -n <namespace> apply -f deploy/bioid-ingress-extras.yaml
 #
 # /mcp           -> bioid-mcp       (deploy/mcp-server.yaml)
 # /documentation -> validation-docs (deploy/validation-docs.yaml; the docs
@@ -23,10 +23,10 @@ spec:
   ingressClassName: nginx
   tls:
     - hosts:
-        - bioid-ceitec.dyn.cloud.e-infra.cz
+        - <cluster-host>
       secretName: bioid-ceitec-d-bat3-ceitec-bat3-tls
   rules:
-    - host: bioid-ceitec.dyn.cloud.e-infra.cz
+    - host: <cluster-host>
       http:
         paths:
           - path: /mcp
@@ -45,10 +45,10 @@ spec:
   ingressClassName: nginx
   tls:
     - hosts:
-        - bioid-ceitec.dyn.cloud.e-infra.cz
+        - <cluster-host>
       secretName: bioid-ceitec-d-bat3-ceitec-bat3-tls
   rules:
-    - host: bioid-ceitec.dyn.cloud.e-infra.cz
+    - host: <cluster-host>
       http:
         paths:
           - path: /documentation

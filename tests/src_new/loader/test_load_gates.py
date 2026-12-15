@@ -1,4 +1,4 @@
-"""Post-build success gates + empty-catalog semantics (Phase 3).
+"""Post-build success gates + empty-catalog semantics.
 
 Gates (mdpc executor port): after a successful Universe() build, require
 n_atoms > 0 (`empty_universe`) and coordinates present (`no_positions`).

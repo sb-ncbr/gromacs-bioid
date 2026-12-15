@@ -3,7 +3,7 @@ site_description: Identification of biomolecules in molecular dynamics simulatio
 repo_url: https://github.com/sb-ncbr/gromacs-bioid
 repo_name: sb-ncbr/gromacs-bioid
 edit_uri: edit/master/docs/site/docs/
-# G2 (2026-10-06): pages moved to docs/ subdir (mkdocs 1.6 rejects docs_dir ".").
+# Pages live in the docs/ subdir (mkdocs 1.6 rejects docs_dir ".").
 theme:
   name: material
   features:

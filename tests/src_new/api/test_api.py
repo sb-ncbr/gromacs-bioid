@@ -131,7 +131,7 @@ class TestRunNotFound:
 
 
 class TestCapabilities:
-    """BACKEND_GAPS contract §2 + G8: /api/v1/capabilities advertises
+    """/api/v1/capabilities advertises
     landed additive features (the UI feature-detects) and the
     deployment-level typical-duration range."""
 
@@ -144,7 +144,7 @@ class TestCapabilities:
         body = response.json()
         assert body["api_version_marker"] >= 1
         additions = set(body["additions"])
-        # every B1-wave feature must be advertised
+        # every additive feature must be advertised
         assert {"run_name_summary", "segment_meta_copies",
                 "segment_progress", "results_csv",
                 "capabilities"} <= additions
@@ -170,7 +170,7 @@ class TestCapabilities:
 
 
 class TestRunNameSummary:
-    """BACKEND_GAPS G1: run_name in the run summary (additive passthrough
+    """run_name in the run summary (additive passthrough
     of pipeline.run_name, already persisted at creation)."""
 
     def _write_run(self, tmp_path: Path, run_id: str, pipeline: dict) -> None:
@@ -315,7 +315,7 @@ class TestRunStatusEndpoint:
 
 
 class TestSegmentProgress:
-    """BACKEND_GAPS G2: additive `progress` block on /status, computed
+    """Additive `progress` block on /status, computed
     read-side from persisted state (segments the pipeline identified =
     signature-bearing universe segments ∪ single-copy fragments segments;
     searched iff identifiers/<seg> exists)."""
@@ -428,7 +428,7 @@ class TestLoadingEndpoint:
                         "strategy": "pdb_direct",
                     },
                     "attempts": [
-                        # bughunt BH-014: the REAL persisted schema —
+                        # the REAL persisted schema —
                         # status/error_code/error_message (the old fixture
                         # used success/error, which the loader never writes)
                         {"strategy": "auto_detect", "status": "failed",
@@ -468,7 +468,7 @@ class TestLoadingEndpoint:
 
 
 class TestLoadingFailureSummary:
-    """bughunt BH-014: /loading surfaces the real failure reason."""
+    """/loading surfaces the real failure reason."""
 
     def test_failed_run_reason_and_attempt_errors(self, client: TestClient,
                                                    tmp_path: Path,
@@ -575,7 +575,7 @@ class TestMoleculesEndpoint:
 
 
 class TestSegmentMetaCopies:
-    """BACKEND_GAPS G3: copies + display_name + chain in segment_meta.
+    """copies + display_name + chain in segment_meta.
 
     display_name mirrors the UI's client-side baseName() exactly
     (ui/src/features/results/viewmodel/derive.ts): strip `seg_N_`
@@ -660,7 +660,7 @@ class TestSegmentMetaCopies:
     def test_copies_default_one_for_older_results(self, client: TestClient,
                                                   tmp_path: Path,
                                                   monkeypatch: pytest.MonkeyPatch) -> None:
-        """Pre-v3.143 results with no fragments/segments copies field
+        """Older results with no fragments/segments copies field
         still yield copies=1 and a display_name derived from the name."""
         monkeypatch.setenv("BAT3_RUNS_DIR", str(tmp_path))
         run_dir = tmp_path / "g3old"
@@ -686,7 +686,7 @@ class TestSegmentMetaCopies:
 
 
 class TestResultsCsv:
-    """BACKEND_GAPS G6: GET /runs/{id}/download/results.csv — one clean
+    """GET /runs/{id}/download/results.csv — one clean
     row per leaderboard molecule; no internal segment ids or resolver
     churn in the values the user sees (segment key kept as first column
     for cross-referencing the UI rows)."""
@@ -776,7 +776,7 @@ class TestResultsCsv:
 
         protein = rows[1]
         assert protein[:6] == ["Protein_chain_A", "Chain A", "protein", "1", "602", "identified"]
-        assert protein[6] == ""              # identified name — lands with G5
+        assert protein[6] == ""              # identified name
         assert protein[7] == "PDB" and protein[8] == "1UBQ"
         assert protein[9].endswith("1UBQ")
         assert protein[10] == "92.0" and protein[11] == "high"
@@ -806,10 +806,10 @@ class TestResultsCsv:
 
 
 class TestUniqueMoleculesAdmission:
-    """BACKEND_GAPS G7: unique_molecules — the store separates the
+    """unique_molecules — the store separates the
     representative instance's segment_ids (single segment) from the full
     group's segment_names (all identical segments, e.g. chains A–D in
-    run 9d90d777). The API must surface BOTH; segment_ids keeps its
+    a production run). The API must surface BOTH; segment_ids keeps its
     documented instance semantics."""
 
     def test_segment_names_full_group_additive(self, client: TestClient,
@@ -918,7 +918,7 @@ class TestRenderEndpoint:
         assert validated.segments["PROA"] == "/path/to/segments/PROA.cif"
 
     def test_render_segment_selectors_additive(self, client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-        """BACKEND_GAPS G9 (2/2): /render surfaces render/segment_selectors
+        """/render surfaces render/segment_selectors
         persisted at export (export-side commit) as typed per-segment
         selectors; absent on older runs (empty dict, additive)."""
         monkeypatch.setenv("BAT3_RUNS_DIR", str(tmp_path))
@@ -1122,7 +1122,7 @@ class TestVerificationEndpoint:
 
 
 class TestHitNameOrganism:
-    """BACKEND_GAPS G5 (API side): additive name/organism on verified
+    """Additive name/organism on verified
     hits — passthrough of the fields the scorers thread onto the hit.
 
     Older runs have neither key (the scorers only fill them for
@@ -1174,7 +1174,7 @@ class TestPostRunsEndpoint:
     """Tests for the POST /runs endpoint."""
     
 class TestUploadSanitisation:
-    """BH-013 (path traversal) and BH-017 (BOM) upload hardening."""
+    """Upload hardening: path traversal and BOM handling."""
 
     PDB = b"ATOM      1  N   ALA A   1      10.000  10.000  10.000  1.00  0.00           N\nEND\n"
 

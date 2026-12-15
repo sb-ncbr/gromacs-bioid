@@ -4,13 +4,14 @@ PbcRepair unwraps with reference="com", which moves every molecule's
 centre into the primary cell. Identification does not care, but the 3D
 view did: in 3PTB the benzamidine sits at x = -1.9 A, just outside the
 cell, in the trypsin S1 pocket; the export put it at +53.0 A, one cell
-length (54.89 A) away from the protein (live run f15d496a, 2026-11-08).
+length (54.89 A) away from the protein.
 input_image_positions undoes the whole-lattice part of the unwrap per
 molecule; molecules stay whole.
 """
 from __future__ import annotations
 
 import warnings
+import os
 from pathlib import Path
 
 import numpy as np
@@ -21,9 +22,8 @@ from src_new.config.loader import RunConfig
 from src_new.loader.export_mmcif import input_image_positions
 from src_new.loader.unwrap import PbcRepair
 
-P04 = Path(
-    "/home/tomsko/work/bat3_article_reviews/bioid_bughunt/testcases/"
-    "P04_3ptb_trypsin_benzamidine/input/3PTB.pdb")
+# Real 3PTB deposit from the directory in BIOID_TESTCASES_DIR (not part of the repository).
+P04 = Path(os.environ.get("BIOID_TESTCASES_DIR", "")) / "P04_3ptb_trypsin_benzamidine" / "input" / "3PTB.pdb"
 
 
 def _two_molecules(ligand_x: float, split: bool = False) -> mda.Universe:
@@ -81,7 +81,7 @@ def test_nothing_to_do_returns_none():
     assert input_image_positions(u, np.zeros((3, 3))) is None  # wrong shape
 
 
-@pytest.mark.skipif(not P04.exists(), reason="bughunt testcase P04 not available")
+@pytest.mark.skipif(not P04.exists(), reason="BIOID_TESTCASES_DIR not set or 3PTB deposit missing")
 def test_3ptb_benzamidine_stays_in_the_pocket():
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")

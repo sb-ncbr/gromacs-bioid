@@ -1,21 +1,20 @@
 # Methodology & statistics
 
 How the validation figures are produced, and how to reproduce or audit them.
-This covers the MDDBR/MDposit validation only; other studies run on the same
-cluster (such as the dark-matter survey of unannotated deposits) are separate
-and never mixed into these numbers.
+This covers the MDposit validation only; other studies are separate and
+never mixed into these numbers.
 
 ## Ground truth
 
 The curated annotations of each MDposit deposit — PDB IDs, UniProt
 accessions, InChIKeys, ion names — harvested by
-`scripts/stats/harvest_chemical_gt.py` and `scripts/stats/gt_rules.py`. For g1: PDB and
+`scripts/stats/harvest_chemical_gt.py` and `scripts/stats/gt_rules.py`. For the November 2026 run: PDB and
 UniProt harvested 4–6 Aug 2026, InChIKeys 10 Sep 2026.
 
-**Frozen denominators**: within one statistics era the annotation set does
-not change; it grows only in a documented step between eras.
+**Frozen denominators**: within one evaluation the annotation set does
+not change; it grows only in a documented step between evaluations.
 
-## Metric: validated hit@K (S7)
+## Metric: validated hit@K
 
 Every annotation of a scanned deposit with at least one verified hit is
 compared with the deposit's **verified** hits of the matching family (PDB,
@@ -28,7 +27,7 @@ searched. Annotation–hit pairs whose identities cannot be resolved score
 result.
 
 Always report the count next to the percentage (e.g. 6,389 of 6,736). Some
-blocks are computed over deposits that ran in the current era and have at
+blocks are computed over deposits that ran in the current evaluation and have at
 least one hit; when such a window grows, a percentage can dip while the
 count rises — that is a moving window, not a regression.
 
@@ -44,41 +43,39 @@ Complementary views used in the paper:
 
 ## Tooling
 
-`scripts/stats/` holds the statistics generators under version control (tag
-`v12-stats-generators` marks the v12 code era); the cluster keeps execution
-copies and data under `/data/validation/`.
+`scripts/stats/` holds the statistics generators; the cluster keeps the data
+under `/data/validation/`.
 
 | Tool | Purpose |
 |---|---|
-| `scripts/stats/campaign_stats.py` (+ `validation_similarity.py`) | throughput and S7 hit@K against ground truth |
+| `scripts/stats/campaign_stats.py` (+ `validation_similarity.py`) | throughput and hit@K against ground truth |
 | `scripts/stats/bag_funnel*.py` | molecule funnel with why-missing classes |
-| `scripts/stats/coverability_probe.py` | small-molecule residual: candidates against an anchor era; previously published rows must not flip |
+| `scripts/stats/coverability_probe.py` | small-molecule residual: candidates against an anchor evaluation; previously published rows must not flip |
 | `scripts/stats/failure_mode_audit.py` | per-type decomposition of the residual |
 | `scripts/stats/assemble_stats_package*.py` | merges the above into `stats_package_vNN.{json,md}` |
 | `scripts/stats/sigstage_*.py`, `molecule_export.py` | signature-stage audit and the per-molecule export |
 | `scripts/stats/replay_identify_verify.py`, `scripts/stats/replay_verification.py`, `replay_gate_*.py` | identify/verify replays in shadow directories, no mutation |
 
-The g1 figure data (`s7_full_g1_verified.json`, `fig2_panels_cd_g1*.json`,
-`fig3_basis_g1.json`, …) were produced with these tools plus scripts kept
-with the manuscript; they are not in this repository.
+The figure data of the manuscript were produced with these tools plus
+scripts kept with the manuscript; they are not in this repository.
 
-## Rules followed during campaigns
+## Rules followed during evaluation runs
 
 - **Ground-truth-blind tuning**: thresholds and ordering are changed on
   hit-level evidence and anomaly audits, never fitted to the ground-truth
   numbers.
 - **Snapshots before mutation**: result tarballs and database dumps before
-  every re-run wave; previous results kept as `*.attemptN`.
+  every re-run; previous results kept as `*.attemptN`.
 - **Replay first**: before a re-run, a replay measures the expected change and
   shows that nothing is lost.
-- **Era unity**: one image for every worker during a wave; each targeted
+- **One image per run**: one image for every worker during an evaluation; each targeted
   re-run set is chosen by a measured defect and recorded with its commit.
 - **Non-regression of the residual**: previously validated rows must not
-  fail in a new era; changes in either direction are reported.
+  fail in a new evaluation; changes in either direction are reported.
 
-## Reading the g1 figures
+## Reading the figures
 
-The current figures are on the [overview](validation.md#current-figures-campaign-g1-2026-11-07).
+The current figures are on the [overview](validation.md#current-figures).
 
 - PDB and UniProt are close to saturation; the remaining UniProt misses are
   mostly antibody constant regions and near-identical histone paralogs just
@@ -89,8 +86,8 @@ The current figures are on the [overview](validation.md#current-figures-campaign
   most hitless ones are short designed oligonucleotides (≤ 25 nt) without an
   exact database record.
 
-!!! note "History"
-    The v12 (2026-10-04) and v14 (2026-10-09) campaigns used the
-    `validation-api` queue path and earlier scoring rules (v12: hit@10 over
-    all candidates). Their packages (`stats_package_v12.*`,
-    `campaign_stats_v14.json`) remain on the validation volume.
+!!! note "Earlier runs"
+    Earlier evaluation runs used a different dispatch path and earlier scoring
+    rules (hit@10 over all candidates). Their statistics packages
+    (`stats_package_v12.*`, `campaign_stats_v14.json`) remain on the
+    validation volume.

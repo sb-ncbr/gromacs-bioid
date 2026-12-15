@@ -1,4 +1,4 @@
-"""Config-flow E2E for v3.142 Phase 3 (checkpoint 3).
+"""Config-flow E2E for the confidence settings.
 
 Simulates the run-creation flow the API performs: nested overrides are
 applied to a fresh RunConfig (POST /runs config_json path), the config is
@@ -62,7 +62,7 @@ def test_unnormalized_weights_flow_through_ini_and_are_normalized_at_use(tmp_pat
             "annotation_weight": 0.5,
         }
     })
-    # raw user values survive the ini round-trip (provenance of intent)
+    # raw user values survive the ini round-trip
     assert cfg.verification.resolver_weight == 0.5
     assert cfg.verification.similarity_weight == 0.5
     assert cfg.verification.annotation_weight == 0.5
@@ -72,14 +72,14 @@ def test_unnormalized_weights_flow_through_ini_and_are_normalized_at_use(tmp_pat
     assert meta["weights_raw"] == [0.5, 0.5, 0.5]
     assert all(abs(w - 1.0 / 3.0) < 1e-12 for w in meta["weights_effective"])
     assert meta["confidence_formula_version"].startswith("v3.144"), \
-        "c13 fix F3 bumped the blend semantics (unmeasured similarity re-weights)"
+        "the blend semantics changed (unmeasured similarity re-weights)"
     assert meta["belief_constants"]["rho"] == 0.5
     assert abs(meta["belief_constants"]["kappa"] - 1.0 / 3.0) < 1e-12
 
-    # element hit, 1 identity chain: wave-2 (item 1c) — (1/3*belief(50) + 1/3*match(100)) / (2/3) = 75; annotation unknown, not zero
+    # element hit, 1 identity chain: (1/3*belief(50) + 1/3*match(100)) / (2/3) = 75; annotation unknown, not zero
     verified = [h for h in hits if h["is_verified"]]
     assert verified, f"no verified hits in {hits}"
-    assert abs(verified[0]["final_confidence"] - 75.0) < 1e-9  # wave-2 re-weighted (was 50 with the 0-tax)
+    assert abs(verified[0]["final_confidence"] - 75.0) < 1e-9  # unknown annotation is re-weighted over the present terms
     assert verified[0]["final_confidence"] <= 100.0
 
 
@@ -94,4 +94,4 @@ def test_zero_sum_weights_fall_back_to_equal_thirds(tmp_path):
     meta, hits = _run_verify(tmp_path, cfg)
     assert all(abs(w - 1.0 / 3.0) < 1e-12 for w in meta["weights_effective"])
     verified = [h for h in hits if h["is_verified"]]
-    assert abs(verified[0]["final_confidence"] - 75.0) < 1e-9  # wave-2 re-weighted (was 50 with the 0-tax)
+    assert abs(verified[0]["final_confidence"] - 75.0) < 1e-9  # unknown annotation is re-weighted over the present terms

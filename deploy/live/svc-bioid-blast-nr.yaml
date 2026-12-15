@@ -1,4 +1,4 @@
-# Exported from ceitec-biodata-ns by deploy/export-live.sh; do not edit by hand
+# Exported from <namespace> by deploy/export-live.sh; do not edit by hand
 # without applying the same change to the cluster.
 apiVersion: v1
 kind: Service
@@ -7,7 +7,7 @@ metadata:
   labels:
     app: bioid-blast-nr
   name: bioid-blast-nr
-  namespace: ceitec-biodata-ns
+  namespace: <namespace>
 spec:
   internalTrafficPolicy: Cluster
   ipFamilies:

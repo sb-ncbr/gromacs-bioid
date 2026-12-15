@@ -1,7 +1,7 @@
-"""dm2 failure analysis (F3): a deposited .top that #includes a standard
-force field it does not carry (amber99sb-ildn.ff/forcefield.itp) is read
-with GROMACS's own share/gromacs/top; MDAnalysis looked only in
-/usr/local/gromacs/share/gromacs/top/, so 22 dm2 runs fell back to the .gro
+"""A deposited .top that #includes a standard force field it does not
+carry (amber99sb-ildn.ff/forcefield.itp) is read with GROMACS's own
+share/gromacs/top; MDAnalysis looked only in
+/usr/local/gromacs/share/gromacs/top/, so such runs fell back to the .gro
 alone. A force field deposited next to the topology still wins."""
 from pathlib import Path
 

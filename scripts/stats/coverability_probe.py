@@ -10,11 +10,10 @@ Phase 0: regenerate the AUTHORITATIVE v8-failing set. The on-disk
          /data/validation/campaign_stats.py, family window 50, fallback 25,
          0.7 validated gate, KSET=(1,5,10).
 
-Classification (2026-10-01 v2): gt_class_for resolves inchikey->SMILES via a
+Classification: gt_class_for resolves inchikey->SMILES via a
          WEB chain (cactus->pug->idsm, only POSITIVE results cached on NFS) —
-         nondeterministic across pods/runs (my first run scored annotations=
-         5785 vs published 5784: one key flipped ion<->organic on network
-         weather). Frame-exact scheme used here:
+         nondeterministic across pods/runs (one key flipped ion<->organic
+         between runs depending on network availability). Frame-exact scheme used here:
            * key has an NFS web-cache entry -> adopt the cache-warm
              gt_class_for verdict (the SAME verdict the v8 run saw; no fetch);
            * otherwise -> deterministic MIRROR-FIRST offline classification
@@ -28,7 +27,7 @@ Classification (2026-10-01 v2): gt_class_for resolves inchikey->SMILES via a
 
 HARD GATE against published v8 anchors (annotations/attempted/pct@k) —
          STRICT ONLY: any mismatch aborts before probe outputs, with drift
-         evidence on disk for a user ruling.
+         evidence on disk.
 
 Phase 1: probe each unique failing inchikey against the local PubChem mirror
          via PubChemDB (by_inchikey / by_inchikey_block + variant counts).

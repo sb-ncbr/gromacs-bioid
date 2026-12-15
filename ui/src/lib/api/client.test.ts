@@ -10,7 +10,7 @@ const ingressPage = () =>
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe("an ingress error page is not data (2026-11-17 outage)", () => {
+describe("an ingress error page is not data", () => {
   it("the public client throws 503 with a readable message", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => ingressPage()));
     const err = await api.get("/api/v1/runs/x/status").catch((e: unknown) => e);

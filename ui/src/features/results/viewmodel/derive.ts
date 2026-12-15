@@ -1,5 +1,5 @@
 /**
- * Pure derivation helpers (bioid_ui_handoff/DATA.md §2, SPEC.md §4).
+ * Pure derivation helpers.
  * No API knowledge beyond the hit/segment shapes — adapter.ts wires the rest.
  */
 import type { MoleculeKind, MoleculeStatus, ResultState, RunStatus, Stage } from "./types";
@@ -7,7 +7,7 @@ import { DB_LABELS, FORMAT_LABELS, KIND_LABELS, KIND_MAP } from "./labels";
 
 /**
  * Local, permissive hit shape: the generated VerifiedHitItem plus additive
- * fields the UI wants (G5). Structural typing keeps the generated baseline
+ * fields the UI wants. Structural typing keeps the generated baseline
  * assignable while letting newer API payloads carry names.
  */
 export interface HitView {
@@ -22,7 +22,7 @@ export interface HitView {
   database_url?: string | null;
   ground_truth_override?: string | null;
   equivalence_class_id?: string | null;
-  /** G5 additive fields (not yet in the generated baseline). */
+  /** Additive fields (not yet in the generated baseline). */
   name?: string | null;
   organism?: string | null;
 }
@@ -40,7 +40,7 @@ export function chainOf(source: string): string | null {
 
 /**
  * Base display name for one segment (before duplicate disambiguation):
- * chains → "Chain X"; otherwise the residue/source name (DATA.md §2).
+ * chains → "Chain X"; otherwise the residue/source name.
  */
 export function baseName(id: string): { name: string; chain: string | null } {
   const source = stripSeg(id);
@@ -66,7 +66,7 @@ export function chainLabel(name: string, kind: MoleculeKind, residueNames: strin
   return `${what} (chain ${chain})`;
 }
 
-/** Loader type string → view-model kind (unknown/lipid quirk documented in G3). */
+/** Loader type string → view-model kind (unknown/lipid quirk: the loader reports lipids as unknown). */
 export function kindOf(type: string | null | undefined): MoleculeKind {
   return (type && KIND_MAP[type]) || "unknown";
 }
@@ -83,7 +83,7 @@ export function formatInput(inputKind: string | null | undefined): string {
   return FORMAT_LABELS[inputKind] ?? inputKind.toUpperCase();
 }
 
-/** Elapsed seconds for the status line (SPEC.md/COPY.md duration rules apply at render time). */
+/** Elapsed seconds for the status line. */
 export function elapsed(
   status: RunStatus,
   startedAt: string | null | undefined,
@@ -103,7 +103,7 @@ export function elapsed(
   return Math.max(0, Math.round((now - start) / 1000));
 }
 
-/** Confidence thresholds (SPEC.md §4 — do not invent new ones). */
+/** Confidence thresholds. */
 export const HIGH_MIN = 80;
 export const MEDIUM_MIN = 50;
 
@@ -122,9 +122,9 @@ export interface CoarseGrainedView {
 }
 
 /**
- * Result state for the top verified hit (DATA.md §2 result.state). A
+ * Result state for the top verified hit. A
  * coarse-grained molecule with nothing verified is "coarse_grained", not
- * "not identified" (2026-11-21, mdval audit item 8b; mirrors
+ * "not identified" (mirrors
  * src_new/api/best_hit.state_of).
  */
 export function stateOf(top: HitView | null, hasVerified: boolean, coarseGrained = false): ResultState {
@@ -161,7 +161,7 @@ function fmtPct(p: number): string {
   return Number.isInteger(p) ? String(p) : p.toFixed(1);
 }
 
-/** "Match to your molecule" evidence phrase (COPY.md §2.4). */
+/** "Match to your molecule" evidence phrase. */
 export function evidence(hit: HitView): string {
   const db = (hit.database ?? "").toLowerCase();
   if (db === "element") return "same element";
@@ -183,7 +183,7 @@ export function evidence(hit: HitView): string {
   return "database match";
 }
 
-/** Rejection reason → short user clause (COPY.md §4). */
+/** Rejection reason → short user clause. */
 export function clause(reason: string | null | undefined): string {
   if (!reason) return "did not pass verification";
   const r = reason.toLowerCase();
@@ -198,8 +198,7 @@ export function clause(reason: string | null | undefined): string {
 }
 
 /**
- * Molecule status while running without per-segment progress (G2 fallback,
- * DATA.md §2): waiting before the search step, searching while it runs,
+ * Molecule status while running without per-segment progress (fallback): waiting before the search step, searching while it runs,
  * searched once it is done; failed runs split searched/not_searched.
  */
 export function statusOf(

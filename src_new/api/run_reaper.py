@@ -1,6 +1,6 @@
-"""Zombie-run reconciler (OQ-16 fix, 2026-10-19).
+"""Zombie-run reconciler.
 
-Why this exists (2026-10-13 incident, V-31): a hard worker kill (SIGBUS on
+Why this exists: a hard worker kill (SIGBUS on
 NFS-mmap blast IO, exit 135) evaporated in-flight pipeline tasks — celery's
 default early-ack had already acknowledged them, so they were lost forever —
 while results.json kept status "running"/"queued" forever. Users then saw a
@@ -18,21 +18,21 @@ Two independent fixes land together (this module is the FAST guarantee):
    auto-redispatch: a poison input could otherwise thrash the fleet with a
    crash/redispatch loop. Operator reruns via the UI (inputs are preserved).
 
-Reaper semantics (bughunt BH-005, 2026-10-27):
+Reaper semantics:
 - `queued` runs are NEVER failed. Broker-queued messages are invisible to
   celery inspect (active/reserved/scheduled only shows what workers hold),
-  and inspect itself is unreliable on this deployment — on 27 Oct 127
-  never-started runs were failed as worker_lost while patiently queued.
+  and inspect itself is unreliable on this deployment — never-started runs
+  would otherwise be failed as worker_lost while patiently queued.
 - `running` runs are judged primarily by a HEARTBEAT file
   (run_dir/heartbeat, touched every 30 s by run_pipeline_task): stale
-  beyond 15 min -> failed in ONE sweep. The age is measured against a
+  beyond HEARTBEAT_STALE_S (3 min) -> failed in ONE sweep. The age is measured against a
   probe file's mtime (both server-assigned), so worker/API clock skew
   cannot poison it.
 - `running` runs WITHOUT a heartbeat (legacy, deploy transition) keep the
   previous inspect-based two-miss rule.
 - Two-miss hysteresis absorbs transient inspection gaps (broker restart,
   inspect timeouts) without flapping runs to failed.
-- 2026-11-23: a lost worker's run is retried AT ONCE where the queue's
+- A lost worker's run is retried AT ONCE where the queue's
   retry policy allows it (retries.plan; it counts as an attempt, so an
   input that kills workers stops at max_attempts), else failed as before.
   A heartbeat is stale after 3 min (the task thread touches it every 30 s,
@@ -64,20 +64,20 @@ import redis as redis_lib
 
 logger = logging.getLogger(__name__)
 
-STATUS_ZOMBIE_CANDIDATES = frozenset({"running"})  # BH-005: queued NEVER
+STATUS_ZOMBIE_CANDIDATES = frozenset({"running"})  # queued NEVER
 STATUS_TERMINAL = frozenset(
     {"success", "completed", "failed", "error", "cancelled", "canceled"}
 )
 MISSES_TO_FAIL = 2
 DEFAULT_INTERVAL_S = 300
-# 2026-11-23: the stale-heartbeat check of the main runs dir runs this often
+# The stale-heartbeat check of the main runs dir runs this often
 # (a full sweep reads every results.json of both run roots: minutes)
 FAST_INTERVAL_S = 60
 RETENTION_INTERVAL_S = 3600
 RETENTION_STATUS_KEY = "bioid:retention:last"
 LEADER_LOCK_KEY = "bat3:run_reaper:leader"
 HEARTBEAT_NAME = "heartbeat"
-# 2026-11-23: was 900 s. The heartbeat is touched every 30 s by the task's
+# The heartbeat is touched every 30 s by the task's
 # own thread (api/tasks.py), whatever the pipeline child is doing, and right
 # when the task starts: 3 min without a touch is a dead worker.
 HEARTBEAT_STALE_S = 180.0
@@ -90,7 +90,7 @@ def _pipeline_of(payload) -> dict:
 
 def read_pipeline(results_path: Path) -> dict | None:
     """The pipeline section of a run's results.json (None if unreadable).
-    2026-11-29: a very large file is parsed in a child process
+    A very large file is parsed in a child process
     (large_json.py)."""
     from .large_json import load
     try:
@@ -107,7 +107,7 @@ def read_run_status(results_path: Path) -> str | None:
 
 
 def _quick_status(results_path: Path) -> str | None:
-    """2026-11-23: pipeline.status from the start of results.json (where the
+    """pipeline.status from the start of results.json (where the
     API and the executor write it), else from the whole file."""
     from ..cancellation import _status_head
     return _status_head(results_path) or read_run_status(results_path)
@@ -126,7 +126,7 @@ def mark_worker_lost(results_path: Path, *, sweep_count: int,
     except Exception as exc:  # unreadable/corrupt — leave it, log only
         logger.warning("run_reaper: cannot load %s (%s)", results_path, exc)
         return False
-    # 2026-11-23: a run cancelled before its worker went away ends cancelled
+    # A run cancelled before its worker went away ends cancelled
     # (never failed, never retried)
     from .. import cancellation
     if cancellation.is_cancelled(results_path.parent.name, results_path.parent):
@@ -134,7 +134,7 @@ def mark_worker_lost(results_path: Path, *, sweep_count: int,
         rm.finish_run("cancelled")
         return True
     # A queue with automatic retries (retries.py) gives the run another
-    # attempt under the same id instead of failing it (2026-11-23: due at
+    # attempt under the same id instead of failing it (due at
     # once; the sweep re-queues it right away, _reap_stale).
     from .. import retries
     retry = retries.plan(rm._payload, "worker_lost")
@@ -144,7 +144,7 @@ def mark_worker_lost(results_path: Path, *, sweep_count: int,
         retries.schedule(rm._payload, retry)
         rm._save()
     elif kept:
-        # 2026-11-28 (F4): an earlier attempt ran to the end: keep it
+        # An earlier attempt ran to the end: keep it
         rm._payload = kept
         rm.finish_run("success")
         return True
@@ -155,15 +155,15 @@ def mark_worker_lost(results_path: Path, *, sweep_count: int,
         detail=cause or (
             "pipeline task absent from the celery fleet for "
             f"{sweep_count} consecutive reaper sweeps; marked failed by "
-            "zombie-run reconciler (OQ-16). Inputs preserved — rerun the "
+            "zombie-run reconciler. Inputs preserved — rerun the "
             "run to retry."
         ),
     )
     rm.record_error(
         "worker_lost",
         cause or (
-            "run's celery task vanished (worker hard-kill class; SIGBUS/exit 135 "
-            "incident 2026-10-13). See events."
+            "run's celery task vanished (worker hard-kill class; SIGBUS/exit 135). "
+            "See events."
         ),
         step_id="pipeline_dispatch",
         critical=True,
@@ -174,7 +174,7 @@ def mark_worker_lost(results_path: Path, *, sweep_count: int,
 def _reap_stale(results_path: Path, hb_age: float, misses: dict[str, int],
                 summary: dict) -> None:
     """A running run whose heartbeat is stale: its worker is gone. Retry it
-    at once where the queue allows (2026-11-23), else fail it."""
+    at once where the queue allows, else fail it."""
     run_id = results_path.parent.name
     if mark_worker_lost(
         results_path,
@@ -196,11 +196,10 @@ def _reap_stale(results_path: Path, hb_age: float, misses: dict[str, int],
 
 
 def sweep_lost_workers(runs_dir: Path, misses: dict[str, int]) -> dict:
-    """2026-11-23: the fast sweep: only running runs of `runs_dir` with a
-    stale heartbeat (no inspect, no other roots). 2026-11-29: also runs whose
-    automatic retry is due, so a slow full sweep (retention, ~25,000 run
-    directories on NFS) no longer holds them back (g2 retries waited up to
-    111 min after API restarts)."""
+    """The fast sweep: only running runs of `runs_dir` with a
+    stale heartbeat (no inspect, no other roots). Also runs whose
+    automatic retry is due, so a slow full sweep (retention, tens of thousands
+    of run directories on NFS) does not hold them back."""
     summary = {"scanned": 0, "zombies_failed": [], "errors": 0}
     try:
         run_dirs = list(runs_dir.iterdir())
@@ -261,12 +260,12 @@ def heartbeat_age(results_path: Path) -> float | None:
         return None
 
 
-# W3.1 item 4 (A9): the adhoc staging dir lives under the runs dir in the
+# The adhoc staging dir lives under the runs dir in the
 # deployment (/app/runs/_adhoc) — never treat it as a run directory.
 ADHOC_DIR_NAME = "_adhoc"
 # Staged structures: <sha256>.cif (mmcif resolver) and <sha256>.pdb (RCSB
-# structure search, pdb_struct.py). Only .cif was swept until 2026-11-17, so
-# 85k .pdb files (21 GB) outlived the retention window.
+# structure search, pdb_struct.py); both are swept, or the .pdb files
+# would outlive the retention window.
 _ADHOC_CIF_RE = re.compile(r"^[0-9a-f]{64}\.(cif|pdb)$")
 
 
@@ -283,7 +282,7 @@ def adhoc_retention_s() -> float:
 
 
 def sweep_adhoc(adhoc_dir: Path, retention_s: float | None = None) -> dict:
-    """Delete stale adhoc staging files (W3.1 item 4 retention).
+    """Delete stale adhoc staging files (retention).
 
     Touches ONLY <64-hex>.cif/.pdb files and abandoned ``.*.tmp`` staging
     files whose mtime is older than the retention window; everything
@@ -319,7 +318,7 @@ def sweep_adhoc(adhoc_dir: Path, retention_s: float | None = None) -> dict:
 
 
 def reaper_run_dirs(runs_dir: Path) -> list[Path]:
-    """W3.1 item 5 (A1): all run roots the reaper sweeps. The default
+    """All run roots the reaper sweeps. The default
     extra dir is /data/validation — validation runs there with a stale
     heartbeat were invisible to the reaper (it only scanned /app/runs),
     so a run whose duplicate was acked-and-died stayed "running"
@@ -371,14 +370,14 @@ def sweep(runs_dir: Path, live_task_ids: set[str], misses: dict[str, int]) -> di
     seen_candidates: set[str] = set()
     for run_dir in runs_dir.iterdir():
         if run_dir.name == ADHOC_DIR_NAME:
-            continue  # W3.1 item 4 (A9): staging dir, not a run
+            continue  # staging dir, not a run
         results_path = run_dir / "results.json"
         if not results_path.is_file():
             continue
         summary["scanned"] += 1
         run_id = run_dir.name
-        # 2026-11-29: the status from the start of the file when it is there
-        # (it was a full parse of every results.json, up to 382 MB)
+        # The status from the start of the file when it is there
+        # (avoids a full parse of every results.json)
         status = _quick_status(results_path)
         if status is None:
             summary["errors"] += 1
@@ -390,9 +389,9 @@ def sweep(runs_dir: Path, live_task_ids: set[str], misses: dict[str, int]) -> di
             _requeue_if_due(run_dir, summary)
             continue
         if status not in STATUS_ZOMBIE_CANDIDATES:
-            continue  # unknown/queued statuses: never reaped (BH-005)
+            continue  # unknown/queued statuses: never reaped
         seen_candidates.add(run_id)
-        # BH-005: heartbeat is the PRIMARY liveness signal for running
+        # Heartbeat is the PRIMARY liveness signal for running
         # runs — broker-queued messages are invisible to inspect and
         # inspect is unreliable on this fleet.
         hb_age = heartbeat_age(results_path)
@@ -445,7 +444,7 @@ def collect_live_task_ids(celery_app, timeout: float = 10.0) -> set[str]:
 
 
 def _lead(redis_client, identity: str, px: int) -> bool:
-    """2026-11-23: take the leader lock, or keep it when this process holds
+    """Take the leader lock, or keep it when this process holds
     it (SET NX alone made the leader miss every other tick: its own key
     outlived the interval)."""
     if redis_client.set(LEADER_LOCK_KEY, identity, nx=True, px=px):
@@ -461,7 +460,7 @@ async def reaper_loop(celery_app, runs_dir: Path, redis_url: str,
                       interval_s: int = DEFAULT_INTERVAL_S,
                       fast_s: int = FAST_INTERVAL_S) -> None:
     """Forever-loop driver. Redis leader lock: exactly one sweeper cluster-wide.
-    2026-11-23: a full sweep every `interval_s`, the fast stale-heartbeat
+    A full sweep every `interval_s`, the fast stale-heartbeat
     sweep (sweep_lost_workers) every `fast_s` in between."""
     redis_client = redis_lib.from_url(redis_url, socket_timeout=10)
     misses: dict[str, int] = {}
@@ -484,7 +483,7 @@ async def reaper_loop(celery_app, runs_dir: Path, redis_url: str,
                     sweep_all_dirs, runs_dir, live, misses)
                 if summary["zombies_failed"]:
                     logger.error("run_reaper sweep: %s", summary)
-                # W3.1 item 4 (A9): adhoc retention (no-op when the dir
+                # Adhoc retention (no-op when the dir
                 # does not exist; env BAT3_ADHOC_DIR wins over the default
                 # <runs>/_adhoc location)
                 adhoc = os.environ.get("BAT3_ADHOC_DIR", "").strip()

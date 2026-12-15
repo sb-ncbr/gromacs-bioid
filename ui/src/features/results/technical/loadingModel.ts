@@ -1,5 +1,5 @@
 /**
- * Input & parsing (UI pass 2026-12-01): one picture of what was uploaded and
+ * Input & parsing: one picture of what was uploaded and
  * how BioID read it. The loading strategy name carries the engine, the
  * topology format and the coordinates format (amber_prmtop_pdb,
  * gromacs_top_gro); single-file strategies (pdb, gromacs_tpr, desmond_cms)

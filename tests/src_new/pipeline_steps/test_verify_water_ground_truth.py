@@ -1,4 +1,4 @@
-"""Water ground-truth wiring tests (v3.140, run 99abca31 finding).
+"""Water ground-truth wiring tests .
 
 Regression guard: verify-stage workers run on a MINIMAL temp ResultsManager
 (identifiers/signatures/universe-props only). fragments/segments was never

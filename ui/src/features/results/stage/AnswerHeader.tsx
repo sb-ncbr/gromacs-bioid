@@ -1,5 +1,5 @@
 /**
- * Answer header — the top of the stage card (SPEC.md §3.5a).
+ * Answer header — the top of the stage card.
  * Eyebrow · identified-name title · best-match/same-as line · confidence badge.
  */
 import { Badge, cn } from "@e-infra/design-system";

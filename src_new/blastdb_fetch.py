@@ -1,4 +1,4 @@
-"""Download one NCBI BLAST database snapshot from NCBI's AWS copy (2026-11-19).
+"""Download one NCBI BLAST database snapshot from NCBI's AWS copy.
 
     python -m src_new.blastdb_fetch <db> <snapshot> <dest_dir> [--streams 8]
 
@@ -10,9 +10,9 @@ same release in parallel: both name it release_name(db, snapshot), e.g.
 nr-20261022-010501, the name the workers compare (blast_service_client).
 
 The same snapshots are on Google Cloud Storage (gs://blast-db), byte for
-byte (checked by MD5 2026-11-19), and that is the default source: Google
+byte (checked by MD5), and that is the default source: Google
 serves it from a European edge, while the route from the cluster to AWS
-us-east-1 and NCBI degrades during the day (2026-11-19 from 08:35: S3 0.3 MB/s
+us-east-1 and NCBI degrades during the day (measured: S3 0.3 MB/s
 per stream, Google 17 MB/s per stream, 287 MB/s with 16). BLAST_FETCH_BUCKET
 chooses another copy, e.g. https://ncbi-blast-databases.s3.amazonaws.com.
 Google's answers carry each file's MD5 (x-goog-hash); a file fetched in one
@@ -22,7 +22,7 @@ Each file is written as <name>.part and renamed once its size matches the
 server's, so a rerun resumes per file. Files larger than PIECE_BYTES (the
 index files: nr.pdb is 101 GB) are fetched in pieces with HTTP ranges, spread
 over all streams like small files, and the finished pieces are listed in
-<name>.part.json, so a rerun resumes per piece (2026-11-19: one stream per
+<name>.part.json, so a rerun resumes per piece (one stream per
 file left nr.pdb at 5 MB/s, and a stalled stream restarted it from zero). A
 .part from before has a valid prefix: its whole pieces count as done. When
 every file is there, `blastdbcmd -info` must read the database, and
@@ -157,8 +157,8 @@ class _Pieces:
         self.todo = [o for o in offsets if o not in done]
         # The piece list goes to disk BEFORE the .part grows to full size: a
         # full-size .part without a list would read as a finished front-to-back
-        # download on the next start (2026-11-19: ~1,000 nt volumes and nr's
-        # indexes were renamed as complete while all zeros).
+        # download on the next start (large volumes would be
+        # renamed as complete while all zeros).
         self._save()
         with open(self.part, "ab") as f:
             f.truncate(size)

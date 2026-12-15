@@ -8,7 +8,7 @@ const navms = navmsRaw as unknown as ViewModel;
 const large = largeRaw as unknown as ViewModel;
 const chainA = navms.molecules[0];
 
-describe("planScene · highlight mode (SPEC.md §3.5b)", () => {
+describe("planScene · highlight mode", () => {
   it("draws addressable molecules once each; built-ins only for the rest, water/ions hidden by default", () => {
     const plan = planScene(navms.molecules, "finished", "highlight", chainA.id, false);
     const builtins = plan.components.filter((c) => c.builtin).map((c) => c.key);
@@ -57,13 +57,13 @@ describe("planScene · confidence mode (finished only)", () => {
   it("colours every chain-addressable molecule by its label", () => {
     const plan = planScene(navms.molecules, "finished", "confidence", null, false);
     const perMol = plan.components.filter((c) => c.key.startsWith("mol:"));
-    // 4 chains (medium); POPC/POPX/SOD/… have no chain (G9)
+    // 4 chains (medium); POPC/POPX/SOD/… have no chain
     expect(perMol).toHaveLength(4);
     expect(perMol.every((c) => c.colorHex === LIGHT_PALETTE.medium)).toBe(true);
     expect(plan.legend.map((l) => l.label)).toEqual(["High", "Medium", "Low", "None"]);
   });
 
-  it("colours not-identified chains in the None colour (SPEC.md §7)", () => {
+  it("colours not-identified chains in the None colour", () => {
     const unl = large.molecules.find((m) => m.result?.state === "not_identified")!;
     const plan = planScene(large.molecules, "finished", "confidence", null, false);
     if (unl.chain != null) {
@@ -81,7 +81,7 @@ describe("planScene · confidence mode (finished only)", () => {
   });
 });
 
-describe("moleculeForChain (two-way selection, G9 note)", () => {
+describe("moleculeForChain (two-way selection)", () => {
   it("maps a clicked chain back to the molecule id", () => {
     expect(moleculeForChain(navms.molecules, "A")).toBe(chainA.id);
     expect(moleculeForChain(navms.molecules, null)).toBeNull();
@@ -89,7 +89,7 @@ describe("moleculeForChain (two-way selection, G9 note)", () => {
   });
 });
 
-describe("G9 selectors · molecules without a parsed chain", () => {
+describe("segment selectors · molecules without a parsed chain", () => {
   const mol = (id: string, kind: string, chain: string | null = null) =>
     ({ id, kind, chain, copies: 1, atoms_per_copy: 10, display_name: id, result: null }) as unknown as ViewModel["molecules"][number];
   const selectors = {
@@ -127,7 +127,7 @@ describe("G9 selectors · molecules without a parsed chain", () => {
   });
 });
 
-describe("G9 residue ranges · every copy of a molecule", () => {
+describe("residue ranges · every copy of a molecule", () => {
   const mol = (id: string, kind: string, chain: string | null = null) =>
     ({ id, kind, chain, copies: 145, atoms_per_copy: 134, display_name: id, result: null }) as unknown as ViewModel["molecules"][number];
 

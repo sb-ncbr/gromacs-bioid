@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """ghost_curation_list -- classify web-unresolvable pair keys into curation classes.
 
-Input: warmup_ghosts.json produced by sigstage_warmup (A2). Each ghost pair
+Input: warmup_ghosts.json produced by sigstage_warmup. Each ghost pair
 key is split into its two (kind, value) sides and every distinct identifier
 is classified:
 
@@ -13,11 +13,10 @@ is classified:
                         chain (candidate deprecated/deleted PubChem record;
                         curation: review/withdraw GT or map successor CID)
   smiles_unparseable -- (from warmup "unparseable" list) resolved smiles but
-                        skeleton FP failed (cross-ref S0-OQ-2; see A4)
+                        skeleton FP failed
 
 Output: JSON (full identifier lists) + MD (curation tables) under
-sigstage/casefiles/. Cross-references: S0-OQ-3 ghost GT census and the
-2,143-cohort unresolved_GT list live in sibling casefiles artifacts.
+sigstage/casefiles/.
 """
 import argparse
 import collections
@@ -95,14 +94,14 @@ def classify_keys(keys):
 CURATION_GUIDANCE = {
     "cid_zero": "strip/fix upstream annotation emitters; CID 0 is not a PubChem record",
     "inchikey_malformed": "fix harvester value mapping (truncated/miscased keys)",
-    "unresolved_legacy": "review in MDDBR: deprecated/deleted PubChem record or withdrawn GT; map successor CID where possible",
-    "smiles_unparseable": "cross-ref S0-OQ-2 (generator normalization, A4)",
+    "unresolved_legacy": "review in MDposit: deprecated/deleted PubChem record or withdrawn GT; map successor CID where possible",
+    "smiles_unparseable": "generator normalization (unparseable SMILES)",
     "unknown_kind": " investigation: unexpected pair-key prefix",
 }
 
 
 def render_md(rep, source_desc):
-    lines = ["# Ghost-GT curation list (A3)",
+    lines = ["# Ghost-GT curation list",
              f"- source: {source_desc}",
              f"- bad pair keys (unparseable shape): {len(rep['bad_keys'])}",
              ""]

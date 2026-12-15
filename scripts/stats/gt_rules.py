@@ -1,6 +1,6 @@
 """GT-class rules: split inchikey annotations into organic vs ion for scoring.
 
-Rationale (2026-09-15 session): ~45% of inchikey 'no_molecule' cases were ion
+Rationale: ~45% of inchikey 'no_molecule' cases were ion
 annotations (Ca/Mg/Zn/Ni/K/Cl...), organic machinery structurally blind to
 single-atom ions. Ion GTs get presence-scored (element instance present in
 the simulation) instead of structure-similarity.

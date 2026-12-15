@@ -1,10 +1,8 @@
 """Similarity engine for the stats tooling: a re-export of
-scripts/validation_similarity.py (GitHub #36).
+scripts/validation_similarity.py.
 
-This directory used to carry its own 2026-10-05 fork of the engine, which
-never got the F-7 rule (a failed lookup must not be cached as similarity
-0.0) nor the local-first resolution; `campaign_stats.py --sim` run from here
-imported that fork. One engine now: the main module is loaded by path (this
+There is a single engine: a failed lookup must not be cached as similarity
+0.0, and resolution is local-first. The main module is loaded by path (this
 file shadows its name on sys.path) and every name re-exported.
 """
 import importlib.util

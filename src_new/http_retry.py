@@ -1,6 +1,6 @@
-"""Retries for HTTP lookups in remote databases (2026-11-21).
+"""Retries for HTTP lookups in remote databases.
 
-2026-11-21 (mdval audit item 6): PubChem's searches (pubchempy over urllib,
+PubChem's searches (pubchempy over urllib,
 no timeout, no retry), ChEMBL's REST fallback and GlyCosmos made one
 attempt each, and a PubChem timeout came back as [] — the same answer as
 "not found". One helper for all of them:
@@ -36,7 +36,7 @@ MAX_RETRY_AFTER_S = 30.0
 
 # Hosts that answer a query they cannot process with a 5xx: ChEMBL returns
 # 500 "Problem standardizing the query molecule" for a SMILES with an
-# impossible valence (C(C)(C)(C)(C)C, 2026-11-21) — an answer, not an outage.
+# impossible valence (C(C)(C)(C)(C)C) — an answer, not an outage.
 REJECTED_5XX = {"www.ebi.ac.uk": "Problem standardizing the query molecule"}
 
 

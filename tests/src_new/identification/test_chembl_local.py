@@ -1,4 +1,4 @@
-"""OQ-11 (2026-10-05): local ChEMBL mirror formula resolver.
+"""Local ChEMBL mirror formula resolver.
 
 EBI ChEMBL REST dropped formula support (payloads carry no formula fields;
 the coded exact filter HTTP-400-swallow-soft-fails). The resolver now does

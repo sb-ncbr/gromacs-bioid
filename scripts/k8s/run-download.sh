@@ -12,7 +12,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "${SCRIPT_DIR}/common.sh"
 
 POD_NAME="bat3-blast-db-download"
-IMAGE="${DOWNLOAD_IMAGE:-cerit.io/tomsko/bat3-worker:latest}"
+IMAGE="${DOWNLOAD_IMAGE:?set DOWNLOAD_IMAGE to the worker image}"
 PVC_NAME="bat3-bat3-databases-data"
 DATABASES=""
 FOLLOW=false

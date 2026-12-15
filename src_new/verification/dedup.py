@@ -13,19 +13,18 @@ logger = logging.getLogger("verification")
 if TYPE_CHECKING:
     from ..results.results_manager import ResultsManager
 
-# F-18: single source of truth for the generator-name -> signature-type map.
+# Single source of truth for the generator-name -> signature-type map.
 from ..signatures.canonical import CANONICAL_SIGNATURE_TYPES as _CANONICAL_SIGNATURE_TYPES
 from ..signatures.canonical import canonical_signature_type as _canonical_signature_type
 
 
-# Belief-term calibration (v3.142 "R-a", user-approved 2026-10-23). Grounded on
-# the 5,993-annotation organic-GT campaign corpus (strict family-scope replay,
-# 6,076 entry-segment windows / 64,346 verified groups): kappa=1/3 shared the
+# Belief-term calibration, fitted on a large corpus of annotated systems
+# (strict family-scope replay over 64,346 verified groups): kappa=1/3 shared the
 # top concordance (0.8412) with argmax accuracy 0.9934; rho is order-irrelevant
 # (monotone transform over eff), fixed at 1/2 for legible value semantics:
 # every additional independent identity resolution halves residual doubt; three
-# similarity chains ~ one identity claim. Evidence: .tmp/CALIBRATION_v3142.md.
-# Rationale: resolver outputs are PROPOSALS, not evidence (user doctrine) — the
+# similarity chains ~ one identity claim.
+# Rationale: resolver outputs are PROPOSALS, not evidence — the
 # raw resolver_score magnitudes (pubchem-family threshold stubs, identity hits
 # hardcoded 100) must never enter confidence. What counts as external-database
 # belief is the agreement STRUCTURE: how many distinct resolver chains assert
@@ -51,7 +50,7 @@ def resolver_belief(n_identity_chains: int, n_similarity_chains: int) -> float:
     return min(100.0 * (1.0 - BELIEF_RHO ** eff), 99.9999)
 
 
-# Red-team batch-4 (D-08): belief must count EVIDENCE FAMILIES (distinct
+# Belief must count EVIDENCE FAMILIES (distinct
 # databases/source classes), not resolver names. Multiple chains hit the
 # SAME index and are not independent evidence:
 #   formula_pubchem + formula_pubchem_local + formula_hfamily -> the one
@@ -78,7 +77,7 @@ RESOLVER_SOURCES: dict[str, str] = {
     "blast_swissprot_protein": "uniprot-seq",
     "blast_pdb_protein": "rcsb-seq",
     "blast_pdb_nucleic": "rcsb-seq",
-    "blast_pdb_nucleic_dc": "rcsb-seq",  # 2026-11-22: same pdbnt database
+    "blast_pdb_nucleic_dc": "rcsb-seq",  # same pdbnt database
     "blast_nr_protein": "nr-seq",
     "blast_nt": "nt-seq",
     "blast_core_nt": "nt-seq",
@@ -98,30 +97,30 @@ RESOLVER_SOURCES: dict[str, str] = {
 }
 # Sources that emit CANDIDATE LISTS (formula/composition index hits): an
 # "identity" assertion coming exclusively from these is a candidate
-# assertion (C-09b), not an exact-record confirmation.
+# assertion, not an exact-record confirmation.
 FORMULA_SOURCES = frozenset(
     {"pubchem-formula", "chembl-formula", "glycan-composition"})
 
 # Structure-search resolvers: their hits are pure spatial evidence. Under
-# ruling D2 ("tiebreak") they are excluded from consensus diversity and
-# belief and may only order equal-consensus rows (corpus c13 item 2).
+# "tiebreak" semantics they are excluded from consensus diversity and
+# belief and may only order equal-consensus rows.
 _STRUCTURE_MODE_RESOLVERS = frozenset(
     {"mmcif_struct", "pdb_struct_protein", "pdb_struct_nucleotide",
      "foldseek_3di", "alphafind_struct", "foldseek_pdb"})
 
-# D-08 pooling: SWISSPROT_ID and UNIPROT_ID name the SAME accession
+# Pooling: SWISSPROT_ID and UNIPROT_ID name the SAME accession
 # namespace searched by the same source (Swiss-Prot); their rows must pool
 # into ONE evidence family instead of forming never-merged twin groups.
 # AlphaFind reports AlphaFold DB models by their UniProt accession, so its
-# ALPHAFOLD_ID rows pool there too: alone they formed structure-only groups
-# that never reached verification (journal/polish2/alphafind_check.md).
+# ALPHAFOLD_ID rows pool there too: alone they would form structure-only groups
+# that never reach verification.
 _POOL_IDENT_TYPES = {"SWISSPROT_ID": "UNIPROT_ID", "ALPHAFOLD_ID": "UNIPROT_ID"}
 
 
 def _resolver_source(resolver_name: str) -> str:
     """Evidence-family id for a resolver name (fallback: the name itself).
 
-    D-13: collect_hits passes the record KEY as resolver_name, and the
+    collect_hits passes the record KEY as resolver_name, and the
     dual-key layout persists similarity listings under "{resolver}@sim" —
     strip the tier suffix so both listings of one resolver map to the same
     evidence family (and unknown "@sim" names fall back to the base name).
@@ -263,7 +262,7 @@ def collect_hits(results: ResultsManager, segment: str) -> list[RawHit]:
                         try:
                             score = float(item[1])
                         except (TypeError, ValueError):
-                            # v3.143 (red-team D-14): one malformed score must
+                            # One malformed score must
                             # not abort the whole segment — skip it, count the
                             # skip in the logs, keep the good hits.
                             logger.warning(
@@ -287,10 +286,10 @@ def collect_hits(results: ResultsManager, segment: str) -> list[RawHit]:
 def merge_inchikey_hits(hits: list[RawHit], cids_for_key) -> list[RawHit]:
     """Re-key InChIKey hits as the PubChem CID of the same compound.
 
-    2026-11-20: an InChIKey hit (inchikey_self, name tables) and the CID it
-    names are one compound, but grouped apart they compete as rivals: run
-    bddb8fca showed POPC as its InChIKey because the CID 5497103 group had
-    lost one resolver. Re-keyed, the resolvers that named the InChIKey count
+    An InChIKey hit (inchikey_self, name tables) and the CID it
+    names are one compound, but grouped apart they compete as rivals: POPC
+    would show as its InChIKey whenever the CID group had lost one resolver.
+    Re-keyed, the resolvers that named the InChIKey count
     as evidence for the CID. ``cids_for_key(key)`` gives the mirror's CIDs
     for a full InChIKey (ascending).
 
@@ -340,7 +339,7 @@ def deduplicate_and_score(
         - signature_type: str
         - hit_type: str
     """
-    # Group by (normalized_identifier, ident_type); D-08: UniProt-family
+    # Group by (normalized_identifier, ident_type); UniProt-family
     # ident types pool by accession (same database, same namespace).
     groups: dict[tuple[str, str], list[RawHit]] = {}
     
@@ -376,7 +375,7 @@ def deduplicate_and_score(
         if math.isnan(base_score) or math.isinf(base_score):
             base_score = 0.0
         
-        # diversity = number of distinct resolver BASE names; D-13a:
+        # diversity = number of distinct resolver BASE names;
         # collect_hits passes the record KEY as resolver_name and dual-mode
         # resolvers persist their similarity listing under "{resolver}@sim",
         # so a record-name count would score one dual-listed resolver as two
@@ -403,8 +402,8 @@ def deduplicate_and_score(
                          for hit in group_hits}
         source_resolvers = sorted(all_resolvers)
         
-        # v3.142 belief term: agreement-structure belief from chain counts.
-        # Red-team batch-4 (D-08): chains are distinct EVIDENCE SOURCES
+        # Belief term: agreement-structure belief from chain counts.
+        # Chains are distinct EVIDENCE SOURCES
         # (databases), not resolver names — formula_pubchem/local/hfamily
         # are one source, the two Swiss-Prot BLASTs are one source, etc.
         # resolver-chain counts are retained below for transparency.
@@ -416,13 +415,13 @@ def deduplicate_and_score(
                             for h in scoring_hits if h.hit_type == "identity"}
         similarity_sources = {_resolver_source(h.resolver_name)
                               for h in scoring_hits if h.hit_type == "similarity"}
-        # D-13b: a dual-mode resolver's identity and similarity listings
-        # now persist under distinct keys (2a) and one accession can carry
+        # A dual-mode resolver's identity and similarity listings
+        # persist under distinct keys and one accession can carry
         # the SAME source in both tiers. Count each source at its
         # strongest tier only — otherwise every exact construct would
         # inherit n_id=1 + n_sim=1 = 60.3 from its own database.
         similarity_sources -= identity_sources
-        # C-09b: split identity chains into exact-record sources and
+        # Split identity chains into exact-record sources and
         # formula/candidate-list sources — a formula-index hit is not an
         # accession confirmation. Candidates count with the κ-weighted
         # similarity slot in the belief, not as full identity chains.
@@ -437,7 +436,7 @@ def deduplicate_and_score(
         # Pick representative signature from hit with highest resolver_score
         best_hit = max(group_hits, key=lambda h: h.resolver_score)
         
-        # Red-team batch-4 (D-02): the representative alone is not enough —
+        # The representative alone is not enough —
         # expose every DISTINCT member signature (resolver_score order,
         # representative first) so the manager can run workers against all
         # of them. The representative may be an inchikey/name while another
@@ -454,11 +453,11 @@ def deduplicate_and_score(
                 member_signatures.append((h.signature, h.signature_type))
         
         # Determine hit_type (identity takes precedence if mixed).
-        # C-09b: identity asserted ONLY by formula/candidate-list sources
+        # Identity asserted ONLY by formula/candidate-list sources
         # is a CANDIDATE assertion — the formula index contains a structure
         # consistent with the sum formula, which is not an exact-record
         # confirmation. Candidates still verify (via skeleton/worker — the
-        # F7 gate owns the verdict), but never BY assertion, and they rank
+        # skeleton gate owns the verdict), but never BY assertion, and they rank
         # below true-identity rows in the fidelity view.
         if nonformula_identity:
             effective_hit_type = "identity"

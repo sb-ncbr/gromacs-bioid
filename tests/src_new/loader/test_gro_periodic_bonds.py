@@ -1,13 +1,12 @@
-"""dm1 audit (L7): a topology-free .gro keeps molecules that cross a box
-face whole (bonds guessed under the box, minimum image), the dm1 v5
-coordinates tier done inside BioID."""
+"""A topology-free .gro keeps molecules that cross a box face whole
+(bonds guessed under the box, minimum image)."""
 from pathlib import Path
 
 import pytest
 
 pytest.importorskip("MDAnalysis")
 
-from tests.src_new.loader.test_chainless_topology_w31 import _run_results  # noqa: E402
+from tests.src_new.loader.test_chainless_topology import _run_results  # noqa: E402
 
 # butane split across the x face of a 10 nm box (C-C 0.153 nm)
 GRO = """butane across the box face
@@ -41,8 +40,8 @@ def test_box_not_containing_atoms_is_not_used():
 
 
 # trjconv output: the molecule crosses the x face AND one atom sits 1.5 A
-# outside the box (dm2 coordinates check: zenodo/4643899, 3965797 had atoms
-# 1.0-1.7 A out, the box was refused and every lipid at a face was cut)
+# outside the box (real deposits had atoms 1.0-1.7 A out, the box was refused and
+# every lipid at a face was cut)
 GRO_OUTSIDE = """butane across the box face, one atom outside the box
     4
     1BUT     C1    1   9.997   5.000   5.000

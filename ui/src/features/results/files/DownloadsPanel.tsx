@@ -1,5 +1,5 @@
 /**
- * Downloads tab (UI pass 2026-11-30): one table per group with filename,
+ * Downloads tab: one table per group with filename,
  * description, format, size and an individual download. Anything of 1 GB
  * or more, or an input trajectory/archive whose size is unknown, asks
  * first. No "download all" (deferred: inputs can be many GB).

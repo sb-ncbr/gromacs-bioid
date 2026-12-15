@@ -1,11 +1,11 @@
-# G2 mkdocs hosting (2026-10-06): docs image = build stage + nginx.
+# mkdocs hosting: docs image = build stage + nginx.
 # Serves the site under /docs/ on the existing validation UI host and under
 # /documentation/ on the BioID host
 # (ingress maps /docs Prefix -> validation-docs svc; backend serves docroot/docs).
 
 # NOTE: build context = docs/site (repo-root .dockerignore excludes docs/;
 # api image must never ship docs). Usage:
-#   docker build -f ../../Dockerfile.docs -t cerit.io/tomsko/bat3-docs:<tag> docs/site
+#   docker build -f ../../Dockerfile.docs -t <registry>/bat3-docs:<tag> docs/site
 
 FROM squidfunk/mkdocs-material:9 AS build
 WORKDIR /docs

@@ -42,13 +42,13 @@ describe("humanDuration", () => {
   });
 });
 
-describe("leftLine (SPEC.md §3.3 wording)", () => {
+describe("leftLine", () => {
   it("finished: \"Finished in 1 h 35 min\" from step durations", () => {
     const stages = [stage({ duration_s: 3600 }), stage({ label: "Find molecules", duration_s: 35 * 60 })];
     expect(leftLine("finished", prog({ stages }))).toBe("Finished in 1 h 35 min");
     expect(leftLine("finished", prog({ stages: [stage({})] }))).toBe("Finished");
   });
-  it("queued: queue position only when the backend knows it (G2)", () => {
+  it("queued: queue position only when the backend knows it", () => {
     expect(leftLine("queued", prog({}))).toBe("Waiting in the queue");
     expect(leftLine("queued", prog({ queue_position: 1 }))).toBe("Waiting in the queue · 1 run ahead of yours");
     expect(leftLine("queued", prog({ queue_position: 2 }))).toBe("Waiting in the queue · 2 runs ahead of yours");
@@ -97,7 +97,7 @@ describe("stepFill", () => {
 });
 
 describe("factsLine (running)", () => {
-  it("composes searched/elapsed/typical parts, omitting unknowns (G2)", () => {
+  it("composes searched/elapsed/typical parts, omitting unknowns", () => {
     const f = factsLine("running", prog({ molecules_done: 12, molecules_total: 25, typical: "30–120 min" }), 33 * 60)!;
     expect(f.searched).toBe("12 of 25 molecules searched");
     expect(f.elapsed).toBe("33 min elapsed");
@@ -127,7 +127,7 @@ describe("notesPill", () => {
   });
 });
 
-describe("affectsNames + footer (G4)", () => {
+describe("affectsNames + footer", () => {
   const mol = (id: string, display_name: string): Molecule => ({ id, display_name }) as Molecule;
   it("maps ids to chips, drops unknowns, caps at 6 in the renderer", () => {
     const n = {

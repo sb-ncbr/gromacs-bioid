@@ -1,37 +1,33 @@
-# Validation API image, REPO-ROOT context (build: docker build -f Dockerfile.full -t cerit.io/tomsko/bat3-validation-api:<tag> .)
-# Serves BOTH entrypoints:
-#   python -m uvicorn main:app          (validation API + scheduler; /app modules)
-#   uvicorn src_new.api.main:app        (bat3 pipeline api; cwd /app — see V-28:
-#                                        ceitec api deployments must pin this entrypoint
-#                                        as command/args; image CMD is main:app)
-#   celery -A tasks worker              (validation worker; /app/tasks.py)
-# Canonical home: this repo (bat3). The historical copy in ../bat3_validation/api/
-# is legacy and was the source of the v3.133 content regression (V-28/V-29).
+# BioID backend image, repository-root context
+# (build: docker build -f Dockerfile.full -t <registry>/bat3-validation-api:<tag> .)
+# One image, several entrypoints:
+#   uvicorn src_new.api.main:app        (REST API; the image CMD)
+#   celery -A src_new.celery_app worker (pipeline workers)
+#   python -m src_new.blast_service     (BLAST services)
 FROM python:3.11-slim
 
 RUN apt-get update && \
     apt-get install -y --no-install-recommends build-essential libvips ncbi-blast+ media-types curl ca-certificates \
         libgl1 libegl1 libglib2.0-0 gromacs && \
     rm -rf /var/lib/apt/lists/* && \
-    gmx --version >/dev/null  # dm1 audit (L1): .tpr fallback reader (gmx editconf -conect)
+    gmx --version >/dev/null  # .tpr fallback reader (gmx editconf -conect)
 
 WORKDIR /app
 ENV PYTHONPATH=/app
-# Network-flake hardening for the pip layer (slow-link read timeouts observed 2026-10-11)
+# Network-flake hardening for the pip layer (slow-link read timeouts)
 ENV PIP_DEFAULT_TIMEOUT=600 PIP_RETRIES=20
 
 COPY requirements.txt /tmp/req-root.txt
 RUN pip install --no-cache-dir -r /tmp/req-root.txt apscheduler==3.10.4
 
-# render_png task (v3.137): headless static previews for the UI fallback.
+# render_png task: headless static previews for the UI fallback.
 # pymol-open-source 3.1.0a0 ships a cp311 manylinux_2_34 wheel (glibc 2.36 ok);
 # batch mode `pymol -cq -` with ray=1 needs NO X/GL (software raytrace).
 # Content gate at build time MUST verify: `which pymol` + real mini-cif render
-# (V-29 lesson: image content regressions only surface with explicit probes;
-# see build command notes in docs).
+# (image content regressions only surface with explicit probes).
 RUN pip install --no-cache-dir pymol-open-source==3.1.0a0
 
-# foldseek static binary (v3.138): 3Di structure search. Release ships
+# foldseek static binary: 3Di structure search. Release ships
 # per-ISA builds; install avx2 + sse2 under /opt/foldseek and a CPU-feature
 # wrapper as /usr/local/bin/foldseek (see scripts/docker/foldseek-wrapper.sh).
 # `foldseek version` at the end doubles as a build gate (fails the build if
@@ -50,7 +46,7 @@ RUN set -eux; \
     rmdir /tmp/foldseek-dl
 COPY scripts/docker/foldseek-wrapper.sh /usr/local/bin/foldseek
 # Gates: binary runs AND a download tool exists (databases shells out to
-# curl/wget/aria2c; slim carries none by default — caught live 2026-10-20).
+# curl/wget/aria2c; slim carries none by default).
 RUN chmod +x /usr/local/bin/foldseek && foldseek version && curl --version >/dev/null
 
 COPY . /app
@@ -58,4 +54,4 @@ RUN find /app -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true &&
     find /app -type f -name "*.pyc" -delete
 
 EXPOSE 8000
-CMD ["python", "-m", "uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["python", "-m", "uvicorn", "src_new.api.main:app", "--host", "0.0.0.0", "--port", "8000"]

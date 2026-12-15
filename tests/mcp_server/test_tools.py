@@ -471,8 +471,8 @@ async def test_guide_resource_and_prompt(call):
 
 
 def test_coarse_grained_molecule_state():
-    # 2026-11-21 (mdval audit item 8b): a Martini bead model without verified
-    # hits is coarse-grained, not "not identified"; a verified hit still wins
+    # A Martini bead model without verified hits is coarse-grained, not
+    # "not identified"; a verified hit still wins
     from mcp_server import format as fmt
     cg = {"model": "Martini", "residue": "POPE"}
     out = fmt.identification([], coarse_grained=cg)

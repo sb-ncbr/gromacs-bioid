@@ -1,4 +1,4 @@
-"""Offline tests for scripts/stats/ghost_curation_list.py (A3)."""
+"""Offline tests for scripts/stats/ghost_curation_list.py."""
 import importlib.util
 import json
 import os

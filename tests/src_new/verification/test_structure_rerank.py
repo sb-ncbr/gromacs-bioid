@@ -1,9 +1,8 @@
-"""F14 skeleton-aware chemical candidate rerank tests (audit 2026-09-26, WAVE 5).
+"""Skeleton-aware chemical candidate rerank tests.
 
 Covers the pure ordering helper (_structure_rerank_groups) and the manager
 integration (_maybe_structure_rerank). No network; structures come from a
-stub fetcher.
-"""
+stub fetcher."""
 
 from __future__ import annotations
 
@@ -99,7 +98,7 @@ def _manager_with(skel_hex, fetcher, max_cands=25000):
         verify_rerank_max_candidates=max_cands,
         verify_rerank_wall_cap_s=30.0,
         verify_rerank_budget_fraction=0.2)
-    # D-10 (batch-4): the rerank resolves candidates through the mirror,
+    # The rerank resolves candidates through the mirror,
     # never through fetchers — the stub therefore feeds the resolve path.
     from unittest.mock import patch as _patch
     mgr._resolve_patcher = _patch(
@@ -164,7 +163,7 @@ class TestManagerRerank:
         assert out == groups
 
     def test_candidate_cap_measures_first_slice(self):
-        """GitHub #14: over the cap, the first max_cands (consensus order)
+        """Over the cap, the first max_cands (consensus order)
         are measured and reranked; the tail stays below them, unmeasured."""
         fetcher = _StubFetcher({"J0": HEXANE, "G1": BENZENE, "J1": HEXANE, "T": BENZENE})
         mgr, results = _manager_with(_hex(BENZENE), fetcher, max_cands=3)
@@ -193,11 +192,10 @@ def _vh(identifier, ident_type, conf, verified=True, skel=None, ev=1):
 
 
 class TestFidelityOrderHits:
-    """F16 presentation ordering: _fidelity_order_hits / _fidelity_order_key.
+    """Presentation ordering: _fidelity_order_hits / _fidelity_order_key.
 
-    Projection-proven target numbers (rerank_projection.json): fidelity-first
-    lifts inchikey validated@5/@10 to 82.5/88.5 (gate 0.7). These tests only
-    pin the deterministic mechanics behind that projection.
+    These tests pin the deterministic mechanics of the fidelity-first
+    ordering (skeleton similarity first).
     """
 
     def test_verified_chem_block_sorted_by_skeleton_desc(self):
@@ -219,15 +217,15 @@ class TestFidelityOrderHits:
             _vh("CID_OK", "PUBCHEM_CID", 50.0, skel=0.80),
         ]
         out = _fidelity_order_hits(hits)
-        # v3.140-2: block1 = ALL verified hits (any ident class), sorted.
+        # block1 = ALL verified hits (any ident class), sorted.
         # CID_OK (skel .8) tops; verified non-chem 1ABC (skel None -> -1) next;
         # unverified REJ1 keeps block-2 position even with higher skel/conf.
         assert [h.identifier for h in out] == ["CID_OK", "1ABC", "REJ1"]
 
     def test_ground_truth_element_hit_promoted_above_rejected_chemicals(self):
-        """SOD scenario (run b4813beb/seg_3): verified ELEMENT ground truth sat
+        """SOD scenario: verified ELEMENT ground truth sat
         beneath 33 rejected chemical candidates because block-1 was chemical-
-        ident-only. Under v3.140-2 it must top the list."""
+        ident-only. It must top the list."""
         from src_new.verification.manager import _fidelity_order_hits
         hits = [
             _vh("REJ_A", "PUBCHEM_CID", None, verified=False, skel=None),
@@ -240,7 +238,7 @@ class TestFidelityOrderHits:
         assert [h.identifier for h in _fidelity_order_hits(out)] == ["NA", "REJ_A", "REJ_B"]
 
     def test_similarity_breaks_skeleton_tie_before_evidence(self):
-        """v3.140-1 (run b4813beb/seg_0_TOCL2): all-skel-1.0 plateau fell back
+        """All-skel-1.0 plateau fell back
         to identifier-ascending, leaving sim=None rows above sim=62.9 rows.
         similarity_score desc now arbitrates before evidence/confidence."""
         from src_new.verification.manager import _fidelity_order_hits
@@ -270,12 +268,11 @@ class TestFidelityOrderHits:
         ]
 
     def test_tie_break_prefers_evidence_count_over_plateau_confidence(self):
-        """A6 (2026-10-08): within a same-skeleton plateau, pubchem-family
-        final_confidence is F-07 ordinal-stub quantized -- it must NOT
+        """Within a same-skeleton plateau, pubchem-family
+        final_confidence is ordinal-stub quantized -- it must NOT
         arbitrage rank between skeleton-equal candidates. supporting
         evidence count (distinct resolvers that found the hit) is the real
-        corroboration signal and ranks BEFORE final_confidence. Residual
-        ~223-case rerank cohort (F-7 heal line) was plateau-lottery losses.
+        corroboration signal and ranks BEFORE final_confidence.
         """
         from src_new.verification.manager import _fidelity_order_hits
         hits = [

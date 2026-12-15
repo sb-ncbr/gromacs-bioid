@@ -1,5 +1,5 @@
 /** Deep-linkable run-page state: segment + tab live in the URL query.
- *  `tab` is the tab under the results (UI pass 2026-11-30). */
+ *  `tab` is the tab under the results. */
 
 export const TABS = ["downloads", "technical", "diagnostics"] as const;
 

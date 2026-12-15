@@ -32,7 +32,7 @@ const mol = (over: Partial<Molecule>): Molecule => ({
   ...over,
 });
 
-describe("eyebrow (COPY.md §2.4)", () => {
+describe("eyebrow", () => {
   it("chain polymers: label · kind · copies · residues", () => {
     const chainA = navms.molecules[0];
     expect(eyebrow(chainA)).toBe("Chain A · protein · 1 copy · 264 residues");
@@ -48,7 +48,7 @@ describe("eyebrow (COPY.md §2.4)", () => {
   });
 });
 
-describe("badgeOf (SPEC.md §4)", () => {
+describe("badgeOf", () => {
   it("words each confidence label with the rounded score", () => {
     const chainA = navms.molecules[0];
     const b = badgeOf(chainA, true);
@@ -67,14 +67,14 @@ describe("badgeOf (SPEC.md §4)", () => {
 });
 
 describe("headline", () => {
-  it("uses the hit name with the organism as subtitle (G5 additive)", () => {
+  it("uses the hit name with the organism as subtitle", () => {
     const chainA = navms.molecules[0];
     const h = headline(chainA, true);
     expect(h.title.length).toBeGreaterThan(0);
     expect(h.title).not.toBe("Not identified");
     expect(h.sub).toBeTruthy();
   });
-  it("falls back to the best DB+ID when no name exists (G5 gap)", () => {
+  it("falls back to the best DB+ID when no name exists", () => {
     const m = mol({
       result: { state: "identified", name: null, description: null, best: { db: "PDB", id: "5HVX", url: "" }, confidence: 88 },
     });
@@ -97,7 +97,7 @@ describe("bestLine", () => {
   });
 });
 
-describe("sameAs (SPEC.md §3.5a)", () => {
+describe("sameAs", () => {
   it("Chain A is the same as B, C and D", () => {
     const others = sameAs(navms.molecules, navms.molecules[0].id);
     expect(others.map((o) => o.label)).toEqual(["Chain B", "Chain C", "Chain D"]);
@@ -122,7 +122,7 @@ describe("fasta / sequence", () => {
   });
 });
 
-describe("chemRows (COPY.md §2.4 order)", () => {
+describe("chemRows", () => {
   it("renders only available fields in the fixed order", () => {
     const rows = chemRows(mol({ descriptor: { element: "P", formula: "C42H82NO8P", smiles: "C", inchikey: "K" } }));
     expect(rows.map((r) => r.label)).toEqual([
@@ -156,7 +156,7 @@ describe("fasta for several chains", () => {
   });
 });
 
-describe("coarse-grained answer (2026-11-21, mdval audit item 8b)", () => {
+describe("coarse-grained answer", () => {
   const cg = mol({
     display_name: "POPE",
     result: { state: "coarse_grained", name: "Coarse-grained (Martini POPE)",

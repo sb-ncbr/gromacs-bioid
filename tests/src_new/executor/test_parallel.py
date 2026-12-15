@@ -32,9 +32,9 @@ except ImportError:
 
 @pytest.fixture(autouse=True)
 def _reset_dbo_worker_after_each_test():
-    """W3 BH-053 flake follow-up: this module's signature generation
+    """This module's signature generation
     spawns the persistent DBO ladder worker; drop it after each test so
-    later tests in the same pytest process (e.g. the a5 vehicle proof,
+    later tests in the same pytest process (e.g. the vehicle proof,
     which asserts spawn/respawn semantics) never inherit a live worker
     from here."""
     yield
@@ -180,7 +180,7 @@ class TestIdentificationWorker:
         config_dict = config.to_dict()
         sig_type_map = {"atom": "atom"}
         
-        # F-15: 5th element = pre-existing identifiers blob ({} = fresh entry)
+        # 5th element = pre-existing identifiers blob ({} = fresh entry)
         item = (fragment_name, signatures_dict, config_dict, sig_type_map, {})
         
         # Run worker
@@ -608,7 +608,7 @@ class TestComprehensiveMockCoverage:
         for pdb_key in pdb_generators:
             pdb_content = protein_generated[pdb_key]
             assert len(pdb_content) > 0, f"PDB content should not be empty for {pdb_key}"
-            # B-18: the realistic (non-mock) path may legally emit content
+            # The realistic (non-mock) path may legally emit content
             # from either writer (HEADER-prefixed direct or Biopython ATOM)
             first = pdb_content.strip().splitlines()[0][:6]
             assert first.strip() in ("HEADER", "ATOM", "HETATM", "REMARK",
@@ -627,7 +627,7 @@ class TestComprehensiveMockCoverage:
 
 def _build_protein_test_pdb() -> str:
     """12-residue heavy-atom-complete protein fragment + 1 water + 1 K ion
-    with CONECT records. Requirements (red-team re-audit):
+    with CONECT records. Requirements:
 
      1. Chain length must clear the BLAST applicability guard
         (_MIN_SEQUENCE_LENGTH = 10 in resolvers/blast.py) — the old 2-residue

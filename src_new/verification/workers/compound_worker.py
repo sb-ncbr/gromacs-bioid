@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 class CompoundVerificationWorker(VerificationWorker):
     """Verifies compound identifications using SMILES fingerprint similarity."""
     
-    # Red-team batch-4 (D-09): LM_ID added — with the LMSD structure fetch
+    # LM_ID is supported — with the LMSD structure fetch
     # (compound fetcher) the multi-fingerprint comparison is a real
     # molecule-vs-record measurement for lipids, not record existence.
     SUPPORTED_IDENT_TYPES = {"PUBCHEM_CID", "CHEMBL_ID", "CHEBI_ID",
@@ -54,9 +54,9 @@ class CompoundVerificationWorker(VerificationWorker):
         if canonical_signature is None:
             return None
         
-        # Convert to RDKit molecules. GitHub #15: a selfies signature is
-        # decoded first (it went to MolFromSmiles raw: 682 parse warnings in
-        # 3 membrane runs, and selfies-only hits never got a worker score).
+        # Convert to RDKit molecules. A selfies signature is
+        # decoded first (passing it to MolFromSmiles raw yields parse warnings,
+        # and selfies-only hits would never get a worker score).
         from ...identification.resolvers._smiles_query import query_smiles
         signature = query_smiles(signature, signature_type)
         try:

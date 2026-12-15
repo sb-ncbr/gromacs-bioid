@@ -1,6 +1,6 @@
 """Foldseek 3Di structure search resolver.
 
-v3.138 rewrite. Two execution modes (config.foldseek.mode):
+Two execution modes (config.foldseek.mode):
 
 - "local": foldseek binary searched against a local database prefix
   (``foldseek databases Alphafold/Swiss-Prot <prefix>`` — populated on the
@@ -8,16 +8,15 @@ v3.138 rewrite. Two execution modes (config.foldseek.mode):
   (missing binary, missing DB, nonzero exit, malformed output) falls back
   to remote mode so a run never loses the whole channel silently.
 - "remote": public foldseek REST server (search.foldseek.com). Field name
-  is ``database[]`` (validated 2026-10-19-20: ``Database``/``databases``
+  is ``database[]`` (``Database``/``databases``
   are rejected with "JobRequest.Job.Database required").
 - "off": resolver disabled.
 
-IMPORTANT (empirically established 2026-10-20 against foldseek 9-427df8a):
+IMPORTANT (established empirically against foldseek 9-427df8a):
 foldseek 3Di search consumes STRUCTURE input — ``createdb`` on a PDB
 computes the 3Di encoding internally and **rejects FASTA input outright**
 ("No structures found in given input"). There is no supported path that
-takes a 3Di letter string (and the pipeline's tdi generator additionally
-passes encode_atoms args in the wrong order — see ledger; that signature is
+takes a 3Di letter string (the 3Di signature of the tdi generator is
 NOT consumed here). The resolver therefore accepts ``ca_only_pdb``
 signatures and hands the raw structure text to foldseek / the REST server,
 mirroring the AlphaFind resolver. Proven in-pod: 1CRN ->
@@ -98,8 +97,8 @@ class Foldseek3DiResolver(IdentifierResolver):
         """Check if the foldseek executable is available.
 
         Uses the ``version`` subcommand — foldseek has no ``--version`` flag
-        (rc=1, "Did you mean convertalis"; empirically verified on the
-        9-427df8a static build while gating the v3.138 image).
+        (rc=1, "Did you mean convertalis"; verified on the
+        9-427df8a static build).
         """
         try:
             result = subprocess.run(
@@ -170,7 +169,7 @@ class Foldseek3DiResolver(IdentifierResolver):
         return results
 
     def _remote_or_error(self, signature: str) -> list[tuple[str, float]]:
-        """GitHub #39: a failed remote search (None) is an error, not zero hits."""
+        """A failed remote search (None) is an error, not zero hits."""
         results = self._remote_search(signature)
         if results is None:
             self._last_error = "foldseek_remote_failed"
@@ -207,7 +206,7 @@ class Foldseek3DiResolver(IdentifierResolver):
                 logger.error(f"Foldseek createdb failed: {(createdb.stderr or '')[-300:]}")
                 return None
 
-            # 2026-11-23: killed when the run is cancelled (cancellation.py)
+            # Killed when the run is cancelled (cancellation.py)
             from ...cancellation import run_subprocess
             search = run_subprocess(
                 [exe, "search", query_db, self._db_path, result_db, tmp_dir,
@@ -276,7 +275,7 @@ class Foldseek3DiResolver(IdentifierResolver):
         """Submit a structure (3diaa mode) to the foldseek REST server.
 
         The server computes the 3Di encoding from the uploaded structure —
-        proven 2026-10-19-20 with a crambin PDB returning
+        demonstrated with a crambin PDB returning
         AF-P01542-F1-model_v6 (seqId 0.978).
 
         Returns:
@@ -327,7 +326,7 @@ class Foldseek3DiResolver(IdentifierResolver):
     def _parse_rest_result(self, payload: dict) -> list[tuple[str, float]]:
         """Parse the REST /result payload into (UniProt acc, 0-100) tuples.
 
-        Verified live payload shape (2026-10-20, structuresearch mode):
+        Payload shape (structuresearch mode):
         ``results[i].alignments`` is a list PER QUERY of alignment dicts
         with keys ``target``, ``seqId``, ``eval``, ``alnLength``, etc.
 
@@ -399,7 +398,7 @@ class FoldseekPDBResolver(Foldseek3DiResolver):
             return self._local_search(signature, working_directory) or []
         except Exception as exc:  # a resolver must never kill a run
             logger.warning(f"Foldseek PDB search raised: {exc}")
-            self._last_error = f"foldseek_pdb_failed: {exc}"  # GitHub #39
+            self._last_error = f"foldseek_pdb_failed: {exc}"
             return []
 
     def _parse_m8(self, m8_path: str) -> list[tuple[str, float]]:

@@ -82,9 +82,9 @@ def get_deferred_resolvers(config: RunConfig) -> list[IdentifierResolver]:
     """The default resolvers named in deferred_resolvers (second pass only)
     that are switched on for identity or similarity.
 
-    2026-11-21 (mdval audit item 3): disabled ones (nr/nt/core_nt outside
-    Deep search) were returned too, so every balanced run logged "skips
-    blast_nr_protein (exact match already found)" and wrote
+    Disabled ones (nr/nt/core_nt outside Deep search) are left out;
+    otherwise every balanced run would log "skips
+    blast_nr_protein (exact match already found)" and write
     identification/_meta/skipped_deferred for databases it never searches."""
     names = deferred_resolver_names(config)
     if not names:
@@ -137,7 +137,7 @@ def get_default_resolvers(config: RunConfig, include_deferred: bool = False) -> 
             )
     resolvers.append(FormulaResolver(config))
     # ChEMBL exact-formula fallback: only meaningful while PubChem is
-    # cluster-blocked; gated on config flag or VALIDATION_SKIP_PUG.
+    # blocked; gated on config flag or VALIDATION_SKIP_PUG.
     import os as _os
     if getattr(config.identifiers, "formula_chembl", False) or _os.environ.get("VALIDATION_SKIP_PUG"):
         resolvers.append(FormulaChEMBLResolver(config))
@@ -146,7 +146,7 @@ def get_default_resolvers(config: RunConfig, include_deferred: bool = False) -> 
     # Phase 3 resolvers (macromolecule identifiers)
     resolvers.append(BLASTResolverPDBAA(config))
     resolvers.append(BLASTResolverPDBNT(config))
-    # 2026-11-22: dc-megablast vs pdbnt, N-aware identity (modified bases)
+    # dc-megablast vs pdbnt, N-aware identity (modified bases)
     resolvers.append(BLASTResolverPDBNTDC(config))
     resolvers.append(BLASTResolverUNIPROT(config))
     resolvers.append(BLASTResolverNR(config))

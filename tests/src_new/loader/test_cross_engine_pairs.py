@@ -1,8 +1,8 @@
-"""dm1 audit (L3/L4/L5): a topology with another engine's trajectory loads
-natively (dm1 rewrote frame 0 outside BioID: plan v8), NAMD binary .coor
-pairs with its .psf, and with several systems in one deposit the topology /
-trajectory pair whose atom counts agree is used, not the alphabetically
-first (BrafDimer.prmtop + BrafMonomer.nc, Cx46.psf + Cx50.dcd)."""
+"""A topology with another engine's trajectory loads natively, NAMD
+binary .coor pairs with its .psf, and with several systems in one deposit
+the topology / trajectory pair whose atom counts agree is used, not the
+alphabetically first (BrafDimer.prmtop + BrafMonomer.nc, Cx46.psf +
+Cx50.dcd)."""
 from __future__ import annotations
 
 import shutil
@@ -12,7 +12,7 @@ import pytest
 
 mda = pytest.importorskip("MDAnalysis")
 
-from tests.src_new.loader.test_chainless_topology_w31 import _run_results  # noqa: E402
+from tests.src_new.loader.test_chainless_topology import _run_results  # noqa: E402
 
 DATA = Path(__file__).resolve().parents[2] / "data" / "charmm_psf_pdb"
 

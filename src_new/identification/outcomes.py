@@ -5,7 +5,7 @@ nucleic acid, which RCSB cannot search; an mmCIF polymer search given a small
 molecule) reports a reason
 string through the same error channel as a real failure (HTTP error,
 timeout, exception). Shown as `identifier_resolver_failed` warnings they
-were most of all warnings and taught users to ignore warnings (2026-11-17).
+would make up most of all warnings and teach users to ignore warnings.
 
 New runs record them under identification/_meta/not_applicable/<segment>
 instead of as warnings; readers of older runs drop the same entries with
@@ -20,7 +20,7 @@ NOT_APPLICABLE_REASONS = (
     "na_mode_unsupported",          # pdb_struct.py, mmcif.py: no RCSB structure search for pure nucleic acids
     "no_polymer_payload",           # mmcif.py: small molecule, no polymer to search
     "H-family not applicable",      # hfamily.py: formula without hydrogen
-    # 2026-11-21 (mdval audit item 6): queries no service could answer
+    # Queries no service could answer
     "invalid_valence",              # idsm.py, chembl.py, pubchem.py: SMILES with an impossible valence
     "query_too_large",              # pdb_struct.py, mmcif.py: a chain above RCSB's size limit even after splitting
 )
@@ -43,17 +43,17 @@ def user_warnings(warnings: Any) -> list:
     return [w for w in (warnings or []) if not is_not_applicable_warning(w)]
 
 
-# -- why a lookup failed (2026-11-18) ------------------------------------------
+# -- why a lookup failed ------------------------------------------
 # One classification for the service measurements (service_stats.py), the
 # "incomplete run" flag and automatic retries. Retryable = another attempt
 # later can succeed: the remote service was down, busy or slow, or the stage
 # ran out of time. A local BLAST/Foldseek timeout is not retryable (it would
 # time out again), nor is a rejected query.
-# 2026-11-21 (mdval audit item 6): a query the service rejects as malformed
+# A query the service rejects as malformed
 # is "rejected", checked before the HTTP status: IDSM says QueryBadFormed /
 # "too high atom valence", PubChem 400 PUGREST.BadRequest and ChEMBL 500
-# "Problem standardizing the query molecule", which used to count as an
-# outage and made the run incomplete and retried.
+# "Problem standardizing the query molecule", which would otherwise count as an
+# outage and make the run incomplete and retried.
 
 RETRYABLE = frozenset({"rate_limited", "server_error", "timeout", "connection", "budget"})
 

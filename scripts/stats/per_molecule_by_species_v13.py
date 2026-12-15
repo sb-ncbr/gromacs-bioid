@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Per-UNIQUE-MOLECULE statistics, v13 audit-heal era.
+"""Per-UNIQUE-MOLECULE statistics, v13.
 
 Aggregates every (entry, segment) into species-level rows keyed by the
 strongest identity signature available:

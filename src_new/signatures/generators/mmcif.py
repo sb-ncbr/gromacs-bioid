@@ -16,7 +16,7 @@ from ..base import SignatureGenerator
 logger = logging.getLogger("base")
 
 
-#: GitHub #17: _atom_site columns of the fallback writer, in row order.
+#: _atom_site columns of the fallback writer, in row order.
 #: The original ten columns keep their positions (identification/resolvers/
 #: mmcif.py reads the residue name as the 4th token).
 _ATOM_SITE_COLUMNS = (
@@ -80,12 +80,12 @@ class MmCifGenerator(SignatureGenerator):
         """Generate mmCIF directly from atom attributes when write() is unavailable."""
         lines = ["data_mock", ""]
         lines.append("loop_")
-        # GitHub #17: the full PDBx column set. Without label_alt_id and
+        # The full PDBx column set. Without label_alt_id and
         # pdbx_PDB_model_num gemmi read the loop as 0 models / 0 atoms, so
         # every mmcif-routed hit failed TM-score verification.
         lines.extend(f"_atom_site.{c}" for c in _ATOM_SITE_COLUMNS)
         
-        # B-07 (red-team 4.3): fragment.atoms.<attr> materializes an N-length
+        # Fragment.atoms.<attr> materializes an N-length
         # array per access; hoisting once turns the writer loop from O(N^2)
         # into O(N).
         _names = fragment.atoms.names if hasattr(fragment.atoms, 'names') else None

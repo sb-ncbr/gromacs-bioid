@@ -44,7 +44,7 @@ def _seqcache_read(accession: str) -> str | None:
 def _seqcache_write(accession: str, sequence: str) -> None:
     if not sequence:
         return
-    # reviewer fix (c13 re-check): atomic write (unique tmp + os.replace).
+    # Atomic write (unique tmp + os.replace).
     # Two threads in one pod can concurrently read a half-written cache
     # file - a silently truncated sequence would produce a wrong S.
     try:
@@ -63,8 +63,8 @@ def _blastdbcmd_sequence(accession: str) -> str | None:
 
     Returns None if absent everywhere or if lookup itself fails — absence from
     the local DBs is not "no sequence", it just defers to REST.
-    Coverage evidence (397-sample, v3.143-b13 image): 6,975/6,975 distinct
-    UniProt accessions resolve from the swissprot DB alone.
+    In a large sample, all distinct UniProt accessions resolved from the
+    swissprot DB alone.
     """
     for db in (_SWISSPROT_DB, _NR_DB):
         try:
@@ -297,7 +297,7 @@ class SequenceSignatureFetcher(SignatureFetcher):
                 delay *= 2
                 continue
             if transient:
-                # reviewer fix (c13 re-check): EVERY 5xx and 429 is
+                # EVERY 5xx and 429 is
                 # transient - a 504 must never be memoized as a definitive
                 # None miss.
                 logger.warning(f"UniProt {uniprot_id} fetch FASTA failed: HTTP {r.status_code}")
@@ -317,12 +317,10 @@ class SequenceSignatureFetcher(SignatureFetcher):
     def _fetch_alphafold(self, alphafold_id: str) -> str | None:
         """Fetch sequence for an AlphaFold identifier (via UniProt).
 
-        (v3.142) AlphaFind emits BARE UniProt accessions as identifiers
-        (live probe 2026-10-19, see structure_fetcher._alphafold_accession);
-        the previous strict "AF-<ACC>-F1-model_vN" parsing returned None for
-        every real-world hit of that kind — corpus census: 9,161 ALPHAFOLD_ID
-        rows, 0 verified / 0 worker scores / 0 annotation (total coverage
-        hole). Accept both forms; a v4/v6 model's sequence is the UniProt
+        AlphaFind emits BARE UniProt accessions as identifiers
+        (see structure_fetcher._alphafold_accession); strict
+        "AF-<ACC>-F1-model_vN" parsing would return None for
+        every real-world hit of that kind. Accept both forms; a v4/v6 model's sequence is the UniProt
         canonical sequence either way. Only a malformed AF- wrapper is truly
         unusable.
         """

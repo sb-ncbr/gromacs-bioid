@@ -1,6 +1,5 @@
 /**
- * Display labels and static maps (bioid_ui_handoff/COPY.md §1, §2.6, §3.1;
- * DATA.md §2 database labels).
+ * Display labels and static maps.
  */
 import type { MoleculeKind } from "./types";
 
@@ -41,7 +40,7 @@ export const KIND_MAP: Record<string, MoleculeKind> = {
   unknown: "unknown",
 };
 
-/** Kind → group header wording (COPY.md §2.3). */
+/** Kind → group header wording. */
 export const KIND_GROUP_LABELS: Record<MoleculeKind, string> = {
   protein: "Proteins",
   nucleic: "Nucleic acids",
@@ -63,7 +62,7 @@ export const KIND_LABELS: Record<MoleculeKind, string> = {
   water: "water",
 };
 
-/** Input format display map (DATA.md §2). */
+/** Input format display map. */
 export const FORMAT_LABELS: Record<string, string> = {
   gromacs: "GROMACS",
   amber: "AMBER",
@@ -75,7 +74,7 @@ export const FORMAT_LABELS: Record<string, string> = {
   tng: "TNG",
 };
 
-/** The six user-facing pipeline steps (COPY.md §2.1 step labels). */
+/** The six user-facing pipeline steps. */
 export const STAGE_LABELS: Record<string, string> = {
   read: "Read files",
   find: "Find molecules",
@@ -86,12 +85,12 @@ export const STAGE_LABELS: Record<string, string> = {
 };
 
 /**
- * Resolver/service prefix → display name (COPY.md §3.1). Order matters:
+ * Resolver/service prefix → display name. Order matters:
  * first matching rule wins. Anything unmatched renders as "A database".
  */
 export const SERVICE_LABELS: { pattern: RegExp; label: string }[] = [
   { pattern: /^blast_nr_protein/, label: "NCBI nr protein" },
-  // swissprot IS UniProtKB; maps to the approved "UniProt" label (no new copy).
+  // swissprot IS UniProtKB; maps to the "UniProt" label.
   { pattern: /uniprot|swissprot/i, label: "UniProt" },
   { pattern: /^(pdb_|rcsb_)/, label: "PDB" },
   { pattern: /^(alphafind|alphafold)/, label: "AlphaFold DB" },

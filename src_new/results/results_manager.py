@@ -32,7 +32,7 @@ def _convert_paths_to_strings(obj):
 
 
 def _code_version() -> str:
-    """Code version stamp for results.json (bughunt verify §5).
+    """Code version stamp for results.json .
 
     Precedence: BAT3_CODE_VERSION env (baked into deployments at rollout
     time, e.g. the git commit the image was built from), then the git
@@ -57,7 +57,7 @@ def _code_version() -> str:
 
 
 class ResultsManager:
-    # W3 A6 (BH-047): minimum wall-clock spacing between real writes
+    # Minimum wall-clock spacing between real writes
     # while a deferred-save window is active (bounded O(1) saves/stage).
     _MIN_SAVE_INTERVAL_S = 10.0
 
@@ -69,7 +69,7 @@ class ResultsManager:
         self._defer_interval_s = self._MIN_SAVE_INTERVAL_S
         self._save_dirty = False
         self._last_save_mono = 0.0
-        # 2026-11-23: a results.json that existed when loaded and is gone now
+        # A results.json that existed when loaded and is gone now
         # belongs to a deleted run: never write it again (atomic_write_json
         # would recreate the run directory, leaving a half run behind).
         self._loaded_existing = self.path.exists()
@@ -212,10 +212,10 @@ class ResultsManager:
     def _save(self) -> None:
         """Save the payload atomically.
 
-        W3 A6 (BH-047): inside a deferred_saves() window writes are
+        Inside a deferred_saves() window writes are
         throttled to at most one per interval (the payload mutation stays
-        in memory; F14's merge loop otherwise rewrote a 10 MB file 41.6k
-        times). Outside a window the write is synchronous - the API/UI
+        in memory; a merge loop would otherwise rewrite a 10 MB file tens of
+        thousands of times). Outside a window the write is synchronous - the API/UI
         and the duplicate-execution guard read results.json promptly.
         atomic_write_json sanitizes+copies the trailer itself, so no
         extra deepcopy here (that copy was the other half of the O(N^2)).
@@ -231,7 +231,7 @@ class ResultsManager:
             self._payload["updated_at"] = _now_iso()
             # Path->str converter rebuilds the container layers as it
             # walks (and atomic_write_json re-sanitizes); the previous
-            # extra copy.deepcopy of a 10 MB payload was half of BH-047.
+            # extra copy.deepcopy of a 10 MB payload was a large part of the cost.
             atomic_write_json(self.path, _convert_paths_to_strings(self._payload))
             self._last_save_mono = time.monotonic()
             self._save_dirty = False
@@ -239,7 +239,7 @@ class ResultsManager:
     @contextmanager
     def deferred_saves(self, min_interval_s: float | None = None):
         """Batch mode for stage merge loops (analyze/signatures/identify/
-        verify, W3 A6): flush at most once per `min_interval_s`
+        verify): flush at most once per `min_interval_s`
         (default 10 s) and once more at window exit. Nest-safe; each exit
         flushes pending changes.
         """
@@ -296,7 +296,7 @@ class ResultsManager:
         
         # Initialize tasks from definitions. Preserve persisted per-step state
         # (success/skipped/running) so the executor's PIPELINE_RESUME_STAGES
-        # skip check works across restarts (F-03); only previously unseen steps
+        # skip check works across restarts; only previously unseen steps
         # get a fresh "pending" entry.
         for definition in definitions:
             step_id = definition.get("step_id") or definition.get("task_id")
@@ -374,10 +374,10 @@ class ResultsManager:
         self._payload["critical_errors"].append(error)
         self._save()
     
-    #: dm1 audit (I3): log records are persisted at most this often. Each one
+    #: Log records are persisted at most this often. Each one
     #: used to rewrite results.json synchronously; 28k per-chain warnings on an
     #: 11 MB payload kept identify_molecules "running" for 2.5 h past every
-    #: stage deadline (zenodo/240735, 3604139, 3634884). Status changes,
+    #: stage deadline. Status changes,
     #: progress and artifacts still save at once, and carry pending events.
     _LOG_EVENT_SAVE_INTERVAL_S = 5.0
 
@@ -481,7 +481,7 @@ class ResultsManager:
     def run_id(self) -> str:
         """Run id from the pipeline section ('' when unset).
 
-        W3 BH-053: the run-scoped DBO ladder budget (and anything else
+        The run-scoped DBO ladder budget (and anything else
         per-run in shared interpreter state) is keyed by this."""
         return (self._payload.get("pipeline") or {}).get("run_id") or ""
 
@@ -495,7 +495,7 @@ class ResultsManager:
         """Set pipeline final status and finished_at timestamp."""
         self._payload["pipeline"]["status"] = status
         if status == "success":
-            # 2026-11-21 (mdval audit item 7): status stays "success";
+            # Status stays "success";
             # pipeline.completeness / partial_stages say whether a stage ran
             # out of time or remote lookups failed (completeness.py).
             try:

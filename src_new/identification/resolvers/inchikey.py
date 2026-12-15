@@ -115,8 +115,8 @@ class InchiKeySelfResolver(IdentifierResolver):
     """Offline identity pass-through: an InChIKey signature is itself the
     identity candidate (PUB-dead-proof).
 
-    Since 2026-09-12 PubChem is cluster-blocked (503), and the InChIKey->CID
-    reverse lookups (PUG, IDSM thin SPARQL) return nothing from the cluster.
+    When PubChem is blocked (503) from the deployment network, the InChIKey->CID
+    reverse lookups (PUG, IDSM thin SPARQL) return nothing.
     But simulation ligand segments already carry the InChIKey itself; making
     it a first-class identity candidate lets verification fetch its structure
     via the cactus-first chain (NFS cache -> cactus 200-OK) and judge the exact
@@ -170,9 +170,9 @@ def _sparql_reverse_lookup(
         '?c <http://semanticscience.org/resource/SIO_000008> ?d . '
         '?d a ?t . FILTER(CONTAINS(STR(?t), "InChIKey")) '
         '?d <http://semanticscience.org/resource/SIO_000300> ?v . '
-        # v3.143 (red-team C-05): was the plain string '}} LIMIT 2' — a
-        # literal double brace; IDSM answered HTTP 400 to every call and the
-        # PUG->IDSM fallback channel has been dead since introduction.
+        # Not the plain string '}} LIMIT 2': a
+        # literal double brace makes IDSM answer HTTP 400 to every call and
+        # kills the PUG->IDSM fallback channel.
         f'FILTER(?v = "{inchikey_variant}") '
         '} LIMIT 2'
     )

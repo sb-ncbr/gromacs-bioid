@@ -107,8 +107,8 @@ class TestSequenceWorker:
 
         Patch the shared alignment helper to explode if called; a pair whose
         length product exceeds MAX_ALIGN_MATRIX_CELLS must return None
-        without it. (Batch-4 5.2: the aligner lives in
-        verification/alignment.py — target updated, intent unchanged.)
+        without it. (The aligner lives in
+        verification/alignment.py.)
         """
         worker = SequenceVerificationWorker()
         huge_a = "A" * 6000
@@ -123,9 +123,9 @@ class TestSequenceWorker:
     def test_sequence_worker_no_count_materialization(self) -> None:
         """len(alignments) must never be requested (count-overflow pathology).
 
-        Batch-4 5.2: the aligner lives in verification/alignment.py as the
-        configured module-level _ALIGNER_AA — target updated, intent
-        unchanged (next(iter(...)) only, no len()/bool()).
+        The aligner lives in verification/alignment.py as the
+        configured module-level _ALIGNER_AA (next(iter(...)) only, no
+        len()/bool()).
         """
         worker = SequenceVerificationWorker()
         seq = "MVLSPADKTNVKAAWGKVGAHAGEYGAEALERMFLSFPTTKTYFPHF"
@@ -176,7 +176,7 @@ class TestSequenceWorker:
     
     def test_sequence_worker_pairwise_aligner_used(self) -> None:
         """Test that Biopython's PairwiseAligner (not deprecated pairwise2)
-        backs the alignment. Batch-4 5.2: the aligner lives in
+        backs the alignment. The aligner lives in
         verification/alignment.py as module-level _ALIGNER_AA.
         """
         worker = SequenceVerificationWorker()
@@ -275,8 +275,8 @@ class TestStructureWorker:
     def test_structure_worker_different_pdb(self, minimal_pdb) -> None:
         """Same-length variant with a mutated residue scores below 80.
 
-        Batch-4 5.2 note: this fixture used to delete SER and relied on the
-        old global-alignment length dilution (66.7). Under D-01 semantics a
+        Note: this fixture used to delete SER and relied on the
+        old global-alignment length dilution (66.7). With local alignment a
         perfect 2-residue fragment of the reference IS a perfect match
         (coverage 1.0), so the intent — "a genuinely different sequence
         scores lower" — is preserved by mutating GLY->LEU instead:
@@ -323,12 +323,12 @@ END
     
     def test_structure_worker_pairwise_aligner_used(self, minimal_pdb) -> None:
         """Test that PairwiseAligner (not deprecated pairwise2) backs the
-        sequence proxy. Batch-4 5.2: the proxy uses the shared helper in
-        verification/alignment.py — target updated, intent unchanged.
+        sequence proxy. The proxy uses the shared helper in
+        verification/alignment.py.
         """
         worker = StructureVerificationWorker()
 
-        # v3.138 note: the tm_align path is functional now, so force the fallback
+        # Note: the tm_align path is functional now, so force the fallback
         # condition explicitly instead of relying on it failing silently.
         mock_aligner = MagicMock()
         mock_alignment = MagicMock()

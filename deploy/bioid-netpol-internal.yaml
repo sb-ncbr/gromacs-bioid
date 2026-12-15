@@ -1,14 +1,14 @@
-# NetworkPolicies, stage 1 (GitHub #55): BioID's internal services accept
+# NetworkPolicies, stage 1: BioID's internal services accept
 # connections only from their known clients. Ingress only; egress comes later.
-#   kubectl -n ceitec-biodata-ns apply -f deploy/bioid-netpol-internal.yaml
-# Undo: kubectl -n ceitec-biodata-ns delete -f deploy/bioid-netpol-internal.yaml
+#   kubectl -n <namespace> apply -f deploy/bioid-netpol-internal.yaml
+# Undo: kubectl -n <namespace> delete -f deploy/bioid-netpol-internal.yaml
 #
 # Each policy selects one BioID service by its `app` label; other teams' pods
 # in this shared namespace are not selected and keep their behaviour. The CNI
 # is Calico, which enforces these. Not affected: `kubectl exec` (release.sh
 # reads queue lengths that way), kubelet probes, and the NFS/PVC mounts.
 #
-# Clients (2026-12-02 inventory of the live env):
+# Clients:
 #   bat3-redis         broker: API, the worker pools
 #   bioid-cache-redis  shared cache: API, the worker pools
 #   bioid-blast-*      search services: the worker pools, API (/health on the admin page)

@@ -1,6 +1,6 @@
-"""A4 tests: canonical salvage of charge-spam-corrupted generator molecules.
+"""Canonical salvage of charge-spam-corrupted generator molecules.
 
-Root cause (S0-OQ-2, 525/525 explicit_valence): _fragment_to_rdkit_atoms marks
+Root cause (explicit_valence failures): _fragment_to_rdkit_atoms marks
 every atom NoImplicit and topology carries no charge data, so formal charges
 in the built molecule are ALL DetermineBondOrders compensation artifacts.
 When the partial sanitize fails, the generator used to emit the unsanitized
@@ -10,8 +10,8 @@ kekulize, the documented freeze hazard) and emits the canonical neutral-parent
 SMILES. Success path of the generator is NOT touched (identification
 resolvers consume it byte-identically).
 
-Fixtures: first 20 raw_smiles rows from the real 525-row case file
-(/data/validation/sigstage/casefiles/S0-OQ-2_unparseable.jsonl).
+Fixtures: first 20 raw_smiles rows from a real case file of unparseable
+generator output.
 """
 import json
 import os
@@ -67,7 +67,7 @@ def test_salvage_525_class_reparses_clean(gen, entry_id, raw):
 
 @pytest.mark.parametrize("entry_id,raw", _case_strings()[:3])
 def test_salvage_consumable_by_skeleton_pipeline(gen, entry_id, raw):
-    """The exact consumer that failed in OQ-2: skeletize.from_smiles."""
+    """The exact consumer that failed before: skeletize.from_smiles."""
     from src_new.signatures.skeletize import from_smiles, skeleton_fp
     mol = _parse_unsanitized(raw)
     out = gen._canonicalize_for_roundtrip(mol)

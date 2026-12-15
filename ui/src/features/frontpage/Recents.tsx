@@ -47,7 +47,7 @@ interface RunItem {
   input_kind?: string | null;
   run_name?: string | null;
   creator_ip?: string | null;
-  /** 2026-11-21: complete | partial | incomplete (null until success) */
+  /** complete | partial | incomplete (null until success) */
   completeness?: string | null;
   partial_stages?: string[];
 }

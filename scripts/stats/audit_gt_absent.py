@@ -2,7 +2,7 @@
 """Drill: why do live organic-inch GT annotations land in gt_absent?
 
 For each live entry's organic inchikey GT with best candidate sim < 0.5:
-- compare GT skeleton-FP vs every segment's skeleton_fp signature (F7 currency)
+- compare GT skeleton-FP vs every segment's skeleton_fp signature (same currency as the verification gate)
 - check formula deltas (adduct/salt hints)
 - check whether GT is in the mirror at all (coverage)
 - check full hit list (beyond top-50 window) for identity

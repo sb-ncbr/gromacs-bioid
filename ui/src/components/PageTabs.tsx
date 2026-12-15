@@ -1,6 +1,5 @@
 /**
- * Conventional underlined tabs attached to their content (UI pass
- * 2026-11-30): the design system's Tabs (Radix: arrow keys, tabpanel
+ * Conventional underlined tabs attached to their content: the design system's Tabs (Radix: arrow keys, tabpanel
  * wiring) restyled from its segmented pill into a tab bar.
  */
 import type { ComponentProps } from "react";

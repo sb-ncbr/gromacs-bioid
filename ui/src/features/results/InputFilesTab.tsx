@@ -1,5 +1,5 @@
 /**
- * Input & parsing (UI pass 2026-12-01): one view of what was uploaded and
+ * Input & parsing: one view of what was uploaded and
  * how it was read: the engine and outcome in one line, then each uploaded
  * file with the part it played (technical/loadingModel.ts), then the
  * strategies tried before the one that worked and any loading warnings.

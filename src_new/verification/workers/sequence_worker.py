@@ -8,7 +8,7 @@ from ..base import VerificationWorker
 from ..models import VerificationScore, ref_seq_sha1
 from ..fetchers.sequence_fetcher import SequenceSignatureFetcher
 from ..alignment import local_identity_coverage
-from .structure_worker import extract_ca_chains  # D-09 structure-sig reuse
+from .structure_worker import extract_ca_chains  # structure-signature reuse
 from ...molecules.nucleic_acid import sequence_orientation_variants
 
 logger = logging.getLogger(__name__)
@@ -19,7 +19,7 @@ class SequenceVerificationWorker(VerificationWorker):
     
     SUPPORTED_IDENT_TYPES = {"PDB_ID", "UNIPROT_ID", "ALPHAFOLD_ID", "NR_ID", "SWISSPROT_ID", "NT_ID", "CORE_NT_ID"}
     
-    # Red-team batch-4 (D-09): UniProt-family identifiers arriving on
+    # UniProt-family identifiers arriving on
     # STRUCTURE signatures (Foldseek emits ca_only_pdb/mmcif-style rows
     # whose object_id is a UniProt accession) have no structure worker — it
     # serves PDB/AlphaFold-family types whose fetchers supply 3D models.
@@ -38,8 +38,8 @@ class SequenceVerificationWorker(VerificationWorker):
                 and ident_type in self._SEQ_FROM_STRUCTURE_IDENTS)
     
     # DP-matrix cell cap for alignment (lenA * lenB). Above this the pairwise
-    # enumeration/matrix gets pathological (titin-vs-titin class pairs were
-    # observed burning hours per call in production; see wave-3 postmortem).
+    # enumeration/matrix gets pathological (titin-vs-titin class pairs can
+    # burn hours per call).
     # 25M cells covers all sane protein/PDB entity pairs (5k x 5k).
     MAX_ALIGN_MATRIX_CELLS = 25_000_000
 
@@ -47,11 +47,11 @@ class SequenceVerificationWorker(VerificationWorker):
                                  is_nucleotide: bool | None = None) -> VerificationScore | None:
         """Compute alignment score between query and canonical sequence.
 
-        Red-team batch-4 (D-01): local BLOSUM62 alignment via the shared
+        Local BLOSUM62 alignment via the shared
         helper (verification/alignment.py). Score = identity * coverage;
-        both raw numbers are persisted in details. The old global alignment
-        diluted length differences (correct full-length entries scored below
-        random sequences) and reported coverage == 1.0 by construction.
+        both raw numbers are persisted in details. A global alignment
+        would dilute length differences (correct full-length entries would score
+        below random sequences) and report coverage == 1.0 by construction.
 
         Args:
             signature: The query sequence.
@@ -86,7 +86,7 @@ class SequenceVerificationWorker(VerificationWorker):
                 details={
                     "alignment_identity": round(identity * 100.0, 2),
                     "query_coverage": round(coverage * 100.0, 2),
-                    # D-06: equivalence classes are keyed on the reference
+                    # Equivalence classes are keyed on the reference
                     # content that produced this score (best-matching
                     # candidate at the caller's multi-entity loop).
                     "ref_seq_sha1": ref_seq_sha1(canonical_signature),
@@ -147,7 +147,7 @@ class SequenceVerificationWorker(VerificationWorker):
         if canonical_signature is None:
             return None
 
-        # Red-team batch-4 (D-09): a STRUCTURE signature carrying a
+        # A STRUCTURE signature carrying a
         # UniProt-family record (Foldseek ca_only_pdb/mmcif) — extract the
         # CA-trace sequence and compare it against the fetched FASTA.
         if signature_type and signature_type.lower() in self._STRUCTURE_SIGNATURE_TYPES:
@@ -158,7 +158,7 @@ class SequenceVerificationWorker(VerificationWorker):
             if not signature:
                 return None
 
-        # Wave-7 C1: duplex NA orientation is unconstrained at generation
+        # Duplex NA orientation is unconstrained at generation
         # time, so nucleotide queries score all orientation variants.
         try_revcomp = (
             signature_type is not None and "nucleotide" in signature_type.lower()

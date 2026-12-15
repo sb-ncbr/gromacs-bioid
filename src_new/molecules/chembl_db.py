@@ -1,4 +1,4 @@
-"""Read-only access to a built local ChEMBL mirror DB (OQ-11).
+"""Read-only access to a built local ChEMBL mirror DB.
 
 Mirrors the PubChemDB idiom (lazy, immutable, read-only connect; thread-safe
 via lock; exists() for auto-degrade wiring). The DB is derived from the EBI
@@ -6,7 +6,7 @@ ChEMBL sqlite dump; v1 carries exactly one lookup surface:
 
     formula -> [CHEMBL_ID]  (exact full_molformula match, ascending numeric)
 
-Schema (built by the OQ-11 builder script):
+Schema (built by the mirror builder script):
 
     CREATE TABLE chembl_compounds (
         chembl_id TEXT PRIMARY KEY,     -- e.g. 'CHEMBL113'

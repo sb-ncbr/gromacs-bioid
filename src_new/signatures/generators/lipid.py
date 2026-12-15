@@ -19,9 +19,9 @@ logger = logging.getLogger("base")
 
 
 
-# B-15 (red-team 4.9): AMBER Lipid14/17/21 split a lipid into one head
+# AMBER Lipid14/17/21 split a lipid into one head
 # residue (PC/PE/PG/PS) and two tail residues named by the fatty acid.
-# (2026-11-21: moved to molecules/lipid_names, the typing uses them too)
+# (defined in molecules/lipid_names, the typing uses them too)
 _LIPID21_HEADS = LIPID21_HEADS
 _LIPID21_TAILS = LIPID21_TAIL_CHAINS
 
@@ -55,7 +55,7 @@ class LipidShorthandGenerator(SignatureGenerator):
         fragment: AtomGroup,
         facade: LoadedUniverse,
     ) -> bool:
-        # 2026-11-21 (mdval audit item 8b): a coarse-grained lipid has no
+        # A coarse-grained lipid has no
         # atoms to verify a LIPID MAPS structure against (every candidate
         # was rejected, fingerprint_unavailable) — its Martini name is
         # carried as a by-name lead instead (fragment_store).
@@ -69,11 +69,11 @@ class LipidShorthandGenerator(SignatureGenerator):
         fragment: AtomGroup,
         facade: LoadedUniverse,
     ) -> str:
-        # all-atom names (2026-11-21, mdval audit item 4: ~200 CHARMM36 /
+        # all-atom names (~200 CHARMM36 /
         # CHARMM-GUI / Slipids names from molecules/lipid_names)
         ff_maps = LIPID_FORCEFIELD_MAPS.get("charmm36", {})
         
-        # B-15: keep the multiset — Lipid21 splits repeat tail residues
+        # Keep the multiset — Lipid21 splits repeat tail residues
         # (PC + PA + PA), a set() would collapse them
         resnames = list(fragment.residues.resnames)
         
@@ -82,7 +82,7 @@ class LipidShorthandGenerator(SignatureGenerator):
             resname = resnames[0].upper()
             if resname in ff_maps:
                 return ff_maps[resname]
-            # GitHub #16: DAG/TAG/CE names, only for the exact species
+            # DAG/TAG/CE names, only for the exact species
             composition, _n = LoadedUniverse._real_composition(fragment.atoms)
             neutral = neutral_glycerolipid_shorthand(resname, composition)
             if neutral:
@@ -98,12 +98,12 @@ class LipidShorthandGenerator(SignatureGenerator):
             if len(shorthands) == 1:
                 return shorthands.pop()
 
-            # B-15: AMBER Lipid21 head+tail split compositions
+            # AMBER Lipid21 head+tail split compositions
             composed = _lipid21_composition(resnames)
             if composed:
                 return composed
 
-        # B-15: unmapped lipids used to emit the literal "LIPID", which the
+        # Unmapped lipids used to emit the literal "LIPID", which the
         # resolver shipped verbatim to lipidmaps.org (always a miss) —
         # degrade with a reason (None) instead
         logger.debug("lipid_shorthand: no mapping for resnames %s", resnames)

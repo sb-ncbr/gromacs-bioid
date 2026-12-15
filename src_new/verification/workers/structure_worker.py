@@ -18,9 +18,9 @@ logger = logging.getLogger(__name__)
 
 
 # Try to import tmtools, fall back to sequence-based comparison if not available.
-# NOTE (v3.138): `from tmtools import tmscore` used to bind the tmtools
-# *submodule* (not a callable), so this worker silently fell back to the
-# sequence proxy in every environment where tmtools was installed. The real
+# NOTE: `from tmtools import tmscore` would bind the tmtools
+# *submodule* (not a callable), so the worker would silently fall back to the
+# sequence proxy wherever tmtools is installed. The real
 # entry point is tm_align(x, y, seqx, seqy) — coordinates first, then
 # one-letter sequences; requires BOTH, aligned index-for-index.
 try:
@@ -31,7 +31,7 @@ except ImportError:
     tm_align = None
 
 
-# Red-team batch-4 (D-13): cap on (query chain, canonical chain) TM
+# Cap on (query chain, canonical chain) TM
 # computations per verification. Within the cap, pairs are tried in
 # sequence-similarity order; beyond it the best-matching pairs win.
 _MAX_TM_PAIRS = 16
@@ -47,13 +47,11 @@ def extract_ca_chains(
 ) -> list[tuple[str, str, np.ndarray]] | None:
     """Extract PER-CHAIN MODEL-1 CA traces via gemmi (PDB and mmCIF).
 
-    Red-team batch-4 (D-13 defect 1): the previous Bio.PDB iteration
-    walked ALL models and ALL chains into one concatenated trace, so
-    NMR ensembles and multimers became chimera alignments. gemmi also
-    auto-detects mmCIF, covering large entries that have no legacy .pdb
-    (defect 3).
+    Iterating ALL models and ALL chains into one concatenated trace would
+    turn NMR ensembles and multimers into chimera alignments. gemmi also
+    auto-detects mmCIF, covering large entries that have no legacy .pdb.
 
-    Module-level so the sequence worker can reuse it (D-09: UniProt-family
+    Module-level so the sequence worker can reuse it (UniProt-family
     hits arriving on structure signatures are verified by aligning the
     CA-trace sequence against the fetched FASTA).
 
@@ -114,7 +112,7 @@ class StructureVerificationWorker(VerificationWorker):
     SUPPORTED_SIGNATURE_TYPES = {"pdb_protein", "pdb_nucleic", "ca_only_pdb", "mmcif"}
 
     # Legacy constant retained for reference; the enforced floors live in
-    # models.SIMILARITY_FLOORS (red-team batch-4, known issue #2).
+    # models.SIMILARITY_FLOORS.
     TM_SCORE_THRESHOLD = 0.5
 
     def is_applicable(self, signature_type: str, ident_type: str) -> bool:
@@ -142,15 +140,15 @@ class StructureVerificationWorker(VerificationWorker):
 
         Returns:
             VerificationScore if verification was performed, None on any
-            failure (never a fabricated 0.0 score — red-team D-13).
+            failure (never a fabricated 0.0 score).
         """
         # Cannot verify without canonical structure
         if canonical_signature is None:
             return None
 
         try:
-            # GitHub #17: parse both structures ONCE for the TM-score and the
-            # sequence-proxy fallback (each re-parsed both and warned twice).
+            # Parse both structures ONCE for the TM-score and the
+            # sequence-proxy fallback (re-parsing in each would warn twice).
             traces = (self._extract_ca_chains(signature),
                       self._extract_ca_chains(canonical_signature))
             if not traces[0] or not traces[1]:
@@ -191,8 +189,8 @@ class StructureVerificationWorker(VerificationWorker):
     ) -> VerificationScore | None:
         """Verify using TM-score via tmtools.
 
-        Red-team batch-4 (D-13): chain pair chosen by sequence match (no
-        chimera); score normalized by the QUERY length (defect 2 — a domain
+        Chain pair chosen by sequence match (no
+        chimera); score normalized by the QUERY length (a domain
         in a complex is a perfect partial match, not a diluted one); the
         reference-normalized value is retained in details.
 
@@ -254,7 +252,7 @@ class StructureVerificationWorker(VerificationWorker):
                 "tm_query_length": len_q,
                 "tm_ref_length": len_c,
                 "tm_normalization": "query",
-                # D-06: reference-content key for equivalence classes
+                # Reference-content key for equivalence classes
                 "ref_seq_sha1": ref_seq_sha1(c_seq),
             },
         )
@@ -267,11 +265,11 @@ class StructureVerificationWorker(VerificationWorker):
     ) -> VerificationScore | None:
         """Verify using sequence alignment as a proxy for structural similarity.
 
-        Fallback when tmtools is unavailable/unsuccessful. Red-team batch-4
-        (D-13 defects 4+5): any failure returns None — a fabricated 0.0 used
-        to count as "a score" and verify the hit; and the alignment container
-        is consumed with next(iter(...)) instead of len()/[0], which
-        materialized the full combinatorial enumeration.
+        Fallback when tmtools is unavailable/unsuccessful. Any failure
+        returns None — a fabricated 0.0 would count as "a score" and verify
+        the hit; the alignment container is consumed with next(iter(...))
+        instead of len()/[0], which would materialize the full combinatorial
+        enumeration.
 
         Returns:
             VerificationScore with structure_sequence_proxy metric, or None.
@@ -289,9 +287,9 @@ class StructureVerificationWorker(VerificationWorker):
             if not seq1 or not seq2:
                 return None
 
-            # Red-team batch-4 (D-01/5.2): local BLOSUM62 alignment via the
+            # Local BLOSUM62 alignment via the
             # shared helper — identical semantics to the sequence worker
-            # (the old global mode diluted any length difference).
+            # (a global mode would dilute any length difference).
             out = local_identity_coverage(seq1, seq2)
             if out is None:
                 logger.warning("No usable local alignment for structure sequences")

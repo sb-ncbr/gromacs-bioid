@@ -1,7 +1,7 @@
-"""dm1 audit (L9): an AMBER topology MDAnalysis refuses (CHARMM-to-AMBER
-"chamber" step5_input.parm7, figshare/27176445) is read by ParmEd and loaded
-with the deposit's own coordinates. Checked here on a regular prmtop, where
-the ParmEd route must reproduce MDAnalysis' own load."""
+"""An AMBER topology MDAnalysis refuses (CHARMM-to-AMBER "chamber"
+step5_input.parm7) is read by ParmEd and loaded with the deposit's own
+coordinates. Checked here on a regular prmtop, where the ParmEd route must
+reproduce MDAnalysis' own load."""
 from pathlib import Path
 
 import pytest

@@ -7,9 +7,9 @@ from typing import Any
 
 
 def _local_bonds(atoms) -> list[tuple[int, int]]:
-    """W3.1-3 (A6): FRAGMENT-LOCAL bond indices. Universe-level indices
-    made the per-unique group key differ per physical copy, so the W3 A6
-    dedup never fired (F14 ran per-copy chemistry). Cross-fragment bond
+    """FRAGMENT-LOCAL bond indices. Universe-level indices
+    made the per-unique group key differ per physical copy, so the per-unique
+    dedup never fired (chemistry ran per copy). Cross-fragment bond
     endpoints are dropped."""
     try:
         idx_map = {int(ix): i for i, ix in enumerate(atoms.indices)}
@@ -27,7 +27,7 @@ def _local_bonds(atoms) -> list[tuple[int, int]]:
 
 
 def _stereo_tags(bonds, elements, names, positions) -> tuple:
-    """W3.1-3 (A6): cheap stereo signature — the signed tetrahedral
+    """(A6): cheap stereo signature — the signed tetrahedral
     volume at each stereocentre CANDIDATE (an atom with four distinctly
     ranked neighbours). Proper rotations/translations preserve the
     sign; reflection flips it, so R and S land in different unique
@@ -100,12 +100,12 @@ class SegmentSignatureSnapshot:
     chain_ids: list[str]
     copy_number: int
     element_composition: dict[str, int]
-    # B-18 (red-team 4.10): faithful atom->residue / chain mapping so the
+    # Faithful atom->residue / chain mapping so the
     # worker can rebuild a REAL AtomGroup (None = legacy snapshot, falls
     # back to resid-first-appearance grouping)
     atom_resindices: list[int] | None = None
     atom_chain_ids: list[str] | None = None
-    # W3.1-3 (A6): per-stereocentre signed-volume parities, local indices
+    # (A6): per-stereocentre signed-volume parities, local indices
     stereo_tags: tuple = ()
 
 
@@ -165,7 +165,7 @@ def build_signature_snapshot(
                 bonds.append((int(bond[0]), int(bond[1])))
         except Exception:
             pass
-    # W3.1-3 (A6): stereo signature from FRAGMENT-LOCAL bonds
+    # (A6): stereo signature from FRAGMENT-LOCAL bonds
     stereo_tags = _stereo_tags(_local_bonds(atoms), elements, names, positions)
     
     # Get molecule type as string

@@ -7,7 +7,7 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   name: bat3-reference-indexes-20261109
-  namespace: ceitec-biodata-ns
+  namespace: <namespace>
   labels:
     app: bat3-reference-indexes
 spec:

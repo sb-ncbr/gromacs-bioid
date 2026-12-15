@@ -253,12 +253,11 @@ def test_from_env_defaults(monkeypatch):
     monkeypatch.delenv("BAT3_RENDER_PYMOL_BIN", raising=False)
     monkeypatch.setenv("PATH", os.defpath)
     cfg = RenderConfig.from_env()
-    assert cfg.total_budget_s == 300  # W3.2 item 2: 900 -> 300 (F14 < 600 s)
+    assert cfg.total_budget_s == 300  # the default total render budget is 300 s
     assert cfg.reduced_style_at_atoms == 1_000_000
 
 
 def test_from_env_disable(monkeypatch):
-    # 2026-11-21 (mdval audit item 8c)
     monkeypatch.delenv("BAT3_RENDER_DISABLE", raising=False)
     assert RenderConfig.from_env().disabled is False
     assert RenderConfig.from_env({"BAT3_RENDER_DISABLE": "1"}).disabled is True

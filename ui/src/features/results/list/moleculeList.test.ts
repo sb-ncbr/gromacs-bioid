@@ -40,7 +40,7 @@ const mol = (over: Partial<Molecule>): Molecule => ({
   ...over,
 });
 
-describe("bucketing (SPEC.md §3.4, §4)", () => {
+describe("bucketing", () => {
   it("counts Exact under High for the distribution", () => {
     const out = counts(navms.molecules, "finished");
     expect(out.high).toBe(6); // SOD, PORE_ION, CLA (exact) + POPX, POPC, SOL (94)
@@ -70,13 +70,13 @@ describe("bucketing (SPEC.md §3.4, §4)", () => {
 });
 
 describe("filter + search", () => {
-  it("the None key shows only not-identified rows (SPEC.md §7)", () => {
+  it("the None key shows only not-identified rows", () => {
     const out = applyQuery(large.molecules, "none", "", "finished");
     expect(out.length).toBeGreaterThan(0);
     expect(out.every((m) => m.result?.state === "not_identified")).toBe(true);
   });
 
-  it("search 'po' on the large fixture finds POPC, POPE, POPS and POT (SPEC.md §7)", () => {
+  it("search 'po' on the large fixture finds POPC, POPE, POPS and POT", () => {
     const out = applyQuery(large.molecules, null, "po", "finished");
     const names = out.map((m) => m.display_name);
     expect(names).toContain("POPC");
@@ -94,7 +94,7 @@ describe("filter + search", () => {
   });
 });
 
-describe("kind grouping (SPEC.md §3.4)", () => {
+describe("kind grouping", () => {
   it("groups the NavMs fixture by kind, keeping file order inside groups", () => {
     const groups = kindGroups(navms.molecules, "finished");
     expect(groups.map((g) => g.key)).toEqual(["protein", "lipid", "ion", "water"]);
@@ -123,8 +123,8 @@ describe("kind grouping (SPEC.md §3.4)", () => {
   });
 });
 
-describe("identification grouping (SPEC.md §3.4, finished only)", () => {
-  it("merges the NavMs fixture into exactly 5 rows (SPEC.md §7)", () => {
+describe("identification grouping", () => {
+  it("merges the NavMs fixture into exactly 5 rows", () => {
     const rows = identGroups(navms.molecules);
     expect(rows).toHaveLength(5);
     const byCount = rows.map((r) => r.count).sort((a, b) => a - b);
@@ -153,7 +153,7 @@ describe("identification grouping (SPEC.md §3.4, finished only)", () => {
   });
 });
 
-describe("default selection (SPEC.md §3.4)", () => {
+describe("default selection", () => {
   it("selects the first molecule that is not an ion or water", () => {
     expect(defaultSelection(navms.molecules)).toBe(navms.molecules[0].id);
   });
@@ -170,7 +170,7 @@ describe("default selection (SPEC.md §3.4)", () => {
   });
 });
 
-describe("row line 2 while live (COPY.md §2.3)", () => {
+describe("row line 2 while live", () => {
   const running = mol({ id: "r", status: "searching" });
   it("phrases per-molecule status", () => {
     expect(rowOf(mol({ status: "waiting" }), "running").line2).toBe("Waiting");
@@ -181,7 +181,7 @@ describe("row line 2 while live (COPY.md §2.3)", () => {
   });
 });
 
-describe("row text when identified (SPEC.md §3.4)", () => {
+describe("row text when identified", () => {
   it("shows the identified name; falls back to the description when name == label", () => {
     const popc = navms.molecules.find((m) => m.display_name === "POPC")!;
     const row = rowOf(popc, "finished");
@@ -228,7 +228,7 @@ describe("bucketOf finished edge cases", () => {
   });
 });
 
-describe("coarse-grained rows (2026-11-21, mdval audit item 8b)", () => {
+describe("coarse-grained rows", () => {
   const cg = (id: string, residue: string) =>
     mol({
       id,

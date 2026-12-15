@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""sigstage_casefiles -- case-review lists for S0 open items S0-OQ-1 / S0-OQ-2.
+"""sigstage_casefiles -- case-review lists for the no_matching_generator and unparseable_signature cases.
 
-S0-OQ-1 (no_matching_generator, 2,413 rows): entries whose GT needs a segment
+no_matching_generator: entries whose GT needs a segment
 signature family that no segment provides. Harvests per-entry generator census
 + stage_errors signature errors and classifies the coverage gap.
 
-S0-OQ-2 (unparseable_signature, 525 rows): segment 'smiles' signature values
+unparseable_signature: segment 'smiles' signature values
 RDKit fails to parse. Harvests the raw strings + RDKit error first-lines
-(fd-level stderr capture) for the signature-generator team.
+(fd-level stderr capture).
 
 Inputs: /data/validation/sigstage/audit/shards/shard_000.jsonl (audit rows)
 + per-entry results docs. Outputs (scratch):

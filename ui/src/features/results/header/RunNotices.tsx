@@ -1,6 +1,6 @@
 /**
  * Failed lookups a rerun could fix (with "Re-run failed lookups"), a waiting
- * automatic retry, and links between a run and its reruns (2026-11-18).
+ * automatic retry, and links between a run and its reruns.
  */
 import { Button, cn } from "@e-infra/design-system";
 import { Link } from "react-router-dom";

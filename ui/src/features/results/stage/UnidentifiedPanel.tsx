@@ -1,5 +1,5 @@
 /**
- * A molecule BioID could not identify (2026-11-17): what BioID does know,
+ * A molecule BioID could not identify: what BioID does know,
  * the closest candidates it rejected, and two ways on: run again with the
  * Deep search preset, or tell us what it is.
  */

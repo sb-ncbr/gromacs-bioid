@@ -6,12 +6,12 @@ read again only when its size or mtime changes (finished runs never do).
 
 Each request still stats every run's results.json. Under shared-storage
 load a stat took ~0.15 s, so 310 runs in a row took 50 s and the main page
-hung (2026-11-17); they are issued in parallel now (0.5 s in the same
+hung; they are issued in parallel now (0.5 s in the same
 conditions), and so are the reads of changed files.
 
-2026-11-29: the summaries are also kept on disk (<runs>/_index/<run id>.json,
+The summaries are also kept on disk (<runs>/_index/<run id>.json,
 keyed by the results.json size and mtime). The memory cache is per process
-and empty after every restart; with ~10,000 campaign runs a cold scan read
+and empty after every restart; with ~10,000 runs a cold scan read
 ~30 GB of results.json in each of the API's processes and the admin page
 waited for minutes. A fresh process now reads the small index files and
 parses only results.json files that changed. _index is not a run (skipped
@@ -40,8 +40,8 @@ _cache: dict[str, tuple[tuple[int, int], dict[str, Any]]] = {}
 _IO_THREADS = 32
 #: Changed results.json files read and parsed at once. Each is 1-5 MB and
 #: several times that once parsed; 32 at once in each of the API's worker
-#: processes, with mdval's runs changing all the time, pushed the API pod
-#: to its memory limit and it was OOM-killed (2026-11-17).
+#: processes, with runs changing all the time, pushed the API pod
+#: to its memory limit and it was OOM-killed.
 _READ_THREADS = 4
 
 
@@ -69,7 +69,7 @@ def _summary(run_id: str, data: dict[str, Any]) -> dict[str, Any]:
         "attempt": len(pipeline.get("attempts") or []) + 1,
         "retry_at": (pipeline.get("retry") or {}).get("at") if pipeline.get("status") == "retry_scheduled" else None,
         "incomplete": sum(g["count"] for g in gaps(data)),
-        **state(data),  # 2026-11-21 (mdval audit item 7): completeness, partial_stages
+        **state(data),  # completeness, partial_stages
         "superseded_by": pipeline.get("superseded_by"),
         # internal (never returned by public routes)
         "_pipeline": {k: pipeline.get(k) for k in ("creator_ip", "creator_ip_hash")},
@@ -87,8 +87,8 @@ def _index_path(runs_dir: Path, name: str) -> Path:
 
 #: A results.json this large that changed this recently belongs to a run still
 #: writing it: its previous summary is kept rather than parsing the file again
-#: on every listing (2026-12-01: a running mdval run, 272 MB, rewritten every
-#: few minutes). The summary catches up once the file stops changing.
+#: on every listing (e.g. a running campaign run of hundreds of MB, rewritten
+#: every few minutes). The summary catches up once the file stops changing.
 _BUSY_LARGE_S = 600
 
 
@@ -135,7 +135,7 @@ def _summary_of(name: str, data: Any) -> dict[str, Any] | None:
 
 
 def _read(name: str, path: Path):
-    # 2026-11-29: a very large results.json is parsed in a child process
+    # A very large results.json is parsed in a child process
     # (large_json.py: a long parse here got the API worker killed)
     try:
         return large_json.load(path, functools.partial(_summary_of, name))
@@ -200,7 +200,7 @@ def summaries(runs_dir: Path) -> list[dict[str, Any]]:
 #: Requests that list runs (the front page's "my annotations", queue
 #: positions) share one scan for this long. With ~16,000 run folders a scan
 #: stats every results.json and took 1-4 s; the front page polls the list
-#: several times on load (2026-12-10).
+#: several times on load.
 _SHARED_MAX_AGE_S = 5.0
 _shared_lock = threading.Lock()
 _shared: dict[str, tuple[float, list[dict[str, Any]]]] = {}

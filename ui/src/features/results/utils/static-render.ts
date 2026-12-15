@@ -1,5 +1,5 @@
 /**
- * Static-render path resolution + interactivity gate (pure, v3.137).
+ * Static-render path resolution + interactivity gate (pure).
  *
  * Mol* default view can be too slow for huge systems, so the UI:
  *  1. defaults to a static PNG when total atoms >= ATOM_INTERACTIVE_LIMIT
@@ -14,7 +14,7 @@ import { ATOM_INTERACTIVE_LIMIT } from "../hooks";
 
 type RenderPathsLike = (Partial<RenderPathsResponse> & RenderPathsV37) | null | undefined;
 
-/** Legacy fallback used before the API recorded render paths (pre-v3.137 runs). */
+/** Legacy fallback used before the API recorded render paths (older runs). */
 export const STATIC_PNG_LEGACY_PATH = "render/system.png";
 
 /** Whole-system atom counts >= this switch the default to static. */
@@ -34,7 +34,7 @@ export function resolveStaticPngPath(renderPaths: RenderPathsLike,
   const segmentPng =
     segment !== "SYSTEM" ? renderPaths?.segment_pngs?.[segment] ?? null : null;
   if (segmentPng) return segmentPng;
-  // v3.137+ responses carry system_png: null when no PNG was rendered (failed
+  // Newer responses carry system_png: null when no PNG was rendered (failed
   // or cancelled runs) — do not probe the legacy path for a known 404.
   if (renderPaths && "system_png" in renderPaths) return renderPaths.system_png ?? null;
   return STATIC_PNG_LEGACY_PATH;

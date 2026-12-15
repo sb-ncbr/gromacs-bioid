@@ -1,4 +1,4 @@
-"""Display names for verified hits (BACKEND_GAPS G5, chemical side).
+"""Display names for verified hits (chemical side).
 
 The verification scorers thread `name` onto macromolecular hits (PDB title,
 UniProt protein name); chemical hits carried none, so the UI showed InChIKeys
@@ -57,7 +57,7 @@ def element_name(symbol: str) -> Optional[str]:
 
 
 # An ELEMENT hit is a one-atom molecule, which in a simulation is an ion
-# (UI audit 2026-11-08: CHARMM CLA showed as "Chlorine", the Cl2 gas).
+# (otherwise CHARMM CLA would show as "Chlorine", the Cl2 gas).
 _ANIONS = {"F": "Fluoride", "Cl": "Chloride", "Br": "Bromide", "I": "Iodide"}
 # One-atom species that are not ions: noble-gas fluids, and the nonmetals
 # whose lone atom has no single usual charge.
@@ -93,8 +93,7 @@ _FIRST_WORD = re.compile(r"[A-Za-z]{2,}")
 
 
 def capitalize_name(name: Optional[str]) -> Optional[str]:
-    """Upper-case the first letter of the name proper (user 2026-11-06:
-    "make sure all molecule names are capitalized" — IUPAC names came
+    """Upper-case the first letter of the name proper (IUPAC names come
     lower-case: "oxidane", "benzenecarboximidamide"). Chemical convention:
     the first letter of the first real word, not of locant/stereo/italic
     prefixes — "[(2R)-3-hexadecanoyloxy..." -> "[(2R)-3-Hexadecanoyloxy...",
@@ -109,8 +108,8 @@ def capitalize_name(name: Optional[str]) -> Optional[str]:
     return name[:i] + name[i].upper() + name[i + 1:]
 
 
-# Common names that beat the stored/IUPAC name (UI pass 2026-11-07: water
-# showed as "Oxidane"). Keyed by identifier, so it also overrides the name
+# Common names that beat the stored/IUPAC name (water would otherwise
+# show as "Oxidane"). Keyed by identifier, so it also overrides the name
 # the scorer stored on runs verified before this change.
 _COMMON_NAMES = {
     ("PUBCHEM_CID", "962"): "Water",

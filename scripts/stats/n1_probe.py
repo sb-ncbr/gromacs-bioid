@@ -1,5 +1,5 @@
-"""N1 P0 live probe — replicate load->repair->analyze->snapshot->signature stage for ONE entry
-on v3.124 code in-pod; print per-segment flags, per-generator applicability and
+"""Live probe — replicate load->repair->analyze->snapshot->signature stage for ONE entry
+in-pod; print per-segment flags, per-generator applicability and
 generation outcome/errors for nucleic segments. Measurement only; writes nothing
 to campaign data (stdout only). Usage: python3 n1_probe.py EID
 """

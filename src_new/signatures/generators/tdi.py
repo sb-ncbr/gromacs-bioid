@@ -102,7 +102,7 @@ class ThreeDiGenerator(SignatureGenerator):
         c_coords = np.array(c_coords, dtype=np.float32)
         cb_coords = np.array(cb_coords, dtype=np.float32)
         
-        # Encode using mini3di (bughunt BH-008: the API is
+        # Encode using mini3di (the API is
         # encode_atoms(ca, cb, n, c) and returns uint8 states — the old
         # call passed (n, ca, c, cb) and treated the states as strings,
         # so EVERY protein logged 'mini3di encoding failed' and no 3di

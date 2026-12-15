@@ -9,7 +9,7 @@ const t = (task_id: string, status: string, started_at: string | null = null, fi
   finished_at,
 });
 
-describe("steps (SPEC.md §3.3)", () => {
+describe("steps", () => {
   it("maps every pipeline task to one of the six steps", () => {
     const out = steps(
       [

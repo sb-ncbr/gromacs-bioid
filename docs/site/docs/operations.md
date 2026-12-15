@@ -1,15 +1,14 @@
 # Operations
 
-Running the BioID service on the CEITEC cluster (namespace
-`ceitec-biodata-ns`). Component layout: [Architecture](architecture.md).
+Running the BioID service on a Kubernetes cluster (namespace `<namespace>`). Component layout: [Architecture](architecture.md).
 
 ## Addresses
 
 BioID's official address is `https://bioid.cerit-sc.cz`. `bioid.ceitec.cz`
 serves the same site, and the original
-`bioid-ceitec.dyn.cloud.e-infra.cz` keeps working for links shared before
-December 2026. The two new names run on CERIT's current load balancer (Ingress
-class `nginx-traefik`, `deploy/bioid-ceitec-cz-ingress.yaml`); alert e-mail is
+`bioid-ceitec.dyn.cloud.e-infra.cz` keeps working for links shared earlier.
+The two newer names run on CERIT's current load balancer (Ingress class
+`nginx-traefik`, `deploy/bioid-ceitec-cz-ingress.yaml`); alert e-mail is
 still sent from the original name, as CERIT allows no e-mail from a name on
 that load balancer.
 
@@ -17,10 +16,10 @@ that load balancer.
 
 | Image | Built from | Deployed to |
 |---|---|---|
-| `cerit.io/tomsko/bat3-validation-api` | `docker build -f Dockerfile.full .` (includes BLAST, Foldseek, PyMOL, RDKit) | `bat3-ceitec-bat3-api`, `bat3-ceitec-bat3-worker`, `bat3-ui-worker` |
-| `cerit.io/tomsko/bat3-frontend` | `docker build -f Dockerfile.frontend .` (`ui/`) | `bat3-ceitec-bat3-web` |
-| `cerit.io/tomsko/bioid-mcp` | `docker build -f Dockerfile.mcp .` | `bioid-mcp` |
-| `cerit.io/tomsko/bat3-docs` | `docker build -f Dockerfile.docs docs/site` (`mkdocs build --strict`) | `validation-docs` |
+| `<registry>/bat3-validation-api` | `docker build -f Dockerfile.full .` (includes BLAST, Foldseek, PyMOL, RDKit) | `bat3-ceitec-bat3-api`, `bat3-ceitec-bat3-worker`, `bat3-ui-worker` |
+| `<registry>/bat3-frontend` | `docker build -f Dockerfile.frontend .` (`ui/`) | `bat3-ceitec-bat3-web` |
+| `<registry>/bioid-mcp` | `docker build -f Dockerfile.mcp .` | `bioid-mcp` |
+| `<registry>/bat3-docs` | `docker build -f Dockerfile.docs docs/site` (`mkdocs build --strict`) | `validation-docs` |
 
 Build from a clean checkout of the commit you release (a detached worktree),
 never from a working tree with local changes. Use a new tag for every build:
@@ -34,7 +33,7 @@ The backend release sets **one** backend image on the API, the fleet worker
 and the UI worker (and optionally a new frontend tag), in one step:
 
 1. **Refuse if busy**: every Celery queue (`celery`, `validation.ui.celery`,
-   and any campaign queue) must be empty and no task active (a rollout
+   and any batch queue) must be empty and no task active (a rollout
    kills running pipelines).
 2. **Snapshot** each deployment's YAML before changing it.
 3. `kubectl set image` on `bat3-ceitec-bat3-worker` (containers `worker` and
@@ -46,7 +45,7 @@ and the UI worker (and optionally a new frontend tag), in one step:
    the web application, and `code_version` in
    `GET https://bioid.cerit-sc.cz/api/v1/capabilities`.
 
-All of this is `deploy/release.sh` (since 2026-11-17 in the repository):
+All of this is `deploy/release.sh`:
 
 ```
 deploy/release.sh --backend sha256:<digest> --code <short sha> \
@@ -61,25 +60,20 @@ afterwards if secret environment, the alarm address or the shared cache URL
 went missing, or the old config overlay is still mounted.
 
 Production manifests live in `deploy/live/` (`deploy/export-live.sh`
-exports them and refuses while any carries a literal secret). The Helm chart
-`bat3-chart/` is retired: Helm last deployed BioID on 2026-09-10 and an
-upgrade would roll production back two months, so the chart now refuses to
-render (`bat3-chart/RETIRED.md`). Other objects: `deploy/mcp-server.yaml`,
+exports them and refuses while any carries a literal secret). Other objects: `deploy/mcp-server.yaml`,
 `deploy/bioid-cache-redis.yaml`, and the docs and MCP paths on the BioID host
 (`/documentation`, `/mcp`) as separate Ingresses in
 `deploy/bioid-ingress-extras.yaml`.
 
-Never mix images across worker classes during a campaign or re-run wave
-(era unity). The dark-matter worker (`bat3-darkmatter-worker`) belongs to a
-separate study and is not touched by a BioID release.
+Never mix images across worker classes during a batch or re-run.
 
 ### Before every backend release
 
-Run `deploy/smoke-worker.sh cerit.io/tomsko/bat3-validation-api:<tag>`: it
+Run `deploy/smoke-worker.sh <registry>/bat3-validation-api:<tag>`: it
 starts a Celery worker from the image against a throwaway Redis and fails
 unless the worker reaches "ready". Unit tests do not catch dependency drift
-in the image (2026-11-10: a rebuild pulled kombu 5.7, which refuses
-redis-py 5.0; every worker crash-looped and the release was rolled back).
+in the image (for example a rebuild that pulls kombu 5.7, which refuses
+redis-py 5.0, makes every worker crash-loop).
 
 ## Admin page
 
@@ -88,8 +82,7 @@ dashboard: queues (pause, resume, purge), Celery workers and their runs,
 BioID deployments and pods (scale, restart, logs), runs (cancel, delete to
 trash, change retention), retention status and trash (restore), storage,
 limits. Backend: `src_new/api/admin.py` (`/api/v1/admin/*`, not in the public
-schema). It only touches BioID's own deployments (`DEPLOYMENTS` there); the
-namespace also runs other teams' workloads and the validation stack.
+schema). It only touches BioID's own deployments (`DEPLOYMENTS` there).
 
 The password is `BAT3_ADMIN_PASSWORD` on the API deployment, from the secret
 `bioid-api-secrets` (unset = admin disabled). Sign-ins are limited to 10
@@ -113,7 +106,7 @@ the workers share one budget through the Celery Redis. The key is
 `NCBI_API_KEY` in the secret `bioid-api-secrets`, attached to both worker
 deployments (`kubectl set env deploy/bat3-ui-worker -c ui-worker
 --from=secret/bioid-api-secrets --keys=NCBI_API_KEY`, same for
-`bat3-ceitec-bat3-worker -c worker`); re-attach after a helm upgrade.
+`bat3-ceitec-bat3-worker -c worker`); re-attach it after re-applying the manifests.
 
 ## Traffic statistics
 
@@ -133,8 +126,8 @@ refreshed monthly by the API (`BAT3_GEOIP_REFRESH=0` disables;
 
 `src_new/api/retention.py`, run hourly by the API's reaper (one leader pod).
 A finished run expires 30 days (`BAT3_RETENTION_DAYS`) after it finished, or
-after its own `retention` (days, or `preserve` = never). Runs from before the
-policy expire 30 days after 2026-11-10 at the earliest. Never expired: the
+after its own `retention` (days, or `preserve` = never). Runs that predate the
+policy expire 30 days after the policy was introduced at the earliest. Never expired: the
 examples (`BAT3_EXAMPLE_RUNS` and whatever `/runs/examples` serves),
 preserved runs, unfinished runs, runs written in the last hour, anything not a
 plain run directory.
@@ -148,7 +141,7 @@ plain run directory.
   sweep, oldest due first; the rest wait for the next sweeps.
 - If runs on the *default* retention alone are due for more than half of all
   runs (a wrong `BAT3_RETENTION_DAYS`, a clock jump), the sweep expires nothing
-  and logs an error. Runs with their own short retention (a campaign's
+  and logs an error. Runs with their own short retention (a batch run's
   `retention=1`) do not count against this.
 
 ## Shared resolver cache
@@ -201,14 +194,14 @@ State: `<runs>/_settings/known_answers.json` (cases) and
 
 UI workers (`bat3-ui-worker`) execute every web, API and MCP run, two at a
 time per pod; scale them with the expected interactive load. The fleet
-worker (`bat3-ceitec-bat3-worker`) only matters for campaigns: g1 ran on 24
+worker (`bat3-ceitec-bat3-worker`) only matters for batch runs: the MDposit evaluation ran on 24
 pods (4 vCPU, 20 GiB each, two pipelines per pod). With a large fleet,
 restrict which pods consume the `celery` queue so that RCSB structure search
 is not overloaded.
 
 ## Health checks
 
-- `kubectl -n ceitec-biodata-ns get deploy` — all ready; API and both worker
+- `kubectl -n <namespace> get deploy` — all ready; API and both worker
   classes on the same image.
 - `GET /api/v1/capabilities` — answers, with the expected `code_version`.
 - Run an example: submit a small PDB file with the `quick` preset and check
@@ -230,18 +223,3 @@ is not overloaded.
 | Wrong file URL | RCSB evidence missing on every run | `DEPLOYMENT_FILE_URL` not this deployment | fix the env; see [Internal API](api.md#the-rcsb-file-serving-contract) |
 | RCSB overload | `structure_search_unavailable` records | too many concurrent structure searches | per-process cap and backoff; fewer fleet consumers |
 | Clock skew | Celery ETA warnings, odd mtimes | NFS server clock ahead of the pods | harmless for result handling |
-
-## The queue control plane (dormant)
-
-`validation-api` (repository-root `main.py` + `queue_processor.py`) ran the
-v1–v14 campaigns. Its loops, all inside the API process (APScheduler):
-
-| Loop | Cadence | Does |
-|---|---|---|
-| Dispatch | 15 s | claims `queued` rows (`SELECT … FOR UPDATE SKIP LOCKED`), creates the run record, sends `run_pipeline_task` with run id `validation-<eid>-<timestamp>`; gated by `VALIDATION_DISPATCH_ENABLED=1`, throttled by `VALIDATION_DISPATCH_CONCURRENCY` (code 12, production 4) |
-| Settle | 30 s | marks rows completed from Celery state, or from `results.json` itself (all stages finished, file at least 15 min old) |
-| Stale sweep | 30 s | re-queues rows `processing` longer than `VALIDATION_STALE_HOURS` (code 24, production 12); after 3 such cycles the row fails permanently |
-
-Dispatch has been off since 2026-10-09 and `validation-worker` is at 0
-replicas; `validation-ui` and the Postgres database remain as the record of
-those campaigns. Its routes are listed on [Internal API](api.md).

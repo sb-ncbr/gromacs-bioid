@@ -52,7 +52,7 @@ class PDBAnnotationScorer(AnnotationQualityScorer):
             if not isinstance(data, dict):
                 raise ValueError(f"unexpected payload root: {type(data).__name__}")
 
-            # v3.143 (BACKEND_GAPS G5): display metadata. struct.title rides
+            # Display metadata. struct.title rides
             # the SAME cached entry payload (no extra request); the organism
             # lives on the polymer-entity payload — one best-effort shared-
             # cache fetch (same URL family the sequence fetcher warms),
@@ -85,11 +85,11 @@ class PDBAnnotationScorer(AnnotationQualityScorer):
                 signals.append("resolution")
                 score += 20.0
 
-            # Check r_free. Red-team wave-2 (item 1): RCSB `refine` is a LIST
-            # of objects (like `exptl`), one per refinement range — the old
-            # code called .get() on it, raised AttributeError outside the try,
-            # and the manager swallowed it: every X-ray entry (any entry with
-            # a refine block) silently lost its annotation score.
+            # Check r_free. RCSB `refine` is a LIST
+            # of objects (like `exptl`), one per refinement range — calling
+            # .get() on it would raise AttributeError outside the try, and the
+            # manager would swallow it: every X-ray entry (any entry with
+            # a refine block) would silently lose its annotation score.
             refine = data.get("refine")
             if isinstance(refine, dict):
                 refine_list = [refine]

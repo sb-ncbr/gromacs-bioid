@@ -1,14 +1,14 @@
-# Exported from ceitec-biodata-ns by deploy/export-live.sh; do not edit by hand
+# Exported from <namespace> by deploy/export-live.sh; do not edit by hand
 # without applying the same change to the cluster.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   annotations:
-    field.cattle.io/publicEndpoints: '[{"addresses":[""],"port":443,"protocol":"HTTPS","serviceName":"ceitec-biodata-ns:bioid-mcp","ingressName":"ceitec-biodata-ns:bioid-mcp","hostname":"bioid-ceitec.dyn.cloud.e-infra.cz","path":"/mcp","allNodes":false}]'
+    field.cattle.io/publicEndpoints: '[{"addresses":[""],"port":443,"protocol":"HTTPS","serviceName":"<namespace>:bioid-mcp","ingressName":"<namespace>:bioid-mcp","hostname":"<cluster-host>","path":"/mcp","allNodes":false}]'
   labels:
     app: bioid-mcp
   name: bioid-mcp
-  namespace: ceitec-biodata-ns
+  namespace: <namespace>
 spec:
   progressDeadlineSeconds: 600
   replicas: 1
@@ -32,10 +32,10 @@ spec:
         - name: BIOID_API_URL
           value: http://bat3-ceitec-bat3-api:8000
         - name: BIOID_PUBLIC_URL
-          value: https://bioid-ceitec.dyn.cloud.e-infra.cz
+          value: https://<cluster-host>
         - name: BIOID_MCP_MAX_UPLOAD_MB
           value: '50'
-        image: cerit.io/tomsko/bioid-mcp:0.2.5
+        image: <registry>/bioid-mcp:0.2.5
         imagePullPolicy: IfNotPresent
         livenessProbe:
           failureThreshold: 3

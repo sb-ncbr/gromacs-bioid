@@ -1,11 +1,10 @@
-"""Tests for G9 per-segment selectors into the system mmCIF.
+"""Tests for per-segment selectors into the system mmCIF.
 
-BACKEND_GAPS G9: the /render payload must carry, per segment, a selector
-usable in the system mmCIF. The export writes ``_atom_site.id = universe
-atom.index`` and ``auth_asym_id = atom.segid`` (verified here against a
-real exported file), so atom-index ranges are exact even for virtual
-minority segments whose atoms interleave with their siblings'.
-"""
+The /render payload must carry, per segment, a selector usable in the
+system mmCIF. The export writes ``_atom_site.id = universe atom.index`` and
+``auth_asym_id = atom.segid`` (verified here against a real exported file),
+so atom-index ranges are exact even for virtual minority segments whose
+atoms interleave with their siblings'."""
 
 from types import SimpleNamespace
 
@@ -93,7 +92,7 @@ class TestSegmentSelectors:
         assert sel["B"]["atom_index_ranges"] == [[2, 3]]
 
     def test_normal_segment_selector_uses_fragment_not_whole_segid(self):
-        """W3 A2/B4 (BH-002): when a segid holds several species (chain +
+        """When a segid holds several species (chain +
         a stray single-atom ion), the CHAIN's selector must cover only its
         own fragment's rows — the virtual sibling's atom must not overlap
         (cytc: HEM Fe atom 1676 became B__v1 inside seg B)."""
@@ -176,7 +175,7 @@ class TestSegmentSelectors:
 
 
 class TestResidueRanges:
-    """G9 follow-up (user 2026-11-06): whole-molecule colouring needs every
+    """Whole-molecule colouring needs every
     copy; compact auth_seq_id ranges address them, never another segment."""
 
     def test_consecutive_copies_merge_into_one_range(self):

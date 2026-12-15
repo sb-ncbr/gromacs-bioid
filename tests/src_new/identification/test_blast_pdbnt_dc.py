@@ -1,4 +1,4 @@
-"""2026-11-22: blast_pdb_nucleic_dc, dc-megablast against pdbnt with an
+"""blast_pdb_nucleic_dc, dc-megablast against pdbnt with an
 N-aware identity.
 
 pdbnt (PDB SEQRES) stores modified nucleotides as N: 1EHZ_A (yeast
@@ -20,7 +20,7 @@ from src_new.identification.resolvers.blast import (
 )
 
 # yeast tRNA-Phe, unmodified (DNA letters) and its pdbnt record 1EHZ_A
-# (production pdbnt, blastdbcmd 2026-11-22)
+# (production pdbnt, via blastdbcmd)
 TRNA_PHE = "GCGGATTTAGCTCAGTTGGGAGAGCGCCAGACTGAAGATCTGGAGGTCCTGTGTTCGATCCACAGAATTCGCACCA"
 PDBNT_1EHZ_A = "NCGGATTTANCTCAGNNGGGAGAGCNCCAGANTNAANANNTGGAGNTCNTGTGNNCGNTCCACAGAATTCGCACCA"
 

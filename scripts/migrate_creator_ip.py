@@ -1,6 +1,6 @@
 """Replace the plaintext submitter address in existing results.json files.
 
-Runs submitted before 2026-11-10 stored pipeline.creator_ip, and /files
+Older runs stored pipeline.creator_ip, and /files
 serves results.json publicly. This rewrites it as pipeline.creator_ip_hash
 (src_new.api.security.ip_hash, so "Your annotations" keeps working: run it
 where BAT3_IP_HASH_KEY is the API's, i.e. inside the API pod).

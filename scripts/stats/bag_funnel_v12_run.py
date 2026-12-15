@@ -1,4 +1,4 @@
-"""Bag-of-molecules funnel (v11 frame) — user-specified S-metric.
+"""Bag-of-molecules funnel (v11 frame).
 Per live entry, every molecule-UNIT = segment with a non-empty generated-signature map
 (the pipeline's own operational molecule unit: signatures/identifiers/verification all
 key by segment).
@@ -19,7 +19,7 @@ from multiprocessing import Pool
 ROOT = "/data/validation"
 OUT_JSON = f"{ROOT}/bag_funnel_v12.json"
 
-A_GEN = {  # searchable structural (see approved classification 2026-10-03)
+A_GEN = {  # searchable structural generators
     "smiles", "smiles_not_sanitized", "selfies", "inchi_key",
     "molecular_formula", "mmcif",
     "pdb_protein", "pdb_backbone_protein", "pdb_not_sanitized_protein",

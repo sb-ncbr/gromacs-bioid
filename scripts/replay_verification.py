@@ -147,7 +147,7 @@ def main():
             import psycopg2
             DATABASE_URL = os.environ.get(
                 "VALIDATION_DB_URL",
-                "postgresql+psycopg://validation:bat3_validation@validation-postgres:5432/bat3_validation",
+                "postgresql+psycopg://validation@validation-postgres:5432/bat3_validation",
             )
             try:
                 import campaign_stats as cs

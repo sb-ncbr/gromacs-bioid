@@ -130,7 +130,7 @@ export interface paths {
         };
         /**
          * Get Run Examples
-         * @description Landing-page example cards (v3.137).
+         * @description Landing-page example cards.
          *
          *     Auto: newest *successful* runs that have render/system.png. Override for
          *     curated cards: env BAT3_EXAMPLE_RUNS as JSON list of run ids (deploy-time
@@ -339,12 +339,12 @@ export interface paths {
         };
         /**
          * Download Results Csv
-         * @description v3.143 (BACKEND_GAPS G6): run-level CSV export — one clean row per
+         * @description Run-level CSV export — one clean row per
          *     leaderboard molecule (every fragments/segments entry). Confidence
          *     label thresholds match the UI exactly (>=80 high, >=50 medium);
          *     Alternatives = top-3 verified hits after the best, as db:id. Empty
          *     cells (never resolver names or internal chains) for unverified
-         *     molecules; `identified_name` fills in once G5 lands server-side.
+         *     molecules; `identified_name` is filled from the hit name when available.
          */
         get: operations["download_results_csv_runs__run_id__download_results_csv_get"];
         put?: never;
@@ -2001,7 +2001,7 @@ export interface paths {
         put?: never;
         /**
          * Start Processing
-         * @description Start queue processing via the CANONICAL dispatcher (F-26 reroute, 2026-10-06).
+         * @description Start queue processing via the CANONICAL dispatcher (single entry point for queue processing).
          *
          *     Previously dispatched legacy schedule_validation directly (20 rows, NO
          *     Bat3Run bookkeeping, NULL queue linkage, and an UNSERVED SPLIT-BRAIN
@@ -2296,16 +2296,16 @@ export interface components {
         };
         /**
          * CapabilitiesResponse
-         * @description API capability advertisement (v3.143, BACKEND_GAPS contract §2).
+         * @description API capability advertisement.
          *
-         *     Lets the redesigned UI feature-detect landed backend additions
+         *     Lets the UI feature-detect landed backend additions
          *     instead of payload-shape sniffing. `api_version_marker` increments
-         *     once per additive wave; `additions` lists every landed feature key.
+         *     once per batch of additive changes; `additions` lists every landed feature key.
          */
         CapabilitiesResponse: {
             /**
              * Api Version Marker
-             * @description Additive-wave marker (>=1, bumps per wave)
+             * @description Additive-change marker (>=1, bumps with each batch of additions)
              */
             api_version_marker: number;
             /**
@@ -2408,7 +2408,7 @@ export interface components {
         };
         /**
          * ExampleRun
-         * @description One landing-page example card (v3.137).
+         * @description One landing-page example card.
          */
         ExampleRun: {
             /** Run Id */
@@ -2532,7 +2532,7 @@ export interface components {
         };
         /**
          * IncompleteItem
-         * @description Answers a run lacks for a reason another attempt could fix (2026-11-18).
+         * @description Answers a run lacks for a reason another attempt could fix.
          */
         IncompleteItem: {
             /**
@@ -2589,7 +2589,7 @@ export interface components {
             error?: string | null;
             /**
              * Error Code
-             * @description Structured error code if failed (bughunt BH-014)
+             * @description Structured error code if failed
              */
             error_code?: string | null;
         };
@@ -2641,7 +2641,7 @@ export interface components {
             warnings?: string[];
             /**
              * Failure Summary
-             * @description Structured failure reason (bughunt BH-014): reason, message, details
+             * @description Structured failure reason: reason, message, details
              */
             failure_summary?: {
                 [key: string]: unknown;
@@ -2824,7 +2824,7 @@ export interface components {
         };
         /**
          * RenderPathsResponse
-         * @description Response model for render paths (v3.137: static PNG + atom-count gate).
+         * @description Response model for render paths (static PNG + atom-count gate).
          */
         RenderPathsResponse: {
             /**
@@ -2863,7 +2863,7 @@ export interface components {
             total_atom_count?: number | null;
             /**
              * Geometry
-             * @description Geometry status of the exported system mmCIF (v3.139). Keys: status ('ok'|'degenerate'|'unknown'), density_a3_per_atom, atom_count, span. Absent for runs predating the scale-guard wave — the UI falls back to its client-side probe.
+             * @description Geometry status of the exported system mmCIF. Keys: status ('ok'|'degenerate'|'unknown'), density_a3_per_atom, atom_count, span. Absent for runs exported before the geometry status was recorded — the UI falls back to its client-side probe.
              */
             geometry?: {
                 [key: string]: unknown;
@@ -2878,7 +2878,7 @@ export interface components {
         };
         /**
          * RenderSegmentSelector
-         * @description Per-segment selector into the system mmCIF (BACKEND_GAPS G9, additive).
+         * @description Per-segment selector into the system mmCIF (additive).
          *
          *     Persisted at export under ``render/segment_selectors``.
          *     ``atom_index_ranges`` are merged ``[start, end_exclusive)`` ranges of
@@ -3009,7 +3009,7 @@ export interface components {
         };
         /**
          * RetentionInfo
-         * @description How long a run is kept (2026-11-17).
+         * @description How long a run is kept.
          */
         RetentionInfo: {
             /**
@@ -3205,7 +3205,7 @@ export interface components {
         };
         /**
          * RunStageProgress
-         * @description Per-molecule identification progress (v3.143, BACKEND_GAPS G2).
+         * @description Per-molecule identification progress.
          *
          *     Computed read-side from persisted state: a segment is "searched"
          *     once its identifiers block exists, "searching" while the
@@ -3568,7 +3568,7 @@ export interface components {
             annotation_quality_score?: number | null;
             /**
              * Final Confidence
-             * @description Final confidence score (always numeric as of v3.142; null only on legacy v3.140 plateau rows)
+             * @description Final confidence score (always numeric; null only on legacy rows)
              */
             final_confidence?: number | null;
             /**
@@ -3614,17 +3614,17 @@ export interface components {
             ground_truth_override?: string | null;
             /**
              * Skeleton Sim
-             * @description v3.142: skeleton-fingerprint Tanimoto vs the simulated molecule (chemical corroboration signal; null on pre-v3.142 rows or non-chemical kinds)
+             * @description Skeleton-fingerprint Tanimoto vs the simulated molecule (chemical corroboration signal; null on legacy rows or non-chemical kinds)
              */
             skeleton_sim?: number | null;
             /**
              * Belief
-             * @description v3.142 (R-a): calibrated agreement-structure belief 0-100 — the resolver component of final_confidence (null on pre-v3.142 rows)
+             * @description Calibrated agreement-structure belief 0-100 — the resolver component of final_confidence (null on legacy rows)
              */
             belief?: number | null;
             /**
              * Equivalence Class Id
-             * @description v3.142 (Phase 4): visual-collapse equivalence class id — same verified structure => same id across database records (null on pre-v3.142 rows)
+             * @description Visual-collapse equivalence class id — same verified structure => same id across database records (null on legacy rows)
              */
             equivalence_class_id?: string | null;
         };

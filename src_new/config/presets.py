@@ -210,7 +210,7 @@ def checked_overrides(nested: Any, base: RunConfig, keep_defaults: bool = False)
     accepted only when it equals the server value, and then dropped. Raises
     ConfigOverrideError otherwise.
 
-    keep_defaults (config_json, 2026-11-19): tunable fields equal to the
+    keep_defaults (config_json): tunable fields equal to the
     server value are kept too. config_json has priority over the preset,
     which only pre-fills it, so {"identifiers": {"blast_uniref50": true}}
     with preset=quick turns UniRef50 back on.
@@ -255,8 +255,8 @@ def overrides_from_ini(text: str, base: RunConfig, strict: bool = True) -> dict[
     strict=False (a rerun: the old run's config.ini is the whole server
     config of its day): keep only the per-run choices, i.e. the tunable
     fields, and take today's server values for everything else. A rerun of
-    a run older than a server config change was refused otherwise
-    (2026-11-17), and planted executables or URLs are dropped, not applied.
+    a run older than a server config change would be refused otherwise,
+    and planted executables or URLs are dropped, not applied.
     """
     import configparser
     from pathlib import Path

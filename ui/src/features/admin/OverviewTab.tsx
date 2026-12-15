@@ -1,5 +1,5 @@
 /**
- * The admin page's first tab (2026-11-18): what needs attention, each queue
+ * The admin page's first tab: what needs attention, each queue
  * in one line and the services with problems. Everything links to its tab.
  */
 import { cn } from "@e-infra/design-system";

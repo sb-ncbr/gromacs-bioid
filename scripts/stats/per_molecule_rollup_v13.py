@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Per-molecule (per-segment) statistics rollup, v13 audit-heal era.
+"""Per-molecule (per-segment) statistics rollup, v13.
 
 One CSV row per (entry, segment) across the frame: signature family
 composition, identifier attempt/hit counts, verified-hit counts
-(signatures/identifiers/verified hits" trio the user builds figures from).
+(the signatures/identifiers/verified hits trio used for figures).
 Read-only over NFS; in-pod Pool; gates identical to campaign_stats full
 (results.json success-gated on load+analyze tasks).
 

@@ -1,15 +1,14 @@
-"""Segment molecule-type classification (v3.140, V-36).
+"""Segment molecule-type classification.
 
-Regression wave: run a5b785cc/b4813beb (PE_CL membrane) typed TOCL2 and POPE
-as `unknown` and TIP3 water as `small_molecule`. Root causes:
+Regression: a PE_CL membrane run typed TOCL2 and POPE as `unknown` and TIP3
+water as `small_molecule`. Root causes:
  (a) nested-if blind spot: C>10,O>4 molecules with C/O outside (1,3) matched
      the outer branch and fell through every verdict (phospholipids and
      cardiolipins have C/O ~ 4.5-5);
  (b) water detection hard-coded three resnames ("SOL","HOH","WAT") while real
      force fields use TIP3/SPC/OPC families.
 Grounding values (tests/data/gromacs_tpr_only probe): TOCL2 C81/O17/P2,
-POPE C39/O8/P1/N1, TIP3 fragment = 1O+2H.
-"""
+POPE C39/O8/P1/N1, TIP3 fragment = 1O+2H."""
 
 from __future__ import annotations
 
@@ -57,7 +56,7 @@ class TestClassificationDecisionList:
                          frag=_fragment(["ALA"], ["C"] * 10)) == MoleculeType.PROTEIN
 
     def test_nucleic_flag_wins_over_composition(self):
-        # wave-7 guard: DNA C/O ~2.4 must not hit the lipid band
+        # Guard: DNA C/O ~2.4 must not hit the lipid band
         assert self._cls(props=_props(flags={"is_nucleic": True}, atom_count_fragment=100),
                          frag=_fragment(["DT"], ["C"] * 50 + ["O"] * 20)) == MoleculeType.NUCLEIC
 
@@ -88,7 +87,7 @@ class TestClassificationDecisionList:
                          frag=_fragment(["LIG"], ["C"] * 25 + ["O"] * 10)) == MoleculeType.LIPID
 
     def test_glycan_polymer_is_carbohydrate_not_lipid(self):
-        # wave-2 item 8a: 1FC1-class glycan polymer (NAG/BMA/MAN/FUC) —
+        # 1FC1-class glycan polymer (NAG/BMA/MAN/FUC) —
         # C/O ~1 lands in the O-rich lipid band; the resname table must
         # claim CARBOHYDRATE first
         resnames = ["NAG", "NAG", "BMA", "MAN", "MAN", "FUC"]
@@ -133,7 +132,7 @@ class TestClassificationDecisionList:
     def test_o_rich_non_lipid_keeps_legacy_band_verdict(self):
         # Parity/documentation case: an O-rich mid-size molecule (sugar-like
         # C22O10) hits the legacy 1<C/O<3 band and yields LIPID. That verdict
-        # predates v3.140 (the nested-if bug left it standing); we preserve it
+        # predates the nested-if fix (the bug left it standing); we preserve it
         # rather than invent new sugar typing from the same broken band.
         assert self._cls(props=_props(atom_count_fragment=32),
                          frag=_fragment(["SUG"], ["C"] * 22 + ["O"] * 10)) == MoleculeType.LIPID
@@ -168,7 +167,7 @@ class TestClassificationDecisionList:
 
 
 class TestRealFixtureTypes:
-    """End-to-end on the committed PE_CL tpr (run a5b785cc specimen)."""
+    """End-to-end on the committed PE_CL tpr (PE_CL membrane specimen)."""
 
     def test_pe_cl_types_after_load_and_repair(self, tmp_path: Path):
         cfg = RunConfig()
@@ -190,8 +189,8 @@ class TestRealFixtureTypes:
 
 
 class TestTruncatedCharmmGlycans:
-    """2026-11-29 (g2 audit): CHARMM glycan names cut to 3 characters by the
-    PDB writer (MDposit 2251: BGL/BMA/AMA/BGA/AFU/ANE) were typed lipid."""
+    """CHARMM glycan names cut to 3 characters by the PDB writer
+    (BGL/BMA/AMA/BGA/AFU/ANE) were typed lipid."""
 
     def _cls(self, resnames, elements):
         return LoadedUniverse._classify_molecule_type(
@@ -213,7 +212,7 @@ class TestTruncatedCharmmGlycans:
             assert self._cls(["AGA", "AMA"], elements) != MoleculeType.CARBOHYDRATE
 
     def test_lps_with_a_charmm36_glcnac_stays_lipid(self):
-        # dm2 zenodo/17253572 (E. coli LPS, C241 O136 P5): 10 of 21 residues
+        # E. coli LPS (C241 O136 P5): 10 of 21 residues
         # were already glycan names; AGLCNA (lipid A) must not tip it over
         old_names = ["AGLC", "AGAL", "AHEP", "AKDO", "AMAN"] * 2
         resnames = old_names + ["AGLCNA"] + ["LIPA"] * 10

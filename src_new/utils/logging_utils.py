@@ -82,7 +82,7 @@ def teardown_run_log_handlers(handlers: List[Tuple[logging.Handler, str]]) -> No
 
 
 def detach_inherited_root_handlers() -> int:
-    """Forked-child hygiene (bughunt W3 A4 / BH-007).
+    """Forked-child hygiene.
 
     A multiprocessing-fork child inherits every handler the parent had
     attached to the ROOT logger (in the Celery pool that includes OTHER

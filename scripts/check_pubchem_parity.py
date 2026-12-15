@@ -79,7 +79,7 @@ def main() -> int:
             row = conn.execute(
                 "SELECT cid FROM compounds WHERE inchikey=?", (query.upper(),)).fetchone()
             local = {row[0]} if row else set()
-            # Documented semantics (2026-09-24): PubChem re-uses InChIKeys across
+            # Documented semantics: PubChem re-uses InChIKeys across
             # CIDs (water: 962 & 22247451); the mirror returns the lowest-CID
             # row. local ⊆ pug (or both empty) is a pass, not a diff.
             if not local.issubset(pug) and local:

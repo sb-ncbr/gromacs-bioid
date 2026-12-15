@@ -1,18 +1,17 @@
 """Additive-only schema contract guard for the public API response models.
 
-UI BACKEND_GAPS Item 0: the redesigned /runs/:id page (ui/BACKEND_GAPS.md)
-depends on an additive-only contract — fields may be ADDED but never
+The UI's /runs/:id page depends on an additive-only contract — fields may be ADDED but never
 renamed, removed, or retyped. This test enforces it mechanically:
 
-  - BASELINE: the exact field set of each response model at the start of
-    the B1 wave (2026-10-28, commit 1 of the UI gaps work).
-  - REGISTERED_ADDITIONS: fields added later, keyed by the gap item that
+  - BASELINE: the exact field set of each response model when the contract
+    was introduced.
+  - REGISTERED_ADDITIONS: fields added later, keyed by the feature that
     added them. A model may only carry fields from BASELINE plus fields
     registered here — any unregistered change FAILS this test, forcing
     the author to consciously register additions (and their motivation).
 
 Registered additions so far:
-  - g1_run_name (BACKEND_GAPS G1): run_name on RunSummaryResponse.
+  - run_name: run_name on RunSummaryResponse.
 """
 
 from __future__ import annotations
@@ -55,34 +54,34 @@ BASELINE: dict[str, set[str]] = {
         "geometry", "run_id", "segment_pngs", "segments", "system_mmcif",
         "system_png", "total_atom_count",
     },
-    # Added wholesale by G9 (nested selector model); its fields are their
+    # Added wholesale with the nested selector model; its fields are their
     # own baseline from the moment the model exists.
     "RenderSegmentSelector": {
         "chains", "atom_index_ranges", "atom_count",
     },
 }
 
-# gap item -> {model: fields added by that item}
+# feature -> {model: fields added by that feature}
 REGISTERED_ADDITIONS: dict[str, dict[str, set[str]]] = {
-    "g1_run_name": {"RunSummaryResponse": {"run_name"}},
-    "g2_segment_progress": {"RunStatusResponse": {"progress"}},
-    "g5_hit_name_organism": {"VerifiedHitItem": {"name", "organism"}},
-    "g7_unique_segment_names": {"MoleculeInstanceInfo": {"segment_names"}},
-    "g9_render_selectors": {"RenderPathsResponse": {"segment_selectors"}},
-    # 2026-11-06: all copies as compact auth_seq_id ranges (whole-molecule colouring)
-    "g9_residue_ranges": {"RenderSegmentSelector": {"residue_ranges"}},
-    # 2026-11-17: expiry on the results page; the owner can keep a run longer
+    "run_name": {"RunSummaryResponse": {"run_name"}},
+    "segment_progress": {"RunStatusResponse": {"progress"}},
+    "hit_name_organism": {"VerifiedHitItem": {"name", "organism"}},
+    "unique_segment_names": {"MoleculeInstanceInfo": {"segment_names"}},
+    "render_selectors": {"RenderPathsResponse": {"segment_selectors"}},
+    # all copies as compact auth_seq_id ranges (whole-molecule colouring)
+    "residue_ranges": {"RenderSegmentSelector": {"residue_ranges"}},
+    # expiry on the results page; the owner can keep a run longer
     "run_retention": {"RunSummaryResponse": {"retention"}, "RunStatusResponse": {"retention"}},
-    # 2026-11-18: incomplete runs, queues, automatic retries, rerun links
+    # incomplete runs, queues, automatic retries, rerun links
     "run_incomplete": {"RunSummaryResponse": {"incomplete_count", "rerun_of", "superseded_by"},
                        "RunStatusResponse": {"incomplete", "rerun_of", "superseded_by"}},
     "run_queues": {"RunSummaryResponse": {"queue"}, "RunStatusResponse": {"queue"}},
     "automatic_retries": {"RunSummaryResponse": {"attempt"}, "RunStatusResponse": {"retry", "attempts"}},
-    # 2026-11-21 (mdval audit item 7): partial runs (status stays success)
+    # partial runs (status stays success)
     "run_completeness": {"RunSummaryResponse": {"completeness", "partial_stages"}},
-    # 2026-11-23: runs re-queued under the same id when their worker restarted
+    # runs re-queued under the same id when their worker restarted
     "worker_restarts": {"RunStatusResponse": {"restarts"}},
-    # 2026-11-30 (UI pass): the settings a run used, shown on the results page
+    # the settings a run used, shown on the results page
     "run_config": {"RunStatusResponse": {"preset", "config"}},
 }
 

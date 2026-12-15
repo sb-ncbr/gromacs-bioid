@@ -253,7 +253,7 @@ class TestBlastIdentityFiltering:
         assert result == ["PERFECT_HIT"]
 
     def test_identity_fails_evalue(self, config: RunConfig) -> None:
-        """v3.143 (C-03): evalue no longer gates PROTEIN identity — it scales
+        """evalue no longer gates PROTEIN identity — it scales
         with query length x DB size, so short proteins could never reach the
         strict gate even at 100% identity/full coverage. A perfect hit with a
         weak evalue IS identity; evalue/bits still gate the similarity path."""
@@ -274,7 +274,7 @@ class TestBlastIdentityFiltering:
         assert result == ["BAD_EVALUE"]
 
     def test_identity_fails_bits(self, config: RunConfig) -> None:
-        """v3.143 (C-03): bit score no longer gates PROTEIN identity for the
+        """bit score no longer gates PROTEIN identity for the
         same length-scaling reason; absolute measures (identity/coverage/
         subject-coverage) decide."""
         resolver = BLASTResolverPDBAA(config)
@@ -364,7 +364,7 @@ class TestBlastIdentityFiltering:
         with patch.object(resolver, '_run_blast_local', return_value=json_data):
             result = resolver._run_blast_identity("SEQUENCE", "")
         
-        # v3.143 (C-03): HIGH_EVAL is perfect at absolute measures -> also
+        # HIGH_EVAL is perfect at absolute measures -> also
         # identity now (evalue no longer gates proteins); LOW_ID (95%<99%)
         # and LOW_COV (90%<99%) stay out as before.
         assert result == ["PERFECT", "HIGH_EVAL"]
@@ -606,7 +606,7 @@ class TestBlastResolverClasses:
         assert resolver.db_path == "/test/swissprot"
         assert resolver.is_protein is True
         assert resolver.name == "blast_swissprot_protein"
-        # v3.143 (C-18): canonical UNIPROT_ID — blast_swissprot and
+        # canonical UNIPROT_ID — blast_swissprot and
         # blast_uniprot accessions now merge into one consensus group;
         # the source DB stays in the resolver name/metadata.
         assert resolver.identifier_type == "UNIPROT_ID"
@@ -641,7 +641,7 @@ class TestBlastPreflight:
     def test_preflight_empty_db_path(self, config: RunConfig, caplog) -> None:
         """resolver with db_path="" skips gracefully: empty hits + ERROR log.
 
-        Graceful-degradation contract (test updated 2026-10-20): a
+        Graceful-degradation contract: a
         misconfigured resolver logs and contributes no hits instead of
         raising — identification continues with the remaining resolvers.
         """
@@ -730,9 +730,8 @@ class TestBlastPreflight:
         with patch("subprocess.run", return_value=mock_result):
             result = resolver.resolve("MKWVTFISLLFLFSSAYS", as_similarity=False)
 
-        # Graceful contract (test updated 2026-10-20): subprocess failure is
-        # logged with the BLAST stderr captured; resolve() returns None
-        # (OQ-10 contract) instead of raising.
+        # Graceful contract: subprocess failure is logged with the BLAST stderr
+        # captured; resolve() returns None instead of raising.
         assert result is None
         assert "BLAST failed with return code 1" in caplog.text
         assert "BLAST Database error: File not found" in caplog.text
@@ -949,7 +948,7 @@ class TestBlastAlphabetValidation:
     """Test _is_applicable query alphabet validation (BLAST-1)."""
 
     def test_protein_resolver_rejects_nucleic_only_sequence(self, config: RunConfig) -> None:
-        """Tolerant alphabet contract (post P0-6, test updated 2026-10-20).
+        """Tolerant alphabet contract.
 
         T (Thr) and U (Sec) ARE valid protein codes, so "nucleic-looking"
         sequences stay applicable — worst case blastp returns no hits.
@@ -1064,10 +1063,9 @@ class TestBlastAlphabetValidation:
 # =============================================================================
 
 class TestIdentifierResolutionErrorPropagation:
-    """IdentifierResolutionError handling through resolve() (BASE-8).
+    """IdentifierResolutionError handling through resolve().
 
-    OQ-10 (ruling 2026-10-05): the raise contract was superseded —
-    resolve() now returns None per the documented contract while the
+    resolve() returns None per the documented contract while the
     error is still recorded via resolver.get_last_error() (read by the
     resolution manager for UI/log telemetry). These tests now lock the
     None+record contract.
@@ -1094,12 +1092,12 @@ class TestIdentifierResolutionErrorPropagation:
         
         resolver = FailingResolver(config)
         
-        # OQ-10: returns None (no raise), error still recorded for UI/log
+        # returns None (no raise), error still recorded for UI/log
         assert resolver.resolve("TEST_SIGNATURE", as_similarity=False) is None
         assert resolver.get_last_error() == "Test resolution failure"
 
     def test_identifer_resolution_error_recorded_not_raised_similarity(self, config: RunConfig) -> None:
-        """Error in _resolve_similarity -> resolve() returns None, error recorded (OQ-10)."""
+        """Error in _resolve_similarity -> resolve() returns None, error recorded."""
         from src_new.identification.base import IdentifierResolver, IdentifierResolutionError
         
         class FailingSimilarityResolver(IdentifierResolver):
@@ -1118,7 +1116,7 @@ class TestIdentifierResolutionErrorPropagation:
         
         resolver = FailingSimilarityResolver(config)
         
-        # OQ-10: returns None (no raise), error still recorded for UI/log
+        # returns None (no raise), error still recorded for UI/log
         assert resolver.resolve("TEST_SIGNATURE", as_similarity=True) is None
         assert resolver.get_last_error() == "Test similarity resolution failure"
 

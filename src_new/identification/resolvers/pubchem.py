@@ -42,10 +42,10 @@ class PubChemResolver(IdentifierResolver):
             config: RunConfig instance containing pubchem settings.
         """
         super().__init__(config)
-        # 2026-11-21 (mdval audit item 6): retries are http_retry's (the
-        # session's urllib3 Retry is gone; pubchempy had none and no timeout)
+        # Retries are http_retry's (the session has no urllib3 Retry;
+        # pubchempy had no retry and no timeout)
         self._session = requests.Session()
-        # Exact matches from the local PubChem mirror (2026-11-20): the same
+        # Exact matches from the local PubChem mirror: the same
         # CIDs PUG's identity search returns (checked on the known-answers
         # cases), with no NCBI call. Similarity and mirror misses stay online.
         self._local_db = None
@@ -154,15 +154,16 @@ class PubChemResolver(IdentifierResolver):
         Returns:
             List of (CID, similarity_score) tuples.
 
-            SCORE SEMANTICS (F-07, known deviation): the score is a CONSTANT
+            SCORE SEMANTICS (known limitation): the score is a CONSTANT
             stub equal to ``config.pubchem.similarity_threshold`` — the
             PubChem similarity API returns candidate CIDs without per-compound
             scores. The value therefore has ordinal meaning ONLY within this
             resolver's own hit list (all items tie); it MUST NOT be compared
             against or rank-mixed with real similarity scores from other
             resolvers (blast/uniprot/alphafind).
-            TODO: fetch canonical SMILES per CID (pubchempy.get_properties)
-            and compute real Tanimoto via RDKit.
+            Note: real per-compound scores would need the canonical SMILES
+            per CID (pubchempy.get_properties) and a Tanimoto computed with
+            RDKit.
 
         Raises:
             IdentifierResolutionError: If resolution fails (no results is OK).
@@ -176,8 +177,8 @@ class PubChemResolver(IdentifierResolver):
                                               give_up=self._over_budget)
 
     def _declined(self, smiles: str) -> bool:
-        """2026-11-21 (mdval audit item 6): an impossible valence is not sent
-        (PubChem answered 400 PUGREST.BadRequest)."""
+        """An impossible valence is not sent
+        (PubChem answers 400 PUGREST.BadRequest)."""
         reason = refusal(smiles)
         if reason:
             logger.info(f"{self.name}: query declined ({reason})")
@@ -193,12 +194,12 @@ class PubChemResolver(IdentifierResolver):
         Returns:
             SMILES string.
         """
-        # 2026-11-21 (mdval audit item 6): by the signature type
+        # By the signature type
         return query_smiles(signature, getattr(self, "_signature_type", None))
 
 
 # -- PUG REST searches -----------------------------------------------------------
-# 2026-11-21 (mdval audit item 6): requests through http_retry instead of
+# requests through http_retry instead of
 # pubchempy. pubchempy's urlopen had no timeout and no retry, its polling
 # loop no end, and a timeout or ServerBusy came back as [] — the same answer
 # as "not found". Now 429/5xx/timeouts are retried and, when they persist,
@@ -323,12 +324,12 @@ def pubchem_fetch_similarity_match(
     Returns:
         List of (CID, score) tuples.
 
-        SCORE SEMANTICS (F-07, known deviation): every returned score is the
+        SCORE SEMANTICS (known limitation): every returned score is the
         constant ``threshold`` itself — PubChem returns CIDs, not per-compound
         scores. Ordinal-only within this resolver; do not compare or
         rank-mix with scores from other resolver families.
-        TODO: fetch canonical SMILES and compute Tanimoto similarity with
-        RDKit for actual per-compound scores.
+        Note: actual per-compound scores would need the canonical SMILES
+        and a Tanimoto similarity computed with RDKit.
 
     Raises:
         IdentifierResolutionError: On PubChem search failure, including a
@@ -338,7 +339,7 @@ def pubchem_fetch_similarity_match(
         "similarity", f"{_PUG}/similarity/smiles/JSON?Threshold={threshold}",
         f"{_PUG}/fastsimilarity_2d/smiles/cids/JSON?Threshold={threshold}",
         smiles, session, config, give_up)
-    # F-07: scores are the threshold constant for every CID.
+    # Scores are the threshold constant for every CID.
     # Ordinal-only within this resolver; never rank-mix with real
-    # per-target scores (see docstring TODO for the Tanimoto fix).
+    # per-target scores (see the docstring note on Tanimoto scores).
     return [(cid, float(threshold)) for cid in cids]

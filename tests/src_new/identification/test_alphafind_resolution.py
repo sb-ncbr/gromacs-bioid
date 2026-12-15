@@ -1,8 +1,8 @@
 """AlphaFind resolver tests: aligned_percentage normalization + identity filter.
 
-Evidence basis (2026-10-19 live stage-API probe, crambin/1CRN): the current
+Evidence basis (live probe, crambin/1CRN): the current
 endpoint returns aligned_percentage on a 0..1 scale and object_id as a bare
-UniProt accession ("P01542"). Pre-v3.138 code compared identity against
+UniProt accession ("P01542"). Earlier code compared identity against
 exactly 100.0 on that scale, so identity hits could never fire, and 0..1
 values leaked into a 0..100 consensus pipeline.
 """
@@ -60,7 +60,7 @@ class TestSimilarityNormalizationWiring:
 
 class TestIdentityFilter:
     def test_full_alignment_is_identity(self, resolver):
-        # v3.143 (C-02): full coverage alone is NOT identity anymore — the
+        # Full coverage alone is NOT identity anymore — the
         # entry must also carry TM >= 0.98 and sequence-aligned >= 0.99.
         resolver._alphafind_fetch_response = lambda _p: {
             "results": [{"object_id": "P01542", "aligned_percentage": 100.0,
@@ -69,7 +69,7 @@ class TestIdentityFilter:
         assert resolver._alphafind_identity("/tmp/x.pdb") == ["P01542"]
 
     def test_boundary_tolerance(self, resolver):
-        # v3.143 (red-team C-02): identity = TM >= 0.98 AND sequence-aligned
+        # Identity = TM >= 0.98 AND sequence-aligned
         # >= 0.99 (coverage no longer counts). Boundary check on the new
         # thresholds: 0.98/0.99 passes, just-below fails on either axis.
         resolver._alphafind_fetch_response = lambda _p: {
@@ -86,7 +86,7 @@ class TestIdentityFilter:
 
     def test_fraction_input_no_longer_dropped(self, resolver):
         # the exact regression: 1.0-scale input used to die at == 100.0.
-        # v3.143 (red-team C-02): coverage is no longer identity — assert the
+        # Coverage is no longer identity — assert the
         # fraction still reaches the SIMILARITY channel normalized to 100,
         # while identity stays [] without tm/sequence-aligned fields.
         resolver._alphafind_fetch_response = lambda _p: {
@@ -97,7 +97,7 @@ class TestIdentityFilter:
         assert resolver._alphafind_identity("/tmp/x.pdb") == []
 
     def test_resolver_declares_alphafold_id_type(self, resolver):
-        # taxonomy decision (2026-10-20): AlphaFind emits ALPHAFOLD_ID and
+        # AlphaFind emits ALPHAFOLD_ID and
         # the verification chain (structure worker/fetcher, AFDB v6->v4)
         # supports that type directly.
         assert resolver.identifier_type == "ALPHAFOLD_ID"

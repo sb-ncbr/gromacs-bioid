@@ -1,4 +1,4 @@
-"""BLAST services with an NVMe copy of one database, and worker routing (2026-11-19)."""
+"""BLAST services with an NVMe copy of one database, and worker routing."""
 from __future__ import annotations
 
 import json
@@ -137,7 +137,7 @@ def test_worker_searches_nfs_when_the_service_is_not_ready(server, blastp, tmp_p
 
 
 def test_health_probe_of_a_stopped_service_is_not_a_service_call(monkeypatch):
-    """2026-12-02: services scaled to 0 showed as failing ConnectionErrors on
+    """Services scaled to 0 showed as failing ConnectionErrors on
     the admin page; only searches count."""
     from src_new import service_stats
     recorded = []
@@ -337,7 +337,7 @@ def test_a_file_whose_md5_differs_is_refused(tmp_path, range_bucket, monkeypatch
 
 
 def test_a_restart_after_the_part_grew_does_not_count_it_done(tmp_path, range_bucket):
-    """2026-11-19: a .part extended to full size, then the process restarted
+    """A .part extended to full size, then the process restarted
     before a piece finished: the next start took it for a finished download."""
     from src_new import blastdb_fetch
     big, seen, _ = range_bucket
@@ -382,13 +382,13 @@ def test_a_downloaded_copy_without_a_checked_marker_is_fetched_again(tmp_path, b
     s.fetch_snapshot()
     marker = tmp_path / "nvme" / "nr-20261022-010501" / ".complete"
     assert json.loads(marker.read_text())["checked"] == "md5" and s._complete(s.prefetch)
-    marker.write_text(json.dumps({"snapshot": "2026-10-22-01-05-01"}))  # before 2026-11-19
+    marker.write_text(json.dumps({"snapshot": "2026-10-22-01-05-01"}))  # marker written by an older version
     assert not s._complete(s.prefetch)
     again = blast_service.Service(db, str(tmp_path / "nvme"), snapshot="2026-10-22-01-05-01")
     assert again.release is None
 
 
-# -- 2026-11-23: batches of searches, clients that leave ---------------------------
+# -- batches of searches, clients that leave ---------------------------
 
 FAKE_BATCH_BLAST = """#!{python}
 import json, os, sys, time
@@ -476,7 +476,7 @@ def test_waiting_searches_run_as_one_batch_and_get_their_own_report(fake_batch):
         assert search["query_id"] == "Query_1" and search["hits"][0]["q"] == q
         assert len(body["output"]["BlastOutput2"]) == 1 and body["release"] == "nr-1"
     runs = logged()
-    # 2026-11-23: the repeated query is searched once, both callers get its report
+    # The repeated query is searched once, both callers get its report
     unique = sorted(set(queries))
     assert len(runs) == 1 and sorted(runs[0]["queries"]) == unique
     assert runs[0]["batch_size"] == str(sum(len(q) + 1 for q in unique))  # one pass over the database

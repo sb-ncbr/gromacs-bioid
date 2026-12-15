@@ -1,5 +1,5 @@
 /**
- * Run-header model (SPEC.md §2 actions table, §3.1 header, §3.2 banner)
+ * Run-header model
  * — pure derivations. Rendering lives in RunHeader.tsx / ErrorBanner.tsx.
  */
 import type { DownloadEntry, RunError, RunStatus, ViewModel } from "../viewmodel";
@@ -7,7 +7,7 @@ import { completenessHint, completenessSuffix } from "../../../lib/runCompletene
 
 type Run = ViewModel["run"];
 
-/** H1: run name, else the first input file without extension (SPEC §3.1). */
+/** H1: run name, else the first input file without extension. */
 export function pageName(run: Run): string {
   const name = run.name.trim();
   if (name) return name;
@@ -18,7 +18,7 @@ export function pageName(run: Run): string {
   return stem || "Run results";
 }
 
-/** Browser tab title per run state (SPEC §2). */
+/** Browser tab title per run state. */
 export function pageTitle(name: string, status: RunStatus, cancelled = false): string {
   const suffix = `${name} · MD BioID`;
   if (cancelled) return `Cancelled · ${suffix}`;
@@ -35,7 +35,7 @@ export function pageTitle(name: string, status: RunStatus, cancelled = false): s
 }
 
 /**
- * 2026-11-21 (mdval audit item 7): the "Finished" chip of a run that is not
+ * The "Finished" chip of a run that is not
  * complete reads "Finished: partial" / "Finished: incomplete" (attention
  * tone), with what is missing as its tooltip. null = the plain chip.
  */
@@ -47,7 +47,7 @@ export function finishedChip(run: Pick<Run, "status" | "completeness" | "partial
   return { label: `Finished: ${suffix}`, hint: completenessHint(suffix, run.partial_stages) ?? "" };
 }
 
-/** "11 Oct 2026, 19:37 UTC" — always UTC, always zoned (SPEC §3.1). */
+/** "11 Oct 2026, 19:37 UTC" — always UTC, always zoned. */
 export function formatSubmitted(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
@@ -58,7 +58,7 @@ export function formatSubmitted(iso: string): string {
 }
 
 /**
- * Meta line (SPEC §3.1):
+ * Meta line:
  * "GRO · topol.top + dppc.gro · 136,768 atoms · submitted 11 Oct 2026, 19:37 UTC · run 9d90d777 [Copy link]"
  */
 export function metaLine(run: Run): string {
@@ -80,7 +80,7 @@ export type HeaderAction =
   | { kind: "rerun"; label: "Rerun"; primary: boolean }
   | { kind: "report"; label: "Report a problem"; primary: false };
 
-/** Actions by run state (SPEC §2 table). Downloads are run-level only. */
+/** Actions by run state. Downloads are run-level only. */
 export function headerActions(status: RunStatus, downloads: DownloadEntry[]): HeaderAction[] {
   switch (status) {
     case "queued":
@@ -100,7 +100,7 @@ export function headerActions(status: RunStatus, downloads: DownloadEntry[]): He
   }
 }
 
-/** Cancel confirm copy (SPEC §3.1, verbatim). */
+/** Cancel confirm copy. */
 export const CANCEL_CONFIRM = {
   title: "Cancel this run?",
   body: "Results so far are discarded.",
@@ -108,7 +108,7 @@ export const CANCEL_CONFIRM = {
   dismiss: "Keep running",
 } as const;
 
-/** Bug-report payload for [Copy details for a bug report] (SPEC §3.2). */
+/** Bug-report payload for [Copy details for a bug report]. */
 export function bugReport(run: Run, error: RunError): string {
   return [
     `MD BioID run failed`,

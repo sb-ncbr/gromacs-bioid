@@ -1,4 +1,4 @@
-"""dm1 audit (L6): Desmond / Maestro system files (.cms, .mae) read without
+"""Desmond / Maestro system files (.cms, .mae) read without
 the Schrodinger suite.
 
 The Maestro format is blocks of typed keys, ``:::``, then values; atoms and

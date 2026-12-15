@@ -1,4 +1,4 @@
-"""dm1 audit (I1): united-atom molecules that keep their polar hydrogens
+"""United-atom molecules that keep their polar hydrogens
 explicit (Berger/GROMOS/OPLS-UA lipids: NH3+, OH) get their CH2/CH3 hydrogens
 from the mass residuals; all-atom molecules stay untouched."""
 import types

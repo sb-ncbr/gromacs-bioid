@@ -1,5 +1,5 @@
 /**
- * Status-strip model (SPEC.md §3.3) — pure derivations for the collapsed
+ * Status-strip model — pure derivations for the collapsed
  * one-liner, the slim 6-segment progress bar, the facts line and the
  * notes pill/expansion. Rendering lives in StatusStrip.tsx.
  */
@@ -35,7 +35,7 @@ function sumDurations(stages: Stage[]): number | null {
 }
 
 /**
- * The left-side line of the collapsed strip (SPEC.md §3.3 wording).
+ * The left-side line of the collapsed strip.
  * Returns null when there is nothing meaningful to say.
  */
 export function leftLine(runStatus: RunStatus, progress: RunProgress): string | null {
@@ -72,7 +72,7 @@ export function timingsLine(stages: Stage[]): string | null {
   return parts.length ? parts.join(" · ") : null;
 }
 
-/** Fill (0–1) of one progress segment; -1 → indeterminate (G2 fallback). */
+/** Fill (0–1) of one progress segment; -1 → indeterminate. */
 export function stepFill(stage: Stage, progress: RunProgress): number {
   if (stage.status === "done" || stage.status === "failed") return 1;
   if (stage.status === "waiting") return 0;
@@ -87,10 +87,10 @@ export interface Facts {
   searched: string | null; // "12 of 25 molecules searched"
   elapsed: string | null; // "33 min elapsed"
   typical: string | null; // "usually 30–120 min"
-  closeNote: string; // verbatim tail (SPEC.md §3.3)
+  closeNote: string; // verbatim tail
 }
 
-/** Facts line parts for the running strip; null parts are omitted (G2). */
+/** Facts line parts for the running strip; null parts are omitted. */
 export function factsLine(runStatus: RunStatus, progress: RunProgress, elapsed_s: number | null): Facts | null {
   if (runStatus !== "running") return null;
   const { molecules_done, molecules_total, typical } = progress;
@@ -140,12 +140,12 @@ export function sortedNotes(notes: Note[]): Note[] {
   return [...notes].sort((a, b) => (a.severity === b.severity ? 0 : a.severity === "attention" ? -1 : 1));
 }
 
-/** Cap of "Affects:" chips before "and N more" (SPEC.md §3.3). */
+/** Cap of "Affects:" chips before "and N more". */
 export const AFFECTS_VISIBLE = 6;
 
 /**
  * "Affects" chips: segment ids → display names of known molecules.
- * Unknown ids are dropped — the chips hide entirely while backend gap G4
+ * Unknown ids are dropped — the chips hide entirely while the backend
  * leaves affects empty/unresolvable (never internal seg_ ids).
  */
 export function affectsNames(note: Note, molecules: Molecule[]): { id: string; name: string }[] {
@@ -155,7 +155,7 @@ export function affectsNames(note: Note, molecules: Molecule[]): { id: string; n
     .map((id) => ({ id, name: byId.get(id)! }));
 }
 
-/** Footer wording for merged-away technical noise (SPEC.md §3.3). */
+/** Footer wording for merged-away technical noise. */
 export function hiddenNotesFooter(hiddenCount: number): string | null {
   return hiddenCount > 0 ? `${hiddenCount} technical messages that don't affect results are in Technical details` : null;
 }

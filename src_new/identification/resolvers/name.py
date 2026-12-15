@@ -67,7 +67,7 @@ class NameResolver(IdentifierResolver):
         """
         global _db_cache
         if path not in _db_cache:
-            # v3.143 (red-team C-22): config paths are CWD-relative, which in
+            # Config paths are CWD-relative, which in
             # pods depends on WORKDIR *and* on whether the PVC/PVC-absent
             # image layout matches. Fall back to the package/image root
             # (…/src_new/identification/resolvers/name.py -> repo root).

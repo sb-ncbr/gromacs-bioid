@@ -14,7 +14,7 @@ has no effect.
 Sources: `src_new/identification/registry.py`,
 `src_new/identification/supplementary.py`, `src_new/identification/resolvers/`,
 `src_new/config/loader.py` (code defaults) and `config.ini` (the web
-application's settings). Checked against the code on 2026-11-10.
+application's settings).
 
 ## How the searches are ordered
 
@@ -28,7 +28,7 @@ application's settings). Checked against the code on 2026-11-10.
    can no longer use up the time the searches after it need.
 
 The NCBI nr, nt and core_nt databases are **off by default and on in the Deep
-search preset** (since 2026-11-18). nr is 826 GB on a network volume that
+search preset**. nr is 826 GB on a network volume that
 delivers about 50 MB/s to all workers together, so one nr search reads for
 hours; at a 1-hour limit it finished 1 of 30 protein searches in a week. They
 have their own per-search limit (`[blast] ncbi_timeout_s`, 12 hours), and a
@@ -155,9 +155,9 @@ breaker.
 
 ## Supplementary databases (second pass)
 
-Added 2026-11-09. They can only add candidates and corroboration. In code
+They can only add candidates and corroboration. In code
 they are **off** (`src_new/config/loader.py`), so a configuration that does
-not name them — such as the MDDBR validation configurations — is unaffected;
+not name them (for example a batch evaluation configuration) is unaffected;
 the web application's `config.ini` turns them on. Each is skipped, with a
 warning in the log, while its data is missing.
 
@@ -185,6 +185,6 @@ The local databases live on the `/app/databases` volume of the workers
 | SIFTS, SwissLipids, ChEBI indexes | `k8s/reference-indexes-job.yaml`, `scripts/build_reference_indexes.py` |
 | Name tables (`databases/ccd.json` …) | `scripts/build_ccd_json.py` |
 
-Snapshot dates used by the g1 validation campaign (November 2026): BLAST
+Snapshot dates used by the MDposit validation run (November 2026): BLAST
 databases 2026-07-20 to 07-28, PubChem mirror 2026-11-04. Later refreshes are
 not recorded here; check the volume.

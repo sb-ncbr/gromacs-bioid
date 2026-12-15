@@ -1,4 +1,4 @@
-"""2026-11-30 (UI pass, b92): file sizes on the run's file list, the run's
+"""File sizes on the run's file list, the run's
 preset and tunable settings on /status, and results.json through /files
 without the submitter's address or the owner's token digest."""
 from __future__ import annotations
@@ -79,7 +79,7 @@ def test_unreadable_results_json_is_left_to_the_static_mount(run):
 
 
 def test_a_too_large_results_json_is_refused_not_parsed(run, monkeypatch):
-    """2026-12-01: a 272 MB results.json parsed per request took the API pod down."""
+    """A 272 MB results.json parsed per request took the API pod down."""
     from src_new.api.routes import runs
     monkeypatch.setattr(runs, "MAX_REQUEST_RESULTS_BYTES", 10)
     with TestClient(app) as client:

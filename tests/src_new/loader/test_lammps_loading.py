@@ -1,10 +1,10 @@
-"""LAMMPS .data loading coverage (loading-strategy widening, Phase 4).
+"""LAMMPS .data loading coverage.
 
 .data carries topology + coordinates in one file; atom styles vary by deposit,
 so the strategy trusts the file's own "Atoms # <style>" declaration first and
 then retries common styles. Near-empty catalogs are a VALID success for LAMMPS
-deposits (they often carry no residue nomenclature — locked empty-catalog
-semantic from Phase 3).
+deposits (they often carry no residue nomenclature — empty-catalog
+semantic of the post-build gates).
 """
 
 from __future__ import annotations
@@ -99,7 +99,7 @@ class TestLammpsAtomStyleRetry:
 class TestLammpsE2E:
     @pytest.mark.skipif(not HAS_RDKIT, reason="rdkit not installed")
     def test_pipeline_lammps_data(self, tmp_path: Path):
-        """Near-empty catalog is a valid success (Phase-3 semantic), so assert
+        """Near-empty catalog is a valid success (empty-catalog semantic), so assert
         pipeline health + provenance, not catalog contents."""
         from src_new import PipelineExecutor, ResultsManager, build_load_and_export_tasks
 

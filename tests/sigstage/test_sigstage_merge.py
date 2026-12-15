@@ -1,4 +1,4 @@
-"""Offline tests for scripts/stats/sigstage_merge.py (A7)."""
+"""Offline tests for scripts/stats/sigstage_merge.py."""
 import importlib.util
 import json
 import os
@@ -90,7 +90,7 @@ def test_gate_counts_falls_back_on_nested_block_shape(tmp_path):
 
 
 def test_gate_counts_respects_since_window(tmp_path):
-    """Pin for the 2026-10-08 STRICT misfire: pre-window entries must be
+    """Pin for a STRICT-mode misfire: pre-window entries must be
     excluded from the anchor census (the +508/+508 phantom-drift bug)."""
     probe = mg.load_probe()
     root = tmp_path

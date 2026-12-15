@@ -1,7 +1,6 @@
 """Local PubChem lookup database: build and read the mirror SQLite.
 
-Replaces the PUG-REST calls we can serve locally (see
-``docs/PLAN_PUBCHEM_MIRROR.md`` §8 contract map):
+Replaces the PUG-REST calls that can be served locally:
 
 * ``formula -> [CID]``      (identify: formula + hfamily resolvers)
 * ``CID -> SMILES``         (verification fetch path)
@@ -36,17 +35,17 @@ logger = logging.getLogger(__name__)
 
 _BATCH_ROWS = 100_000
 _CHECKPOINT_ROWS = 5_000_000
-# M3 (b16 build 2026-11-04): one pool worker spun in RDKit on a single
-# SMILES of the 2026-11-03 release for 2 h at 100 % CPU (85M rows, CID ~127M)
-# while the parent blocked in AsyncResult.get() with no timeout. A healthy
+# One pool worker can spin in RDKit on a single SMILES for hours at 100 % CPU
+# (seen near CID ~127M) while the parent blocks in
+# AsyncResult.get() with no timeout. A healthy
 # 25k-row batch takes seconds; a batch past the timeout is bisected under
 # the shorter one until the offending compound is isolated and stored
 # unparsed (SMILES/InChIKey/annotations kept, no formula/mass).
 _BATCH_TIMEOUT_S = float(os.environ.get("BAT3_PUBCHEM_BATCH_TIMEOUT_S", "900"))
 _ISOLATE_TIMEOUT_S = float(os.environ.get("BAT3_PUBCHEM_ISOLATE_TIMEOUT_S", "120"))
-# M8 (b20 build 2026-11-04): past CID ~164.67M one compound made a pool
-# worker allocate without bound; the container was OOMKilled at 32Gi and
-# again at 64Gi on every resume from the 164.17M checkpoint. Each derivation
+# Past CID ~164.67M one compound makes a pool worker allocate without bound
+# (the container was OOMKilled even at 64Gi on every resume from the
+# checkpoint). Each derivation
 # process gets an address-space cap, so the runaway compound raises
 # MemoryError (stored unparsed) instead of taking the build down. 0 = no cap.
 _WORKER_MEM_BYTES = int(float(os.environ.get("BAT3_PUBCHEM_WORKER_MEM_GB", "6")) * 2**30)
@@ -78,7 +77,7 @@ class CompoundRow(NamedTuple):
     inchikey: str | None
     formula_hill: str
     exact_mass: float | None
-    # Item-4 correction (user ruling 11-03): annotation pre-fill columns.
+    # Annotation pre-fill columns.
     # The only signals live fetch adds over the mirror are iupac_name and
     # synonyms; supplying them locally removes the NCBI-throttle exposure
     # for mirror-hit rows entirely. Absent (None/False) on legacy mirrors
@@ -119,7 +118,7 @@ def normalize_formula(formula: str) -> str:
 
 
 def _limit_worker_memory() -> None:
-    """M8: pool initializer - cap the derivation process's address space."""
+    """Pool initializer - cap the derivation process's address space."""
     if _WORKER_MEM_BYTES <= 0:
         return
     import resource
@@ -134,7 +133,7 @@ def _derive_one(Chem, rdMolDescriptors, cid: int, smiles: str) -> tuple[int, str
     mol = Chem.MolFromSmiles(smiles)
     if mol is None:
         return (cid, smiles, "", None, False)
-    # Formula convention (parity-verified 2026-09-24): PUG fastformula is
+    # Formula convention (parity-verified): PUG fastformula is
     # insensitive to BOTH isotopes and formal charge/protonation state
     # (zwitterion CID 136728936 'C5H5N5O-2' and dianion CID 19752125
     # 'C20H24O2-2' answer the PLAIN formula queries 'C5H5N5O'/'C20H24O2').
@@ -157,7 +156,7 @@ def _derive_chemistry(batch: list[tuple[int, str]]) -> list[tuple[int, str, str,
     for cid, smiles in batch:
         try:
             out.append(_derive_one(Chem, rdMolDescriptors, cid, smiles))
-        except MemoryError:  # M8: over the worker cap
+        except MemoryError:  # over the worker cap
             out.append((cid, smiles, "", None, False))
     return out
 
@@ -196,7 +195,7 @@ def _iter_inchikeys(path: Path, after_cid: int = 0) -> Iterator[tuple[int, str]]
 def _iter_iupac(path: Path, after_cid: int = 0) -> Iterator[tuple[int, str]]:
     """Yield (cid, iupac_name) from CID-IUPAC.gz (2-col, CID-ascending).
 
-    Item-4 correction (user ruling 11-03): the mirror structurally lacks
+    The base mirror structurally lacks
     IUPAC names and synonyms — the only signals live fetch adds. Extending
     the mirror from the Extras bulk files supplies them locally and
     removes the NCBI-throttle exposure for mirror-hit rows entirely.
@@ -265,7 +264,7 @@ def build(
         db_path: Target SQLite file (inside a staging dir).
         smiles_gz: ``CID-SMILES.gz`` path.
         inchikey_gz: ``CID-InChI-Key.gz`` path.
-        iupac_gz: ``CID-IUPAC.gz`` path (item-4 correction 11-03: annotation
+        iupac_gz: ``CID-IUPAC.gz`` path (annotation
             pre-fill — the mirror gains an ``iupac_name`` column). Optional;
             a build without it produces the legacy 5-column schema.
         synonyms_gz: ``CID-Synonym-filtered.gz`` path (annotation pre-fill —
@@ -324,7 +323,7 @@ def build(
             _advance_ik()
         return ik_val if ik_cid == cid else None
 
-    # Item-4 correction (11-03): same zip-merge for the annotation
+    # Same zip-merge for the annotation
     # pre-fill streams (CID-ascending Extras files).
     iup_iter = (_iter_iupac(iupac_gz, after_cid=done_upto if resume else 0)
                 if iupac_gz else None)
@@ -432,7 +431,7 @@ def build(
             _flush_oldest()
 
     def _restart_pool():
-        """M3: terminate (kills a spinning worker), recreate, resubmit."""
+        """Terminate (kills a spinning worker), recreate, resubmit."""
         nonlocal pool
         pool.terminate()
         pool.join()
@@ -441,13 +440,13 @@ def build(
             pending[i] = (pool.apply_async(_derive_chemistry, (payload,)), payload)
 
     def _derive_isolating(payload):
-        """M3: bisect a stuck batch down to the compound(s) that hang.
+        """Bisect a stuck batch down to the compound(s) that hang.
 
-        M5: each probe runs in its own single-process pool. Probing through
+        Each probe runs in its own single-process pool. Probing through
         the main pool queued the sub-batch behind the resubmitted in-flight
         batches, so with a short isolate timeout every probe timed out
         before it started and ordinary compounds were stored unparsed
-        (b19 build 2026-11-04: consecutive CIDs from 157783726 on, all
+        (seen for long runs of consecutive CIDs with ordinary
         57-418-char SMILES)."""
         iso = ctx.Pool(1, initializer=_limit_worker_memory)
         try:
@@ -480,7 +479,7 @@ def build(
                 _restart_pool()
                 derived = _derive_isolating(payload)
             except MemoryError:
-                # M8: the capped worker survives; only isolate the batch
+                # The capped worker survives; only isolate the batch
                 logger.warning(
                     "pubchem_db.build: batch CID %d-%d hit the worker memory cap; "
                     "isolating", payload[0][0], payload[-1][0])
@@ -547,7 +546,7 @@ class PubChemDB:
     def __init__(self, db_path: str | Path) -> None:
         self._db_path = Path(db_path)
         self._conn: sqlite3.Connection | None = None
-        # Item-4 correction (11-03): annotation pre-fill columns
+        # Annotation pre-fill columns
         # (iupac_name, has_synonyms) — resolved lazily because the DB may
         # not exist yet at construction; legacy mirrors degrade to NULL/0.
         self._ann_select: str | None = None
@@ -575,7 +574,7 @@ class PubChemDB:
         return self._ann_select
 
     def has_annotation_columns(self) -> bool:
-        """M7: True for a mirror built with the annotation extras. Its
+        """True for a mirror built with the annotation extras. Its
         iupac_name/has_synonyms are then authoritative: a compound absent
         from CID-IUPAC.gz / CID-Synonym-filtered.gz has no such record."""
         return self._sel().startswith(", iupac_name")
@@ -602,7 +601,7 @@ class PubChemDB:
     @staticmethod
     def _to_row(raw: tuple) -> CompoundRow:
         # 5-tuple = legacy mirror (no annotation columns); 7-tuple =
-        # extended mirror (item-4 correction 11-03).
+        # extended mirror.
         iupac = raw[5] if len(raw) > 5 else None
         has_syn = bool(raw[6]) if len(raw) > 6 else False
         return CompoundRow(cid=raw[0], smiles=raw[1], inchikey=raw[2],
@@ -619,7 +618,7 @@ class PubChemDB:
         return self._to_row(raw[0]) if raw else None
 
     def by_cids(self, cids, chunk_size: int = 500) -> dict[str, CompoundRow]:
-        """Bulk CID lookup via chunked SQL IN (D-10: the verification rerank
+        """Bulk CID lookup via chunked SQL IN (the verification rerank
         resolves ALL chemical candidates through the mirror, network-free).
 
         Returns {str(cid): CompoundRow}; unknown/malformed CIDs are absent.

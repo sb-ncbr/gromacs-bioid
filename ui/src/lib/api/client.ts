@@ -45,7 +45,7 @@ export function apiErrorMessage(err: unknown, fallback: string): string {
 
 /** Retry once, except on 404: a deleted run or wrong id is an answer, not a glitch. */
 export function retryUnless404(count: number, err: Error): boolean {
-  // 404: no such run; 413: too large to load (2026-12-01): retrying cannot help
+  // 404: no such run; 413: too large to load: retrying cannot help
   return !(err instanceof ApiError && (err.status === 404 || err.status === 413)) && count < 1;
 }
 
@@ -73,7 +73,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
   const contentType = res.headers.get("content-type") ?? "";
   // The API never answers HTML: an HTML page here is the ingress's error page
-  // (served with status 200 while the API is down), not data (2026-11-17).
+  // (served with status 200 while the API is down), not data.
   if (contentType.includes("text/html")) {
     throw new ApiError(503, JSON.stringify({ detail: "BioID's server is not available right now. Please try again in a few minutes." }), 60);
   }
@@ -99,8 +99,7 @@ export const api = {
 };
 
 /**
- * Endpoint builders. `/api/v1` alias lands in API wave A1 (src_new/api).
- * Until deployed, the SPA is served behind nginx which proxies `/api/*`.
+ * Endpoint builders. The SPA is served behind nginx, which proxies `/api/*`.
  */
 export const endpoints = {
   health: `${API_BASE}/health`,

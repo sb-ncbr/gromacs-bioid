@@ -2,7 +2,7 @@
 
 The chain-resolved shorthand ('PC(16:0/18:1(9Z))') contains "/", which LMSD's
 REST paths reject with 404 even URL-encoded: the lookup never found an
-acyl-specific lipid (2026-11-17)."""
+acyl-specific lipid."""
 from __future__ import annotations
 
 import pytest

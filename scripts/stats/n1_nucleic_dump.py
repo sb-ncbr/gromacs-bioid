@@ -1,11 +1,11 @@
-"""N1 P0 nucleic dump — read-only scan of the frozen bag frame (v11, run on NFS in-pod).
+"""Nucleic dump — read-only scan of the frozen bag frame (v11, run on NFS in-pod).
 For every nucleic molecule-unit (segment property is_nucleic=True, generated sig map
 non-empty) emit one JSONL row with: size info (residue_count), signature types +
 compact payload summaries, per-signature resolver attempts and hit counts,
 hop flags. Also aggregate: per-(sigtype,resolver) attempt/hit-producer matrix,
 length-bucket strata, name/resname strata for fragment-content analysis.
 
-Hypotheses target (user): hitless nucleic = fragments/designed oligos with no
+Hypothesis: hitless nucleic = fragments/designed oligos with no
 PDB homologs (content gap = feature). Length strata + resname shapes test this.
 
 Frame = identical to bag_funnel_v11 (load_simulation+analyze_universe success +

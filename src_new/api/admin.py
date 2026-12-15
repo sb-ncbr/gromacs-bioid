@@ -5,8 +5,8 @@ Auth: POST /api/v1/admin/login with the password in BAT3_ADMIN_PASSWORD
 /password; a scrypt hash in the Secret PASSWORD_SECRET, which then replaces
 the env password). It returns a signed session token (12 h) for
 `Authorization: Bearer`. Failed logins are limited per address (10 per
-15 min), the address behind the trusted proxies (#24). There is no global
-limit: other clients' failures never lock an admin out (#53).
+15 min), the address behind the trusted proxies. There is no global
+limit: other clients' failures never lock an admin out.
 
 Kubernetes actions are limited to BioID's own deployments (DEPLOYMENTS);
 the namespace also runs other teams' workloads and the validation stack,
@@ -36,7 +36,16 @@ log = logging.getLogger(__name__)
 
 router = APIRouter()
 
-NAMESPACE = os.environ.get("BAT3_K8S_NAMESPACE", "ceitec-biodata-ns")
+def _own_namespace() -> str:
+    """The pod's namespace (in-cluster service-account file), else "default"."""
+    try:
+        with open("/var/run/secrets/kubernetes.io/serviceaccount/namespace") as fh:
+            return fh.read().strip() or "default"
+    except OSError:
+        return "default"
+
+
+NAMESPACE = os.environ.get("BAT3_K8S_NAMESPACE") or _own_namespace()
 QUEUES = ("validation.ui.celery", os.environ.get("BAT3_REPO_QUEUE", "validation.repo.celery"),
           "celery", "bughunt")
 SESSION_S = 12 * 3600
@@ -176,7 +185,7 @@ def _login_key(ip: Optional[str]) -> str:
 
 def _login_throttle(ip: Optional[str]) -> None:
     """429 when this address failed too often. Only the requester's own
-    failures count (GitHub #53); Redis unavailable = no throttle."""
+    failures count; Redis unavailable = no throttle."""
     client = security._redis_client()
     if client is None:
         return
@@ -423,7 +432,7 @@ def _by_queue(runs: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
 
 
 def _runs_overview() -> dict[str, Any]:
-    from .routes.runs import example_ids  # never the full scan (2026-11-17)
+    from .routes.runs import example_ids  # never the full scan
     runs = run_index.summaries(_runs_dir())
     now = datetime.now(timezone.utc)
     by_status: dict[str, int] = {}
@@ -530,7 +539,7 @@ BLAST_SERVICES = (("nr", "bioid-blast-nr", "nr_service_url", "bioid-blast-nr-nvm
 
 
 def _blast_services() -> list[dict]:
-    """Each BLAST service's /health (2026-11-19): what it serves, what it is
+    """Each BLAST service's /health: what it serves, what it is
     downloading or copying, and its searches. Workers search a database on
     its service only while it is ready with the release NFS points to."""
     import requests
@@ -600,7 +609,7 @@ def _nvme_state(apps, core, deployment: str, claim: str, size: str) -> dict:
 
 @router.post("/blast/{db}/nvme", dependencies=[Depends(require_admin)])
 async def blast_nvme(db: str, body: dict = Body(...)) -> dict:
-    """Turn a database's NVMe copy off or on (2026-11-19).
+    """Turn a database's NVMe copy off or on.
 
     Off: the service stops and its volume is deleted, freeing the NVMe (it is
     expensive); workers search NFS. On: a new volume, and the service copies
@@ -656,11 +665,11 @@ LANE_CARDS = (
     {"lane": "web", "title": "Web", "deployment": "bat3-ui-worker",
      "about": "Runs submitted from the web page, the REST API and MCP."},
     {"lane": "repository", "title": "Repository", "deployment": "bat3-repo-worker",
-     "about": "Campaigns (mdval): submitted with a token, automatic retries possible."},
+     "about": "Campaigns: submitted with a token, automatic retries possible."},
     {"lane": None, "title": "Fleet", "queue": "celery", "deployment": "bat3-ceitec-bat3-worker",
      "about": "Validation fleet: Celery's default queue."},
-    {"lane": None, "title": "Bughunt", "queue": "bughunt", "deployment": None,
-     "about": "Bughunt campaign queue."},
+    {"lane": None, "title": "Test", "queue": "bughunt", "deployment": None,
+     "about": "Test campaign queue."},
 )
 
 
@@ -699,7 +708,7 @@ def _lanes() -> list[dict[str, Any]]:
             "runs": counts,
             "retry_waiting": counts.get(retries.STATUS, 0),
             "retry_policy": policies.get(lane) if lane else None,
-            # 2026-11-29: campaign limits (read live by scripts/campaign_rerun.py)
+            # Campaign limits (read live by scripts/campaign_rerun.py)
             "campaign": ({"limits": campaign_limits.limits(_runs_dir()),
                           "arms": _section(lambda: _cached("campaigns", 30, campaign_limits.campaigns))}
                          if lane == "repository" else None),
@@ -1013,7 +1022,7 @@ async def admin_cancel(run_id: security.RunId) -> dict:
         rm.finish_run("success")
         _drop_cache("runs")
         return {"run_id": run_id, "status": "success"}
-    # 2026-11-23: revoke only drops a queued message (threads pool); the
+    # Revoke only drops a queued message (threads pool); the
     # running pipeline stops itself (cancellation.py)
     from src_new import cancellation
     cancellation.request_cancel(run_id, d)
@@ -1033,7 +1042,7 @@ async def admin_delete(run_id: security.RunId) -> dict:
     status = json.loads((d / "results.json").read_text()).get("pipeline", {}).get("status")
     if status not in retention.TERMINAL:
         raise HTTPException(status_code=400, detail="Cancel the run before deleting it.")
-    # 2026-11-23: a worker still on this run stops (key only: the run can be
+    # A worker still on this run stops (key only: the run can be
     # restored from the trash)
     from src_new import cancellation
     cancellation.request_cancel(run_id)

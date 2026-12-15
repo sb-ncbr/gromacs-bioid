@@ -1,13 +1,13 @@
-# bioid.ceitec.cz and bioid.cerit-sc.cz (2026-12-01; DNS -> kuba-lb.cloud.e-infra.cz,
+# bioid.ceitec.cz and bioid.cerit-sc.cz (DNS -> <load-balancer>,
 # CERIT's current load balancer: Traefik, Ingress class nginx-traefik, issuer
 # letsencrypt-gateway; class "nginx" is only on the legacy kuba-pub, and
 # letsencrypt-prod is never issued there. docs.cerit-sc.cz/en/docs/kubernetes/expose):
-# the same routes as bioid-ceitec.dyn.cloud.e-infra.cz, which keeps working
+# the same routes as <cluster-host>, which keeps working
 # (RCSB fetches staged queries from it; links and MCP clients use it). Kept
 # outside the helm-managed bat3-ceitec-bat3-ingress so an upgrade cannot drop
 # the host. The first Ingress owns the certificate (cert-manager); the other
 # two reuse its secret, like deploy/bioid-ingress-extras.yaml.
-#   kubectl -n ceitec-biodata-ns apply -f deploy/bioid-ceitec-cz-ingress.yaml
+#   kubectl -n <namespace> apply -f deploy/bioid-ceitec-cz-ingress.yaml
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:

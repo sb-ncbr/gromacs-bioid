@@ -27,8 +27,8 @@ _FORMULA_TOKEN = re.compile(r"([A-Z][a-z]?)(\d*)")
 def is_element_formula(signature) -> bool:
     """Element symbols with optional counts, every symbol a real element
     (D/T allowed). A leaked capital atom type (CL, NA, ZN in 'C2NA4') is
-    not a formula: PubChem answers it with HTTP 500, which counted as an
-    outage and left the run incomplete (g2 entries 2071-2119, 2026-11-29)."""
+    not a formula: PubChem answers it with HTTP 500, which would count as an
+    outage and leave the run incomplete."""
     from ...constants import ATOMTABLE_ELEMENTS_MASSES
     if not isinstance(signature, str) or not signature:
         return False
@@ -122,7 +122,7 @@ class FormulaChEMBLResolver(IdentifierResolver):
     """Molecular formula -> ChEMBL IDs via the ChEMBL EBI REST API.
 
     Offline-PUG fallback for FormulaResolver: PubChem fastformula has been
-    cluster-blocked (503) since 2026-09-12. ChEMBL's molecule index supports
+    blocked from some networks (503). ChEMBL's molecule index supports
     exact full-molecular-formula filtering and stays reachable (200-OK), and
     the verification fetch chain is ChEMBL-native. System-scale formulas
     (whole-segment protein water shells) simply 0-hit - cheap pass.
@@ -135,7 +135,7 @@ class FormulaChEMBLResolver(IdentifierResolver):
     def __init__(self, config: RunConfig) -> None:
         """Initialize with retry session (pubchem retry settings reused).
 
-        OQ-11 (2026-10-05): local mirror first when present
+        Local mirror first when present
         (chembl.local_db_path, EBI sqlite-derived) — the EBI REST formula
         channel is dead upstream (payloads carry no formula fields; coded
         filter HTTP-400-swallowed), so the REST session below remains only
@@ -165,7 +165,7 @@ class FormulaChEMBLResolver(IdentifierResolver):
     def _resolve_identity(self, signature: str, working_directory: str) -> list[str]:
         """Resolve molecular formula to ChEMBL IDs via exact lookup.
 
-        OQ-11: local ChEMBL mirror when present (offline, deterministic);
+        Local ChEMBL mirror when present (offline, deterministic);
         otherwise the legacy EBI REST path.
         """
         if self._db is not None and self._db.exists():

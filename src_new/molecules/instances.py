@@ -15,7 +15,7 @@ class MoleculeType(str, Enum):
     UNKNOWN = "unknown"
 
 
-# --- segment-type knowledge tables (v3.140; see V-36 ledger note) -----------
+# --- segment-type knowledge tables -----------------------------------
 # Shared home: molecules/ has no upward dependency, so both loader (typing)
 # and signatures/forcefield_maps (shorthand) can ground on the same list.
 # Water resname nomenclature across common force fields; structural
@@ -23,7 +23,7 @@ class MoleculeType(str, Enum):
 WATER_RESNAMES: frozenset[str] = frozenset({
     "SOL", "HOH", "WAT", "TIP3", "TIP3P", "TIP4P", "T4P",
     "SPC", "SPCE", "OPC", "OPC3", "T3P", "T5P",
-    # bughunt BH-001: crystallographic/heavy-water spellings — the water
+    # Crystallographic/heavy-water spellings — the water
     # rule is residue-based (see universe_facade._classify_molecule_type)
     # so these must be present even though the atoms come without bonds.
     "H2O", "DOD", "HHO", "OH2", "WAT4", "WAT5", "HO4", "DWQ",
@@ -32,13 +32,12 @@ WATER_RESNAMES: frozenset[str] = frozenset({
 # Canonical lipid resnames — the union of forcefield_maps.LIPID_FORCEFIELD_MAPS
 # keys (CHARMM36/gromos/martini) plus the cardiolipin family whose C/O
 # composition (~4.5-5) sits outside the legacy glycerol lipid band (1..3)
-# and therefore used to be typed UNKNOWN (observed: TOCL2, POPE in run
-# a5b785cc/b4813beb). Extend as new families are encountered.
-# 2026-11-21 (mdval audit item 4): grounded on molecules/lipid_names — every
+# and therefore would be typed UNKNOWN (e.g. TOCL2, POPE). Extend as new
+# families are encountered.
+# Grounded on molecules/lipid_names — every
 # all-atom name with a shorthand (CHARMM36 lipid keys of maps.json, the
 # CHARMM-GUI/Slipids two-letter tail names) plus the CHARMM36 ether lipids
-# and pyrophosphates. DSPC (401 segments), PSM, SOPE, PLPC, SDPC... were
-# composition-typed and fell through the 35-name shorthand map.
+# and pyrophosphates (DSPC, PSM, SOPE, PLPC, SDPC, ...).
 from .lipid_names import (  # noqa: E402  (pure data module)
     ALL_ATOM_SHORTHAND as _ALL_ATOM_SHORTHAND,
     MARTINI_LIPID_NAMES as _MARTINI_LIPID_NAMES,
@@ -57,12 +56,12 @@ LIPID_RESNAMES: frozenset[str] = frozenset({
     "CHOL", "CHL1", "DPSM", "DPSC", "PI", "PAPI", "POPI",
 }) | frozenset(n.upper() for n in _ALL_ATOM_SHORTHAND) | _OTHER_ALL_ATOM_LIPIDS
 
-# 2026-11-21 (mdval audit item 4/8b): Martini lipid names, typed lipid ONLY in
+# Martini lipid names, typed lipid ONLY in
 # coarse-grained systems — several are PDB CCD codes too (APC, PPC, FPC).
 CG_LIPID_RESNAMES: frozenset[str] = frozenset(
     n.upper() for n in _MARTINI_LIPID_NAMES)
 
-# 2026-11-21 (mdval audit item 8b): coarse-grained water residue/bead names
+# Coarse-grained water residue/bead names
 # (Martini W/WF antifreeze, polarizable PW (W, WP, WM beads), big BW, SPICA
 # and SIRAH SW/WN/WT4/WLS). Martini "W" is four waters in one bead; the
 # single-atom name fallback read it as tungsten and typed it an ion.

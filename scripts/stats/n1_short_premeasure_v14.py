@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""W5 pre-measure, v14 frame: for short hitless nucleic sequences in the v14
+"""Pre-measure on the v14 frame: for short hitless nucleic sequences in the v14
 nucleic anatomy, measure how many have a 100%-pident FULL-LENGTH match in the
 campaign pdbnt db (and of those, how many are also both-directional exact:
 subject_len == query_len).

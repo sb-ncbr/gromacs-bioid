@@ -1,4 +1,4 @@
-"""W5 5.5a pre-measure: for the 824 short hitless nucleic sequences, measure how
+"""Pre-measure: for the short hitless nucleic sequences, measure how
 many have a 100%-pident FULL-LENGTH match in the campaign pdbnt db (and of those,
 how many are also both-directional exact: subject_len == query_len).
 Read-only; uses blastn-short exactly as the resolver invokes it; sequences come

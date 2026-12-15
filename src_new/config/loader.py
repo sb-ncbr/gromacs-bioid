@@ -13,11 +13,9 @@ def _apply_deployment_env_overrides(config: "RunConfig") -> None:
 
     DEPLOYMENT_FILE_URL: public base URL at which THIS deployment's /files
     endpoint serves run inputs (used by RCSB structure-search resolvers).
-    The hardcoded default points to the main production instance
-    (bioid.dyn.cloud.e-infra.cz); other deployments (e.g. bioid-ceitec) MUST
-    override or the resolver URLs 404 for this instance's uuids and structure
-    search silently dies (N1 audit, 2026-10-03, W2/F-N1a). Env wins when set;
-    ini value is used otherwise.
+    Every deployment must set it (here or in config.ini), otherwise the
+    resolver URLs do not resolve to this instance's files and structure search
+    finds nothing. Env wins when set; the ini value is used otherwise.
     """
     url = os.environ.get("DEPLOYMENT_FILE_URL")
     if url:
@@ -76,8 +74,8 @@ class SignaturesConfig:
     overwrite_existing: bool = False
     generation_attempts: int = 10
     smiles_maximum_number_of_atoms: int = 250
-    # B-14 (red-team 4.1): soft cap for a single RDKit perceive build (s);
-    # 0 disables. Hard subprocess cap lives in the 4.3 deadline plumbing.
+    # Soft cap for a single RDKit perceive build (s); 0 disables. The hard
+    # subprocess cap lives in the stage-deadline plumbing.
     perceive_timeout_s: int = 300
     fasta_map_determine_sequence_partial_mode: bool = False
     fasta_map_determine_sequence_strict_mode: bool = False
@@ -90,7 +88,7 @@ class SignaturesConfig:
     fasta_map_nucleic: bool = True
     fasta_resname_protein: bool = True
     fasta_resname_nucleic: bool = True
-    fasta_parent_nucleic: bool = True  # GitHub #9
+    fasta_parent_nucleic: bool = True
     pdb_protein: bool = True
     pdb_nucleic: bool = True
     pdb_not_sanitized_protein: bool = True
@@ -107,7 +105,7 @@ class SignaturesConfig:
     fingerprint: bool = True
     # new signature generators
     inchi_key: bool = True
-    inchi_key_standardized: bool = True  # 2026-11-29: neutral canonical tautomer
+    inchi_key_standardized: bool = True  # neutral canonical tautomer
     morgan_fingerprint: bool = True
     selfies: bool = True
     skeleton_fp: bool = True
@@ -118,11 +116,11 @@ class SignaturesConfig:
     lipid_shorthand: bool = True
     glycan_composition: bool = True
     mmcif: bool = True
-    # Enhanced nucleic acid recognition (wave-7): liberal resname patterns
+    # Enhanced nucleic acid recognition: liberal resname patterns
     # (D- deoxy prefix, [3|5] terminal codes such as DA3/RG5) plus a
     # structural sugar-phosphate fallback guarded by a mandatory
     # cross-residue phosphodiester bond. Default on; set to "no" to restore
-    # bit-for-bit pre-wave-7 classification semantics.
+    # bit-for-bit the earlier classification semantics.
     enhanced_nucleic_acid_recognition: bool = True
 
 
@@ -139,10 +137,9 @@ class IdentifiersConfig:
     blast_swissprot_protein_similarity: bool = True
     blast_pdb_nucleic: bool = True
     blast_pdb_nucleic_similarity: bool = True
-    # 2026-11-22: dc-megablast against pdbnt with N-aware identity (modified
+    # dc-megablast against pdbnt with N-aware identity (modified
     # bases are N in PDB SEQRES), next to blast_pdb_nucleic. Declared OFF so
-    # configs that do not name it (the MDDBR evaluation's config_shared.ini)
-    # are unchanged; config.ini turns it on.
+    # configs that do not name it are unchanged; config.ini turns it on.
     blast_pdb_nucleic_dc: bool = False
     blast_pdb_nucleic_dc_similarity: bool = False
     blast_core_nt: bool = True
@@ -173,9 +170,9 @@ class IdentifiersConfig:
     name_maps_similarity: bool = False
     name_manual: bool = True
     name_manual_similarity: bool = False
-    # F-21 completion (2026-10-04): these 8 resolvers previously had NO
-    # declared fields, so ini keys naming them were silently ignored (the
-    # loader only honors declared dataclass fields). Defaults mirror the
+    # These resolvers need declared fields: ini keys naming undeclared ones
+    # would be silently ignored (the loader only honors declared dataclass
+    # fields). Defaults mirror the
     # historical getattr(..., True) fallback -> zero behavior change.
     formula_pubchem: bool = True
     formula_pubchem_similarity: bool = True
@@ -187,14 +184,13 @@ class IdentifiersConfig:
     inchikey_self_similarity: bool = True
     mmcif_struct: bool = True
     mmcif_struct_similarity: bool = True
-    # Corpus c13 item 2 / ruling D2: how evidence from structure-search
+    # How evidence from structure-search
     # resolvers (mmcif_struct, pdb_struct_*, foldseek_3di, alphafind_struct)
-    # may shape scores. "full" (default; current paper-run semantics): a
+    # may shape scores. "full" (default): a
     # structure match counts as a full corroborating source in consensus
     # diversity and belief. "tiebreak": structure sources are stripped from
     # scoring so they can only order sequence-identical equal-consensus
-    # entries, never raise one. Introduced for the 397 A/B; changing the
-    # default requires a measurement.
+    # entries, never raise one. Changing the default requires a measurement.
     mmcif_struct_mode: str = "full"
     foldseek_3di: bool = True
     foldseek_3di_similarity: bool = True
@@ -203,16 +199,15 @@ class IdentifiersConfig:
     glycan_composition: bool = True
     glycan_composition_similarity: bool = True
     # ChEMBL exact-formula lookup (local ChEMBL mirror, else EBI REST). Default
-    # on since 2026-12-15, as the article lists it among the Balanced-preset
+    # on, as the article lists it among the Balanced-preset
     # resolvers; set `formula_chembl: no` to switch it off.
     formula_chembl: bool = True
     # Local PubChem mirror (formula/CID/InChIKey lookups from on-PVC SQLite;
     # docs/PLAN_PUBCHEM_MIRROR.md). Default on: auto-degrades with one warning
     # when the DB file is absent at pubchem.local_db_path.
     formula_local: bool = True
-    # Supplementary databases (2026-11-09, UI runs). Declared OFF so a config
-    # that does not name them (the MDDBR evaluation's config_shared.ini)
-    # enables nothing new: an undeclared toggle would read as ON through the
+    # Supplementary databases (UI runs). Declared OFF so a config
+    # that does not name them enables nothing new: an undeclared toggle would read as ON through the
     # resolver's getattr(..., True) default. config.ini turns them on. They
     # run in a second identify pass after every existing resolver
     # (identification/supplementary.py), so they can only add evidence.
@@ -233,13 +228,13 @@ class IdentifiersConfig:
     # the end of the second one: they run after every other search on every
     # segment, on what is left of the stage budget, so a slow database (nr
     # at a long per-search limit) cannot starve the searches after it.
-    # Empty = historical order (the evaluation configs do not set it).
+    # Empty = the default registry order.
     deferred_resolvers: str = ""
     # Skip a deferred resolver for a segment that a first-pass search already
     # matched exactly (>= 0.99 identity and coverage): nr/nt/core_nt then only
     # re-find the same sequence. No effect when nothing is deferred.
     skip_deferred_on_exact: bool = True
-    # 2026-11-23: search nt only for a segment core_nt (its curated subset)
+    # Search nt only for a segment core_nt (its curated subset)
     # found nothing for; nt then runs after the other deferred databases.
     blast_nt_only_without_core_nt: bool = True
     # Local SQLite indexes (scripts/build_reference_indexes.py,
@@ -292,9 +287,8 @@ class BlastConfig:
 @dataclass
 class ChemblConfig:
     similarity_threshold: int = 60
-    # OQ-11 (2026-10-05): local ChEMBL mirror (formula -> CHEMBL_ID lookups;
-    # EBI REST dropped formula fields/filters upstream -- proven live
-    # 2026-10-05). Mirror pattern identical to pubchem local_db. When the DB
+    # Local ChEMBL mirror (formula -> CHEMBL_ID lookups;
+    # EBI REST dropped formula fields/filters upstream). Mirror pattern identical to pubchem local_db. When the DB
     # file is absent the formula_chembl resolver auto-degrades to the legacy
     # REST path with one warning (which currently soft-fails to [] upstream).
     local_db_path: str = "/app/databases/chembl/current/chembl.sqlite"
@@ -315,7 +309,7 @@ class PubchemConfig:
     local_db_path: str = "/app/databases/pubchem/current/pubchem.sqlite"
     # H-family (protonation neighborhood) candidate caps for the LOCAL mirror
     # backend: lookups are free offline, so these replace the PUG etiquette
-    # caps (200/variant, 500 total) to cover big isomer families. The F14
+    # caps (200/variant, 500 total) to cover big isomer families. The
     # verification-window rerank bounds the downstream cost.
     hfamily_local_max_per_query: int = 5000
     hfamily_local_max_total: int = 25000
@@ -336,9 +330,9 @@ class AlphafindConfig:
 @dataclass
 class PDBConfig:
     use_deployment_file_access: bool = True
-    deployment_file_url: str = "https://bioid.dyn.cloud.e-infra.cz"
+    deployment_file_url: str = ""
     curr_uuid: str = ""  # runtime field, set by API/Celery
-    # A9 (BH-044): shared directory where the worker stages segment mmCIFs
+    # Shared directory where the worker stages segment mmCIFs
     # as run-independent URLs (/files/adhoc/<sha256>.cif) for RCSB
     # structure search. Celery-dispatched runs are NOT in the API registry,
     # so /files/{uuid}/... 404s for them. Empty = legacy uuid URL fallback.
@@ -349,7 +343,7 @@ class PDBConfig:
     ssh_key: str = ""
     ssh_remote_path: str = ""
     ssh_public_url: str = ""
-    # F-24 (2026-10-05, audit): additive RCSB mixed-complex query. When True,
+    # Additive RCSB mixed-complex query. When True,
     # structure similarity additionally queries the "Protein/NA" entity class
     # and APPENDS unique hits to the base ("Protein (only)"/"Nucleic acid
     # (only)") results. Base query untouched; @10 windows immutable; flag
@@ -360,7 +354,7 @@ class PDBConfig:
 class FoldseekConfig:
     foldseek_exec: str = "foldseek"
     # Local-mode database prefix as created by
-    # `foldseek databases Alphafold/Swiss-Prot <prefix>` (v3.138: populated on
+    # `foldseek databases Alphafold/Swiss-Prot <prefix>` (populated on
     # the cluster PVC by a one-shot bootstrap Job). Missing/empty disables
     # local mode; the resolver then falls back to remote (see `mode`).
     db_path: str = "/app/databases/foldseek/swissprot"
@@ -381,7 +375,7 @@ class FoldseekConfig:
     # Local search: 1 = ungapped prefilter (scans every target; seconds on
     # Swiss-Prot), 0 = foldseek's k-mer default, which without a precomputed
     # index rebuilds one per query (~450 s on 2 CPUs: every run timed out and
-    # went to the public server, 2026-11-17). Same top hits on the test set.
+    # went to the public server). Same top hits on the test set.
     prefilter_mode: int = 1
     # Two runs share a UI worker pod's 4 CPUs.
     threads: int = 2
@@ -409,15 +403,15 @@ class VerificationConfig:
     verify_top_n_supplementary: int = 20
     similarity_top_n: int = 10
     enable_annotation_quality: bool = True
-    # v3.142 (1c): bounded live-API enrichment for annotation signals the
+    # Bounded live-API enrichment for annotation signals the
     # local mirrors structurally lack (PUG IUPAC/synonyms). ON by default
-    # (user ruling 2026-10-22); every live call counts against a per-segment
+    # every live call counts against a per-segment
     # budget and uses a short timeout; failure falls back silently to the
-    # mirror schema (NCBI ban history 2026-09-25 is why mirrors exist).
+    # mirror schema (NCBI rate limits are why local mirrors exist).
     annotation_live_fetch: bool = True
     annotation_live_budget_per_segment: int = 25
     annotation_fetch_timeout_s: float = 3.0
-    # Item-4 correction (user ruling 11-03): per-process PUG rate limit in
+    # Per-process PUG rate limit in
     # seconds between live annotation calls (<=1 req/s/pod default). The
     # fleet-scale NCBI throttling (503 PUGREST ServerBusy) scales with
     # aggregate request rate; the pod-local limiter plus 503/429 retry
@@ -427,18 +421,18 @@ class VerificationConfig:
     resolver_weight: float = 0.4
     similarity_weight: float = 0.4
     annotation_weight: float = 0.2
-    # Red-team batch-4 (D-08, F-track): belief already counts evidence
+    # Belief already counts evidence
     # FAMILIES; this flag additionally normalizes by the number of sources
     # that could have reported the ident type's class (B = 100*n_seen/n_possible).
-    # OFF by default pending the G-A evaluation of its calibration impact.
+    # OFF by default pending an evaluation of its calibration impact.
     belief_source_normalize: bool = False
     tm_score_threshold: float = 0.5
     min_final_confidence: float = 0.0
-    # F14: skeleton-aware rerank of chemical candidates before the verify_top_n
+    # Skeleton-aware rerank of chemical candidates before the verify_top_n
     # window cut. Above this many chemical candidates in a segment, rerank is
     # skipped (legacy consensus order kept) to bound worst-case cost.
     verify_rerank_max_candidates: int = 25000
-    # D-10 (batch-4): the rerank resolves candidates through the local
+    # The rerank resolves candidates through the local
     # mirror ONLY (zero network); a hard wall cap plus a fraction of the
     # remaining stage budget bound its cost.
     verify_rerank_wall_cap_s: float = 30.0
@@ -738,16 +732,13 @@ def merge_with_dict(config: RunConfig, overrides: dict[str, Any]) -> RunConfig:
 
 
 # API configuration constants (for validation API compatibility)
-# F-06: no credentials / resolvable cluster service name in repo defaults.
+# No credentials in repo defaults.
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
     "postgresql://validation@localhost:5432/bat3_validation"
 )
 
-CELERY_BROKER_URL = os.getenv(
-    "CELERY_BROKER_URL",
-    "redis://bat3-redis.ceitec-biodata-ns.svc.cluster.local:6379/0"
-)
+CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", "redis://localhost:6379/0")
 
 MDDBR_API_BASE = os.getenv(
     "MDDBR_API_BASE",

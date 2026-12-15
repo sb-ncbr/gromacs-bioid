@@ -30,18 +30,11 @@ The service runs on the e-INFRA CZ / CERIT-SC Kubernetes cloud for CEITEC.
 | `mcp_server/` | the MCP server, a client of the public REST API |
 | `tests/` | pytest suites (`tests/src_new/`, `tests/mcp_server/`, …) |
 | `scripts/` | database builders, statistics and audit tools (`scripts/stats/`) |
-| `docs/site/` | the documentation site (mkdocs); other files in `docs/` describe older states of the code |
-| `bat3-chart/` | Helm chart: API, web, fleet worker, main ingress |
-| `deploy/` | manifests outside the chart: UI worker, MCP server, docs, extra ingress paths, nginx configs |
+| `docs/site/` | the documentation site (mkdocs) |
+| `deploy/` | Kubernetes manifests: UI worker, MCP server, docs, ingress paths, nginx configs, release script |
 | `k8s/` | Jobs that build the local databases (BLAST, Foldseek, PubChem mirror, reference indexes) |
 | `config.ini` | settings of the public service's runs |
 | `Dockerfile.full`, `.frontend`, `.mcp`, `.docs` | the images in use (backend, web, MCP, docs) |
-| `main.py`, `queue_processor.py`, `models.py`, `tasks.py` | the validation-campaign control plane (dormant since October 2026) |
-
-Legacy, not used by the deployed service: `src/` (previous pipeline),
-`web/` (previous web UI), `cli/`, `api/`, `__old_deployment/`,
-`Dockerfile.{api,worker,web,ui}`. `validation` is a symlink to a separate
-repository (the campaign UI) and dangles in a fresh clone.
 
 ## Development quick start
 

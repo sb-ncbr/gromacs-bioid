@@ -1,4 +1,4 @@
-"""dm1 audit (I5): a CA-only / coarse-grained protein is described by its
+"""A CA-only / coarse-grained protein is described by its
 residue sequence and unverified leads; all-atom proteins are not."""
 import shutil
 from pathlib import Path
@@ -7,7 +7,7 @@ import pytest
 
 mda = pytest.importorskip("MDAnalysis")
 
-from tests.src_new.loader.test_chainless_topology_w31 import _run_results  # noqa: E402
+from tests.src_new.loader.test_chainless_topology import _run_results  # noqa: E402
 from src_new.results.descriptions import _leads, describe_bead_proteins
 
 PDB = Path(__file__).resolve().parents[1] / "data" / "charmm_psf_pdb" / "system.pdb"

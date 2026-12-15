@@ -1,6 +1,6 @@
-"""dm1 audit (I2): small segments verify first (b33), but the polymers keep
-a reserved share of the verify budget so many small segments cannot starve
-them (zenodo/14060756: 63 lipid fragments, protein never verified)."""
+"""Small segments verify first, but the polymers keep a reserved share of the
+verify budget so many small segments cannot starve them (e.g. 63 lipid
+fragments and a protein that was never verified)."""
 from src_new.pipeline_steps import POLYMER_VERIFY_RESERVE, _with_polymer_reserve
 
 SUMMARY = [{"segment": "PROA", "type": "protein"}, {"segment": "DNA", "type": "nucleic"}] + \

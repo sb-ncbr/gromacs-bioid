@@ -20,7 +20,7 @@ logger = logging.getLogger("base")
 
 
 def _emit_chains(chains):
-    """B-05 payload contract: plain string for a single chain (exactly
+    """Payload contract: plain string for a single chain (exactly
     today's behaviour); dict {label: seq} for multi-chain fragments."""
     chains = [(lab, seq) for lab, seq in chains if seq]
     if len(chains) == 1:
@@ -72,16 +72,16 @@ class MapFastaGeneratorProtein(SignatureGenerator):
         except KeyError:
             # the legacy residue-graph walk meets a residue it skipped (a
             # peptide cap: ACE, NME ...); the other FASTA generators carry
-            # the sequence (2026-11-29, g2 audit item 11)
+            # the sequence
             return None
         return _emit_chains(chains)
 
 
 def _has_enough_bonds(fragment: AtomGroup) -> bool:
-    """wave-2 item 6c: 'enough bonds' — >= 0.25 bonds per atom, the same
+    """'enough bonds' — >= 0.25 bonds per atom, the same
     threshold as loader.repair.bonds_insufficient. A partial CONECT set
     (1XJR class: a handful of authored bonds in a 47-nt chain) passed the
-    old any-bond check: the map generator then emitted garbage fragmented
+    old any-bond check: the map generator then emitted fragmented
     chains and the resname fallback stayed silent. Now 'any bond' no
     longer counts as bonded topology."""
     if not hasattr(fragment, 'bonds') or not hasattr(fragment.bonds, 'indices'):
@@ -115,8 +115,8 @@ class MapFastaGeneratorNucleotide(SignatureGenerator):
             return False
 
         # Map-based approach requires enough bond data to build the
-        # adjacency matrix (wave-2 item 6c: any-bond -> 0.25/atom) and,
-        # 2026-11-21 (mdval audit item 4), O3'-P links between the residues.
+        # adjacency matrix (any-bond -> 0.25/atom) and
+        # O3'-P links between the residues.
         # Otherwise fasta_resname_nucleic produces the sequence.
         if not _nucleic_map_applicable(fragment):
             return False
@@ -130,7 +130,7 @@ class MapFastaGeneratorNucleotide(SignatureGenerator):
         facade: LoadedUniverse,
     ) -> str:
         # anchor=None: 'M' cannot occur in the nucleic alphabet, so the
-        # methionine-anchor branch is dead weight here (wave-7 B3).
+        # methionine-anchor branch is dead weight here.
         chains = fragment_to_protseq_map_based_chains(fragment, self.config, anchor=None)
         return _emit_chains(chains)
 
@@ -171,7 +171,7 @@ class ResnameFastaGeneratorProtein(SignatureGenerator):
 class ResnameFastaGeneratorNucleotide(SignatureGenerator):
     """FASTA generator for nucleic acids using resname-based approach.
 
-    Fallback role (wave-7 B2): fires whenever the map-based generator
+    Fallback role: fires whenever the map-based generator
     cannot - coarse-grained (single-atom-residue) NA as before, and now
     also atomistic NA fragments WITHOUT bonds, which previously produced
     no sequence signature at all. Never double-fires: the map-based
@@ -199,8 +199,7 @@ class ResnameFastaGeneratorNucleotide(SignatureGenerator):
 
         multi_atom = props.flags.get(SegmentProperty.HAS_MULTI_ATOM_RESIDUES.value, False)
         # Applicable exactly when the map-based generator is not
-        # (wave-2 item 6c: 'enough bonds', not 'any bond'; 2026-11-21 mdval
-        # audit item 4: and a linked backbone).
+        # ('enough bonds', not 'any bond', and a linked backbone).
         return not multi_atom or not _nucleic_map_applicable(fragment)
     
     def _generate(
@@ -214,7 +213,7 @@ class ResnameFastaGeneratorNucleotide(SignatureGenerator):
 
 
 class ParentBaseFastaGeneratorNucleotide(SignatureGenerator):
-    """GitHub #9: the nucleic sequence with modified nucleotides written as
+    """The nucleic sequence with modified nucleotides written as
     their parent base (PSU -> U, 5MC -> C, OMG -> G, bonded AMBER MRA -> A).
 
     An ADDITIONAL search signature on top of fasta_map_nucleic /
@@ -274,11 +273,11 @@ class ParentBaseFastaGeneratorNucleotide(SignatureGenerator):
         return parent if parent != plain else None
 
 
-# v3.143 (B-09): terminal caps that must never enter a sequence string.
-# GitHub #19: NMA = N-methylamide C-cap (Desmond/OPLS spelling of AMBER NME).
+# Terminal caps that must never enter a sequence string.
+# NMA = N-methylamide C-cap (Desmond/OPLS spelling of AMBER NME).
 _PEPTIDE_CAPS = frozenset({"ACE", "NME", "NMA", "NH2", "FOR", "ACY", "NHE"})
 
-# wave-2 item 6d (GitHub #3): phosphorylated nucleotide caps — the
+# Phosphorylated nucleotide caps — the
 # 5'-terminal GTP/GDP/GMP or ATP/ADP/AMP that crystallographic deposits
 # keep as a separate residue inside an NA chain — map to their base ONLY
 # when bonded into a nucleic chain. Deliberately NOT part of
@@ -297,7 +296,7 @@ def _is_nucleic_resname(resname: str) -> bool:
 
 
 def _apply_phospho_nucleotide_caps(fragment: AtomGroup, codes: dict) -> None:
-    """Second pass (wave-2 item 6d): an X-coded phosphorylated-cap residue
+    """Second pass: an X-coded phosphorylated-cap residue
     that is BONDED to a canonical nucleic residue gets its base letter;
     unbonded caps (free ligands inside the fragment) stay 'X'."""
     if not hasattr(fragment, "bonds") or not hasattr(fragment.bonds, "indices"):
@@ -322,7 +321,7 @@ def _apply_phospho_nucleotide_caps(fragment: AtomGroup, codes: dict) -> None:
                 codes[cap] = caps[cap]
 
 
-# GitHub #9: modified nucleotides -> parent base (CCD mon_nstd_parent_comp_id)
+# Modified nucleotides -> parent base (CCD mon_nstd_parent_comp_id)
 # for the fasta_parent_nucleic signature only; every other generator keeps
 # 'X' (sanitized to N for BLAST). Codes without a documented parent (5AA,
 # P5P, 6AH) are left out.
@@ -341,7 +340,7 @@ _PARENT_BASES = contextvars.ContextVar("fasta_parent_bases", default=False)
 
 
 def _apply_modified_parent_bases(fragment: AtomGroup, codes: dict) -> None:
-    """GitHub #9: inside fasta_parent_nucleic, X-coded modified nucleotides
+    """Inside fasta_parent_nucleic, X-coded modified nucleotides
     get their parent base letter."""
     if not _PARENT_BASES.get():
         return
@@ -374,15 +373,15 @@ def _apply_modified_parent_bases(fragment: AtomGroup, codes: dict) -> None:
 def resname_to_one_letter(resname: str) -> str:
     """Transform residue name to one-letter representation.
 
-    Wave-7: the nucleic normalizer runs first (D- prefix, [3|5] terminal
+    The nucleic normalizer runs first (D- prefix, [3|5] terminal
     codes), then the legacy tables. Bug fix retained: sN/sQ/sE mappings.
     """
     if len(resname) == 1:
         return resname.upper()
 
     rn_up = resname.upper()
-    # v3.143 (B-09): peptide caps are not residues — they were mapped to 'X'
-    # and INSERTED into the sequence (cytc probe: 'XGDVEKGKK...').
+    # Peptide caps are not residues — they were mapped to 'X'
+    # and INSERTED into the sequence (e.g. 'XGDVEKGKK...').
     if rn_up in _PEPTIDE_CAPS:
         return ""
 
@@ -404,7 +403,7 @@ def resname_to_one_letter(resname: str) -> str:
     if resname in fix_mapping:
         return fix_mapping[resname]
     
-    # v3.143 (B-09/A-19): AMBER/GROMACS terminal variants (NALA, CGLY, NMET,
+    # AMBER/GROMACS terminal variants (NALA, CGLY, NMET,
     # NSER, NPRO, CPHE, ...) -> parent residue by stripping the terminus prefix.
     if len(rn_up) == 4 and rn_up[1:] in KNOWN_RESIDUE_CODES:
         return KNOWN_RESIDUE_CODES[rn_up[1:]]
@@ -416,8 +415,8 @@ def resname_to_one_letter(resname: str) -> str:
 def _backbone_link_maps(names, resindices, bond_indices,
                         residue_indices_to_code, pos_of=None):
     """Peptide C(i)-N(i+1) / nucleic O3'(i)-P(i+1) name-exact link maps.
-    Extracted verbatim from _backbone_chain_sequences (B-05 shares it).
-    B-08: pos_of maps universe atom indices to fragment-local positions;
+    Extracted verbatim from _backbone_chain_sequences (the per-chain splitter shares it).
+    pos_of maps universe atom indices to fragment-local positions;
     bonds whose endpoints leave the fragment are skipped (cross-segment
     covalent handles such as heme/glycan no longer KeyError or alias)."""
     nxt: dict[int, int] = {}
@@ -451,7 +450,7 @@ def _backbone_link_maps(names, resindices, bond_indices,
 
 
 def _chain_groups_and_labels(fragment, ordered_chains):
-    """B-05: merge the backbone-connectivity chains with residues the walk
+    """Merge the backbone-connectivity chains with residues the walk
     never linked (caps/metal/gaps -> singleton chains) and attach stable
     labels: chainIDs when present, else A, B, ... by first residue index.
     Each chain is ordered by residue index."""
@@ -480,10 +479,9 @@ def _chain_groups_and_labels(fragment, ordered_chains):
             id_of[ci] = cid
         labels = [id_of.get(ci) or chr(ord("A") + ci) for ci in range(len(chains))]
         # collision guard: relabel duplicates to the next letter that is
-        # unused ANYWHERE (bughunt BH-023: the old guard started pos at 0,
-        # so a duplicate "A" was relabelled to "A" again — _emit_chains is
-        # a dict, the second chain silently overwrote the first (M03:
-        # 597-aa sequence replaced by the leftover's "X"))
+        # unused ANYWHERE (a guard starting pos at 0 would
+        # relabel a duplicate "A" to "A" again — _emit_chains is
+        # a dict, so the second chain would silently overwrite the first)
         label_set = set(labels)
         seen = set()
         fixed = []
@@ -529,7 +527,7 @@ def _walk_backbone_chains(nxt, prev, all_residues):
 
 
 def _walk_is_chain_like(chains) -> bool:
-    """2026-11-21 (mdval audit item 4): a backbone walk is a usable chain
+    """A backbone walk is a usable chain
     split only when at least half of the residues sit in linked (>= 2
     residue) chains. Without inter-residue O3'-P / C-N bonds (sparse CONECT,
     intra-residue bonds only) every residue was its own "chain" and a 12-nt
@@ -542,7 +540,7 @@ def _walk_is_chain_like(chains) -> bool:
 
 
 def _backbone_linked(fragment: AtomGroup) -> bool:
-    """2026-11-21 (mdval audit item 4): the fragment's backbone bonds order
+    """The fragment's backbone bonds order
     its residues (see _walk_is_chain_like)."""
     try:
         codes = {int(r): "" for r in fragment.residues.resindices}
@@ -556,14 +554,13 @@ def _backbone_linked(fragment: AtomGroup) -> bool:
 
 
 def _nucleic_map_applicable(fragment: AtomGroup) -> bool:
-    """Enough bonds (wave-2 item 6c) AND a linked backbone (2026-11-21, mdval
-    audit item 4): the map-based nucleic generator needs both, the resname
+    """Enough bonds AND a linked backbone: the map-based nucleic generator needs both, the resname
     fallback fires exactly when it does not."""
     return _has_enough_bonds(fragment) and _backbone_linked(fragment)
 
 
 def fragment_to_protseq_resname_based_chains(fragment: AtomGroup) -> list:
-    """B-05: per-chain resname sequences as [(label, seq)].
+    """Per-chain resname sequences as [(label, seq)].
 
     Single-chain fragments return a one-element list whose sequence is the
     EXACT legacy string (sorted by resnum); multi-chain fragments are split
@@ -575,7 +572,7 @@ def fragment_to_protseq_resname_based_chains(fragment: AtomGroup) -> list:
             int(res.resindex): resname_to_one_letter(str(res.resname).upper())
             for res in fragment.residues
         }
-        # wave-2 item 6d: bonded phosphorylated caps -> base
+        # Bonded phosphorylated caps -> base
         _apply_phospho_nucleotide_caps(fragment, codes)
         _apply_modified_parent_bases(fragment, codes)
         nxt, prev = _backbone_link_maps(
@@ -583,7 +580,7 @@ def fragment_to_protseq_resname_based_chains(fragment: AtomGroup) -> list:
             fragment.bonds.indices, codes,
             {int(a): i for i, a in enumerate(fragment.atoms.indices)})
         chains = _walk_backbone_chains(nxt, prev, set(codes))
-        if not _walk_is_chain_like(chains):  # 2026-11-21 (mdval audit item 4)
+        if not _walk_is_chain_like(chains):
             return [("A", fragment_to_protseq_resname_based(fragment))]
         labelled = _chain_groups_and_labels(fragment, chains)
         if len(labelled) <= 1:
@@ -603,7 +600,7 @@ def fragment_to_protseq_resname_based_chains(fragment: AtomGroup) -> list:
 def fragment_to_protseq_map_based_chains(fragment: AtomGroup,
                                          config: SignaturesConfig,
                                          anchor: str | None = "M") -> list:
-    """B-05: per-chain map sequences as [(label, seq)].
+    """Per-chain map sequences as [(label, seq)].
 
     Fully backbone-covered fragments return one nxt-walk sequence per
     chain (byte-identical to today's single-chain full-coverage result).
@@ -617,7 +614,7 @@ def fragment_to_protseq_map_based_chains(fragment: AtomGroup,
             {int(a): i for i, a in enumerate(fragment.atoms.indices)})
         chains = _walk_backbone_chains(nxt, prev, set(residue_indices_to_code))
         covered = sum(len(c) for c in chains)
-        # 2026-11-21 (mdval audit item 4): no per-residue split either
+        # No per-residue split either
         if not chains or covered != len(residue_indices_to_code) or not _walk_is_chain_like(chains):
             seq = fragment_to_protseq_map_based(fragment, config, anchor)
             return [("A", seq)] if seq is not None else [("A", None)]
@@ -638,7 +635,7 @@ def fragment_to_protseq_resname_based(fragment: AtomGroup) -> str:
     """
     try:
         # Bug fix: Sort by residue resnums, not atom indices
-        # bughunt BH-018: mmCIF topologies carry no resnums — fall back to
+        # MmCIF topologies carry no resnums — fall back to
         # resids so the resname path survives CIF input (P15)
         try:
             _resnums_seq = fragment.residues.resnums
@@ -653,7 +650,7 @@ def fragment_to_protseq_resname_based(fragment: AtomGroup) -> str:
             int(ri): resname_to_one_letter(str(resname).upper())
             for _, resname, ri in residue_data
         }
-        # wave-2 item 6d: bonded phosphorylated caps -> base
+        # Bonded phosphorylated caps -> base
         _apply_phospho_nucleotide_caps(fragment, codes)
         _apply_modified_parent_bases(fragment, codes)
         residue_atom_resnames = [codes[int(ri)] for _, _, ri in residue_data]
@@ -667,14 +664,14 @@ def fragment_to_protseq_resname_based(fragment: AtomGroup) -> str:
 def _backbone_chain_sequences(
     fragment: AtomGroup, residue_indices_to_code: dict[int, str]
 ) -> list[str]:
-    """Walk the chain(s) over BACKBONE link bonds only (v3.143, B-02/B-03).
+    """Walk the chain(s) over BACKBONE link bonds only.
 
     The legacy graph used ALL inter-residue bonds: disulfides, heme thioethers,
     isopeptides and cyclisations give degree-3 residues, sequentiality
     verification failed, and the BFS fallback returned truncated/reversed/
-    chimeric sequences (fixture 4725: 160 aa -> 62-aa reversed fragment).
+    chimeric sequences (e.g. 160 aa -> a 62-aa reversed fragment).
     Here the NEXT map is built only from peptide C(i)-N(i+1) / nucleic
-    O3'(i)-P(i+1) name-exact bonds, which also fixes the direction (B-03):
+    O3'(i)-P(i+1) name-exact bonds, which also fixes the direction:
     the chain start is the residue with no incoming backbone link — the
     N-terminus — so set-iteration order can never reverse a sequence.
     Returns chains sorted by (-len, sequence); empty when no backbone bonds
@@ -728,7 +725,7 @@ def fragment_to_protseq_map_based(
     prot_sign_allow_partial_seq = config.fasta_map_determine_sequence_partial_mode
     prot_sign_strict_mode = config.fasta_map_determine_sequence_strict_mode
 
-    # B-07 (red-team 4.3): light index maps first; the O(N^2) adjacency
+    # Light index maps first; the O(N^2) adjacency
     # matrices are built ONLY for the legacy fallback (the full-coverage
     # backbone walk — the common case — never pays ~8 B/cell @ N^2).
     atom_indices_to_index = {
@@ -736,10 +733,10 @@ def fragment_to_protseq_map_based(
     }
     residue_indices_to_code, residue_indices_to_index = _fragment_extract_residues(fragment)
 
-    # v3.143 (B-02/B-03): a full-coverage backbone walk short-circuits the
+    # A full-coverage backbone walk short-circuits the
     # fragile all-bonds graph (disulfide degree-3 failures, set-order
     # direction, partial BFS fallbacks). Partial/multi-chain cases fall
-    # through to the legacy machinery (per-chain split is B-05's scope).
+    # through to the legacy machinery (the per-chain split is handled there).
     backbone = _backbone_chain_sequences(fragment, residue_indices_to_code)
     if backbone and len(backbone[0]) == len(residue_indices_to_code):
         return backbone[0]
@@ -824,13 +821,13 @@ def _fragment_extract_residues(
     for res_name, res_indice in zip(fragment.resnames, fragment.resindices):
         res_indice = int(res_indice)
         res_name = resname_to_one_letter(res_name)
-        if not res_name:  # v3.143 (B-09): caps are not part of the sequence
+        if not res_name:  # Caps are not part of the sequence
             continue
         if res_indice not in residue_indices_to_code:
             residue_indices_to_code[res_indice] = res_name
             residue_indices_to_index[res_indice] = res_i
             res_i += 1
-    # wave-2 item 6d: bonded phosphorylated caps -> base (map-based paths)
+    # Bonded phosphorylated caps -> base (map-based paths)
     _apply_phospho_nucleotide_caps(fragment, residue_indices_to_code)
     _apply_modified_parent_bases(fragment, residue_indices_to_code)
     return residue_indices_to_code, residue_indices_to_index
@@ -852,7 +849,7 @@ def _populate_adjacency_matrix_inplace(
     for atom_idx1, atom_idx2 in fragment.bonds.indices:
         atom_idx1 = int(atom_idx1)
         atom_idx2 = int(atom_idx2)
-        # B-08 (red-team 4.7): bonds leaving the representative fragment
+        # Bonds leaving the representative fragment
         atom_i1 = atom_indices_to_index.get(atom_idx1)
         atom_i2 = atom_indices_to_index.get(atom_idx2)
         if atom_i1 is None or atom_i2 is None:
@@ -1098,7 +1095,7 @@ def _fragment_to_seq_best_component(
     decompose the residue graph into connected components, select the LARGEST
     (ties: lowest minimum row index — deterministic), and extract its longest
     linear sequence. Documented trade-off: non-longest strands of asymmetric
-    assemblies are not represented (W4 design lock 2026-10-03; complementary
+    assemblies are not represented (complementary
     duplex strands share blast subject sets). Deterministic tie-breaks:
     (-length, sequence string) everywhere in this fallback.
 

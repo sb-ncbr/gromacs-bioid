@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """sigstage_heal -- measure + repair stale-negative pairs in the sim pair cache.
 
-Evidence (2026-10-07, case file F-7): SimEngine._entity_sim converts
+Background: SimEngine._entity_sim used to convert
 LookupError/exception during identifier resolution into sim=0.0 and durably
-appends it to sim_cache/pairs.jsonl. Transient web failures (cactus outages,
-PUG 429s, idsm timeouts) become IMMORTAL zeros; every later metric (S7,
-audit, chemrerank) trusts them. Fresh recompute of the 2,143-row
-S0-pass/S7@1-lost organic cohort heals 89.6% at rank 1.
+append it to sim_cache/pairs.jsonl. Transient web failures (cactus outages,
+PUG 429s, idsm timeouts) became IMMORTAL zeros; every later metric (S7,
+audit, chemrerank) trusts them. A fresh recompute of the S0-pass/S7@1-lost
+organic cohort healed 89.6% of it at rank 1.
 
 Modes:
   --measure   (default) recompute top-5 family hits for each cohort row

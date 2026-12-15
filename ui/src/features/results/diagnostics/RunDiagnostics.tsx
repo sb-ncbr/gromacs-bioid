@@ -1,5 +1,5 @@
 /**
- * Run diagnostics (UI pass 2026-12-01): how the run went, in four plain
+ * Run diagnostics: how the run went, in four plain
  * parts. Timings: one row per step with a bar scaled to the longest step.
  * Messages: the run's warnings and errors (moved here from Technical
  * details). Settings used: the preset, then each settings category,

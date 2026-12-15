@@ -1,4 +1,4 @@
-"""Worker restarts re-queue runs under the same run id (2026-11-23).
+"""Worker restarts re-queue runs under the same run id.
 
 A worker shutting down (SIGTERM: redeploy, scale-down, eviction) stops its
 pipelines and puts their runs back in the queue at once, without counting an

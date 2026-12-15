@@ -13,7 +13,7 @@ from ...config.loader import RunConfig
 from ...signatures.generators.topology_less_pdb import _pdb_atom_line
 from ..base import IdentifierResolver, IdentifierResolutionError, safe_tmp_dir
 # _pdb_atom_line is the single home of the PDB ATOM-line format RCSB
-# accepted live (2026-11-01 probe); the mmCIF->PDB converter reuses it.
+# accepts; the mmCIF->PDB converter reuses it.
 from ...constants import FORCE_FIELD_RESIDUE_PARENTS
 from ._rcsb_search import (QUERY_TOO_LARGE, merge_hit_lists, post_rcsb_query,
                            split_oversized_query)
@@ -21,7 +21,7 @@ from ._ssh_upload import has_ssh_config, ssh_delete, ssh_upload
 
 logger = logging.getLogger("identifier")
 
-# F-23 containment support: classify pure-NA mmCIF payloads (which the
+# Containment support: classify pure-NA mmCIF payloads (which the
 # protein-centric RCSB structure-search backend rejects by design, HTTP 400).
 _NA_POLYMER_PREFIXES = (
     "polydeoxyribonucleotide",  # also matches the ".../polyribonucleotide hybrid" token prefix
@@ -30,8 +30,8 @@ _NA_POLYMER_PREFIXES = (
 _ENTITY_POLY_TYPE_RE = re.compile(r"_entity_poly\.type\s+['\"]?([^'\"\s;]+)")
 
 
-# Stage-2 residues for header-less coordinate content (F-23, live evidence:
-# our own generator emits a minimal 8-column _atom_site loop where
+# Stage-2 residues for header-less coordinate content (our own generator
+# emits a minimal 8-column _atom_site loop where
 # _entity_poly.type lines are absent, so polymer-type detection alone
 # under-fires).
 _AMINO_RESNAMES = {
@@ -61,7 +61,7 @@ def _resname_token_sets(text: str) -> tuple[set[str], set[str]]:
         if len(parts) < 4:
             continue
         comp = parts[3].strip().strip("'\"").upper()
-        comp = FORCE_FIELD_RESIDUE_PARENTS.get(comp, comp)  # c13 S4: CYX/HIE...
+        comp = FORCE_FIELD_RESIDUE_PARENTS.get(comp, comp)  # CYX/HIE...
         if comp in _AMINO_RESNAMES:
             amino.add(comp)
         elif comp in _NA_RESNAMES:
@@ -105,7 +105,7 @@ def _atom_site_rows(text: str) -> tuple[list[str], list[list[str]]]:
 def _mmcif_text_to_pdb(text: str) -> str | None:
     """Convert OUR minimal generated mmCIF text to PDB format.
 
-    W3.3 item 1 (live probe 2026-11-01): RCSB's structure-search backend
+    RCSB's structure-search backend
     rejects our bare-loop mmCIF payloads server-side (HTTP 500) while the
     same structure staged as PDB through the identical adhoc route is
     accepted (HTTP 200, hits). Genuine full mmCIF (declares
@@ -168,7 +168,7 @@ def _na_only_mmcif_payload(text: str) -> bool:
     """True when the mmCIF text contains nucleic-acid polymer entities and
     NO polypeptide/protein content (i.e. a payload class the protein-centric
     RCSB backend cannot process). Unclassifiable text returns False (server
-    decides, preserving pre-F-23 behavior).
+    decides).
 
     Stage 1: _entity_poly.type polymer classes (full mmCIF files).
     Stage 2: residue-name scan of ATOM records (trimmed signatures)."""
@@ -187,11 +187,10 @@ def _na_only_mmcif_payload(text: str) -> bool:
 
 
 def _no_polymer_mmcif_payload(text: str) -> bool:
-    """c13 S4: True for OUR minimal generated mmCIF whose atom rows carry no
+    """True for OUR minimal generated mmCIF whose atom rows carry no
     amino-acid or nucleotide residue — a small-molecule segment. RCSB
     structure search rejects such a query with HTTP 400 ("We could not
-    process your search request", live probe 2026-11-04 on T02's 39-atom
-    ligand), which the 397 sample logged 66-294 times per arm as
+    process your search request"), which would be logged as
     structure_search_unavailable after a wasted 10 s settle-retry. Full
     mmCIF (declares _entity_poly.type) and unclassifiable text return False
     (server decides)."""
@@ -199,9 +198,9 @@ def _no_polymer_mmcif_payload(text: str) -> bool:
         return False
     amino, na = _resname_token_sets(text)
     if amino or na:
-        # b31: ONE residue is a monomer even with an amino-acid/nucleotide
+        # ONE residue is a monomer even with an amino-acid/nucleotide
         # name (free DCY/ARG ligands, a 114-atom "ASP" ligand) — RCSB
-        # rejects a one-residue assembly with HTTP 400 (451 g1 re-runs)
+        # rejects a one-residue assembly with HTTP 400
         return _atom_site_residue_count(text) == 1
     return any(line.startswith(("ATOM", "HETATM")) for line in text.splitlines())
 
@@ -283,10 +282,10 @@ class MmCifResolver(IdentifierResolver):
         Returns:
             List of (PDB ID, score*100) tuples.
         """
-        # F-23 containment (2026-10-04): this resolver has no composition
-        # filter, so pure-NA payloads reach RCSB and are rejected by design
-        # (HTTP 400; pre-F-23 this produced fake-fixable 400 spam in
-        # stage_errors, e.g. 1,691 zero-hit NA attempts). Skip the call and
+        # Containment: this resolver has no composition
+        # filter, so pure-NA payloads would reach RCSB and be rejected by design
+        # (HTTP 400, producing spurious 400 errors in
+        # stage_errors). Skip the call and
         # record the declared verdict `na_mode_unsupported` (countable,
         # non-failure class). Mixed protein+NA payloads still go through —
         # the protein-centric engine can process the protein part.
@@ -305,8 +304,8 @@ class MmCifResolver(IdentifierResolver):
             self._last_error = "no_polymer_payload"
             return []
 
-        # W3.3 item 1: RCSB rejects our minimal generated mmCIF (HTTP 500,
-        # live probe 2026-11-01) but accepts the same structure as PDB
+        # RCSB rejects our minimal generated mmCIF (HTTP 500)
+        # but accepts the same structure as PDB
         # (HTTP 200, hits) through the identical staging route. Route the
         # generated minimal format through a PDB conversion; genuine full
         # mmCIF (declares polymer entities) stays on format "cif".
@@ -317,19 +316,19 @@ class MmCifResolver(IdentifierResolver):
             query_text = pdb_text
             query_format = "pdb"
 
-        # g1: RCSB rejects large query assemblies (HTTP 400 / gateway
+        # RCSB rejects large query assemblies (HTTP 400 / gateway
         # timeout); converted PDB queries are split per chain and merged
         if query_format == "pdb":
             queries = split_oversized_query(query_text)
             if not queries:
-                # 2026-11-21 (mdval audit item 6): no chain fits RCSB's
-                # limits (zenodo/15653228: one 4,670-nt RNA chain)
+                # No chain fits RCSB's
+                # limits (e.g. one 4,670-nt RNA chain)
                 logger.info("RCSB structure search skipped (mmcif): every chain "
                             f"above the size limit; verdict={QUERY_TOO_LARGE}")
                 self._last_error = QUERY_TOO_LARGE
                 return []
             if len(queries) == 1:
-                # 2026-11-21 (mdval audit item 6): the heavy-atom (or single
+                # The heavy-atom (or single
                 # fitting chain) query, not the oversized original
                 query_text = queries[0]
             if len(queries) > 1:
@@ -361,7 +360,7 @@ class MmCifResolver(IdentifierResolver):
             results = self._mmcif_similarity_search(q_path, query_format)
             return results
         except Exception as exc:
-            # A9 (BH-044): never fail silently — the manager's not-result
+            # Never fail silently — the manager's not-result
             # path records _last_error as a stage error/warning.
             self._last_error = str(exc)
             logger.warning(f"MmCif structure resolution failed: {exc}")
@@ -464,10 +463,10 @@ class MmCifResolver(IdentifierResolver):
                 ]
             },
             "return_type": "entry",
-            # F-25: without request_options/paginate, RCSB v2 silently returns
+            # Without request_options/paginate, RCSB v2 silently returns
             # only the default 10 rows regardless of number_of_candidates
-            # (probed live 2026-10-04: same query -> (464 total, 10 rows) vs
-            # (464 total, 100 rows) with rows=100). Match the 10000-candidate
+            # (the same query gives 464 total, 10 rows vs
+            # 464 total, 100 rows with rows=100). Match the 10000-candidate
             # intent; the parser reads the whole result_set.
             "request_options": {
                 "paginate": {
@@ -479,7 +478,7 @@ class MmCifResolver(IdentifierResolver):
 
         logger.info("RCSB structure search request: similarity_type=local target_search_space=assembly, paginated rows=10000")
         logger.debug(f"Querying RCSB API for structure '{remote_path}' (format={query_format})")
-        # W3.3 item 1: shared POST with one settle-retry on HTTP response
+        # Shared POST with one settle-retry on HTTP response
         # errors (api-pod NFS negative-cache race -> RCSB fetch 404).
         return post_rcsb_query(request)
 
@@ -505,7 +504,7 @@ class MmCifResolver(IdentifierResolver):
         return results
 
     def _stage_adhoc_url(self, file_path: str, suffix: str = ".cif") -> str | None:
-        """A9 (BH-044): write the query structure file to the shared adhoc
+        """Write the query structure file to the shared adhoc
         directory as <sha256><suffix> and return its run-independent public
         URL. Returns None when adhoc staging is not configured/possible;
         callers then keep the legacy per-run URL path."""
@@ -548,9 +547,9 @@ class MmCifResolver(IdentifierResolver):
         
         # Check if deployment file access is enabled
         if self.config.pdb.use_deployment_file_access:
-            # A9 (BH-044): prefer the run-independent adhoc URL — Celery
+            # Prefer the run-independent adhoc URL — Celery
             # runs are not in the API registry, so /files/{uuid}/...
-            # returned 404 for ALL of them (structure search silently off).
+            # would return 404 for ALL of them (structure search silently off).
             remote_path = self._stage_adhoc_url(q_path, suffix)
             if remote_path is None:
                 filename = os.path.basename(q_path)

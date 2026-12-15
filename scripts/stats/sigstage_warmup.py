@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
 """sigstage_warmup -- async warm-up for cache pairs dropped by sigstage_heal.
 
-Context (A2, 2026-10-07): the heal purge dropped 9,504 mirror-unresolvable
-skel-zero pairs (stale zeros whose sides even the local PubChem mirror cannot
-resolve). A campaign S7 rerun that re-discovers them lazily stalls the
-32-thread ordered scan on web chains (~26h projection, empirically observed
-as 0 scan progress + 71 open sockets over 10 min). This tool resolves the
+Context: the heal purge drops mirror-unresolvable skel-zero pairs (stale
+zeros whose sides even the local PubChem mirror cannot resolve). A campaign
+S7 rerun that re-discovers them lazily stalls the 32-thread ordered scan on
+web chains (many hours projected, with no scan progress and many open
+sockets). This tool resolves the
 dropped keys AHEAD of the rerun, out-of-band:
 
-  - resolution uses the DEPLOYED validation_similarity resolvers (the A1
+  - resolution uses the DEPLOYED validation_similarity resolvers (the
     engine's exact web chain: cactus -> pug -> ChemSpider -> IDSM), so
     successes are identical in provenance to engine-computed pairs;
   - computed values (including genuine zeros) are appended to pairs.jsonl
     in engine-identical format (drift-guarded by test);
   - keys that stay unresolvable after the full web chain are TRUE ghosts
     (deprecated/deleted records) -- written to warmup_ghosts.json as the
-    input list for A3 (ghost-GT curation / mirror refresh);
-  - failures persist nothing (A1 semantics); the tool is re-runnable.
+    input list for ghost-GT curation / mirror refresh;
+  - failures persist nothing; the tool is re-runnable.
 
 Writes: appends to PAIR_FILE (resolved only) + warmup_ghosts.json under
 sigstage/casefiles. Read-only otherwise.
@@ -66,7 +66,7 @@ def pair_line(key, sim):
 
 def resolve_pair(key, vsim, heal):
     """(key, sim|None, class): resolved | ghost | unparseable | bad_key.
-    ghost = full web chain exhausted (A3 curation input);
+    ghost = full web chain exhausted (curation input);
     unparseable = resolved smiles but skeleton FP failed."""
     sides = heal.pair_key_sides(key)
     if sides is None:

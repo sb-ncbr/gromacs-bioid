@@ -1,10 +1,10 @@
 /**
- * View-model contract for the run-results page (bioid_ui_handoff/DATA.md §1).
+ * View-model contract for the run-results page.
  *
- * Every component on the redesigned /runs/:id page reads ONLY from these
+ * Every component on the /runs/:id page reads ONLY from these
  * shapes. All API-to-view-model derivation lives in ./adapter.ts, so backend
  * changes stay contained in one module and the page can be tested on the
- * handoff fixtures (./fixtures/).
+ * fixtures in ./fixtures/.
  */
 
 import type { Completeness } from "../../../lib/runCompleteness";
@@ -30,7 +30,7 @@ export interface Note {
   title: string;
   body: string;
   action: string | null;
-  /** Molecule ids (segment ids). Empty until backend gap G4 lands. */
+  /** Molecule ids (segment ids). Empty until the backend reports the segment. */
   affects: string[];
   /** How many raw warnings were merged into this note. */
   raw_count: number;
@@ -54,7 +54,7 @@ export type MoleculeStatus =
   | "not_searched"
   | "done";
 
-/** 2026-11-21 (mdval audit item 8b): "coarse_grained" — a bead model with
+/** "coarse_grained": a bead model with
  * nothing verified; BioID cannot check it against a database. */
 export type ResultState = "identified" | "lead" | "exact" | "not_identified" | "coarse_grained";
 
@@ -93,7 +93,7 @@ export interface RejectedEntry {
   db: string;
   id: string;
   what: string;
-  /** Short rewritten clause (COPY.md §4); raw reason stays under Technical details. */
+  /** Short rewritten clause; raw reason stays under Technical details. */
   clause: string;
 }
 
@@ -148,14 +148,14 @@ export interface ViewModel {
     retention_days: number | null;
     /** Queue the run was submitted to: "web" (default) or "repository". */
     queue: string;
-    /** 2026-11-21: how complete a successful run is (null until then). */
+    /** How complete a successful run is (null until then). */
     completeness: Completeness | null;
     /** Stages that ran out of their time budget. */
     partial_stages: string[];
   };
   progress: {
     stages: Stage[];
-    /** null → indeterminate bar (backend gap G2). */
+    /** null → indeterminate bar (no backend progress). */
     molecules_done: number | null;
     molecules_total: number | null;
     typical: string | null;

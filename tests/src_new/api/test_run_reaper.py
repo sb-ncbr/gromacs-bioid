@@ -1,4 +1,4 @@
-"""Zombie-run reaper tests (OQ-16 deadlock fix). Pure filesystem + mocks."""
+"""Zombie-run reaper tests (deadlock fix). Pure filesystem + mocks."""
 
 from __future__ import annotations
 
@@ -70,7 +70,7 @@ def test_sweep_leaves_live_and_terminal_runs_alone(tmp_path):
 
 
 def test_sweep_queued_run_never_failed(tmp_path):
-    """bughunt BH-005 (inverts the old :72 expectation): a queued run is
+    """A queued run is
     invisible to celery inspect by construction (broker-held message), so
     empty inspect data must NEVER fail it."""
     _mk_run(tmp_path, "stuckq", "queued")
@@ -115,7 +115,7 @@ def test_sweep_stale_heartbeat_failed_in_one_sweep(tmp_path):
 
 
 def test_task_skips_terminal_run_on_redelivery(tmp_path):
-    """bughunt BH-005 (sticky terminal): an acks_late redelivered message
+    """Sticky terminal: an acks_late redelivered message
     must not flip a reaped/completed run back to running."""
     from src_new.api.tasks import run_pipeline_task
     run_dir = _mk_run(tmp_path, "donez", "failed")

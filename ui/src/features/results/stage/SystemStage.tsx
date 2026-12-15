@@ -1,8 +1,8 @@
 /**
  * SystemStage — the whole simulated system at once (selection
  * SYSTEM_SELECTION): composition, identification overview and the Mol*
- * canvas with every molecule coloured by confidence. Restores the legacy
- * "Whole system" selector entry the redesign had dropped.
+ * canvas with every molecule coloured by confidence. Backs the
+ * "Whole system" selector entry.
  */
 import type { ReactNode } from "react";
 import { Card } from "@e-infra/design-system";

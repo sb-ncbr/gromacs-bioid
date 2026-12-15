@@ -157,7 +157,7 @@ class TestPubChemScorer:
         mock_get.side_effect = [props_response, synonyms_response]
         
         scorer = PubChemAnnotationScorer()
-        scorer.begin_segment(25)  # v3.142: live calls are budget-armed
+        scorer.begin_segment(25)  # live calls are budget-armed
         quality = scorer.score("962", "PUBCHEM_CID")
 
         assert quality is not None
@@ -166,7 +166,7 @@ class TestPubChemScorer:
 
 
 class TestPubChemScorerLocalMirror:
-    """Local-mirror annotation path (2026-09-25 spin-class fix)."""
+    """Local-mirror annotation path."""
 
     def _stub_db(self, row):
         db = Mock()
@@ -176,8 +176,8 @@ class TestPubChemScorerLocalMirror:
     def test_mirror_hit_scores_70_without_http(self, monkeypatch) -> None:
         """Store floor: live_fetch=False makes the mirror's 3-signal 70 the
         deterministic policy answer (no live fill attempted). With live
-        fetch ON the same state is UNKNOWN instead (see W3.3 determinism
-        tests) — the floor is a config choice, not a failure fallback."""
+        fetch ON the same state is UNKNOWN instead (see the annotation
+        determinism tests) — the floor is a config choice, not a failure fallback."""
         from src_new.molecules.pubchem_db import CompoundRow
         from src_new.verification.scorers import pubchem_scorer as mod
 
@@ -221,7 +221,7 @@ class TestPubChemScorerLocalMirror:
         with patch.object(mod.requests, "get",
                           side_effect=[props_response, synonyms_response]):
             scorer = PubChemAnnotationScorer()
-            scorer.begin_segment(25)  # v3.142: budget-armed live fill
+            scorer.begin_segment(25)  # budget-armed live fill
             quality = scorer.score("962", "PUBCHEM_CID")
 
         assert quality is not None
@@ -236,7 +236,7 @@ class TestPubChemScorerLocalMirror:
             scorer.begin_segment(25)  # armed, but every call fails silently
             quality = scorer.score("962", "PUBCHEM_CID")
 
-        # v3.142: nothing provable about the record -> None (component reads
+        # nothing provable about the record -> None (component reads
         # it as 0); the scorer never raises and never fabricates a 0-record.
         assert quality is None
 

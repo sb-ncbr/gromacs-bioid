@@ -1,5 +1,5 @@
 /**
- * /runs/:id — the run-results page. Layout (UI pass 2026-11-30): run header
+ * /runs/:id — the run-results page. Layout: run header
  * (Download menu) → notices and errors → progress while the run is live →
  * molecules: list | stage → tabs Downloads · Technical details · Run
  * diagnostics (the progress moves there once the run has finished) →
@@ -57,11 +57,11 @@ import { PageTabsList, PageTabsTrigger } from "../components/PageTabs";
 import { InfoTip } from "../components/InfoTip";
 
 
-/** Placeholder until the paper is out (SPEC §3.7). */
+/** Placeholder until the paper is out. */
 const CITATION = "MD BioID (manuscript in preparation)";
 
 /** Whole-run verification: the endpoint aggregates every segment with a
- *  per-hit `segment` attribution (v3.143, D-17) → group back into the
+ *  per-hit `segment` attribution → group back into the
  *  per-segment views the adapter expects. */
 function groupVerification(data: VerificationResponse | undefined): ApiBundle["verification"] {
   if (!data?.hits) return null;
@@ -112,8 +112,8 @@ export default function RunResultsPage() {
   // when data changes, so without a tick it froze between polls ("0 s
   // elapsed" 40 s into a run). Only the elapsed value ticks, not the model.
   const [now, setNow] = useState(() => Date.now());
-  // Molecule list: grouping and confidence filter (2026-12-01: both were
-  // wired to no-op handlers, so the menu and the bar did nothing)
+  // Molecule list: grouping and confidence filter (both must be wired
+  // to real handlers, otherwise the menu and the bar do nothing)
   const [groupBy, setGroupBy] = useState<GroupBy>("identification");
   const [listFilter, setListFilter] = useState<Bucket | null>(null);
   useEffect(() => {
@@ -190,7 +190,7 @@ export default function RunResultsPage() {
   const verificationQ = useRunVerification(runId, selectedId ?? "", stageActive(statusQ.data, "verify_results"), live);
   const identifiersQ = useRunIdentifiers(runId, selectedId ?? "", stageActive(statusQ.data, "identify_molecules"), live);
 
-  // Browser tab title per run state (SPEC §2).
+  // Browser tab title per run state.
   useEffect(() => {
     if (!vm) return;
     const name = pageName(vm.run);
@@ -291,9 +291,9 @@ export default function RunResultsPage() {
   }
 
   // A failed refetch keeps the data TanStack already has (isError is set
-  // with data present); only a run that never loaded is "not found". Live
-  // 2026-11-09: a finishing 3PTB run flipped to "Run not found" for good.
-  // 2026-12-01: a results document too large for the browser (413) is not
+  // with data present); only a run that never loaded is "not found". A
+  // finishing run must not flip to "Run not found" for good.
+  // A results document too large for the browser (413) is not
   // "not found": say so and offer the download (streamed by the API)
   const tooLarge = statusQ.error instanceof ApiError && statusQ.error.status === 413;
   if (tooLarge && !statusQ.data) {
@@ -453,7 +453,7 @@ export default function RunResultsPage() {
 
       <div ref={bottomRef} className="mt-8 scroll-mt-4">
         {/* at least a screen tall: a shorter tab must not shrink the page under
-            the reader and make it jump (2026-12-01) */}
+            the reader and make it jump */}
         <Tabs value={bottomTab} onValueChange={(v) => setBottomTab(v as TabKey)} className="min-h-screen">
           <PageTabsList aria-label="More about this run">
             <PageTabsTrigger value="downloads">Downloads</PageTabsTrigger>
@@ -491,7 +491,7 @@ export default function RunResultsPage() {
         </Tabs>
       </div>
 
-      {/* Citation + retention (SPEC §3.7) */}
+      {/* Citation + retention */}
       <footer className="mt-4 space-y-1 text-sm text-(--vm-muted)">
         <p>
           Using these results? Please cite: {CITATION}. The Cite button at the top copies it with a link to this run.

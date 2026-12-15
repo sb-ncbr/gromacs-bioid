@@ -392,7 +392,7 @@ class TestIdentityOnlyVerification:
                 assert hit.similarity_score is None
 
     def test_identity_hit_flagged_verified_without_corroboration(self, config, tmp_results) -> None:
-        """F-17: non-chemical identity hit verified with NO similarity signal at all
+        """non-chemical identity hit verified with NO similarity signal at all
         must carry verified_without_corroboration=True (telemetry only)."""
         identity_data = {
             "residue_sequence_protein": {
@@ -411,7 +411,7 @@ class TestIdentityOnlyVerification:
 
         assert "seg_flag" in result and len(result["seg_flag"]) > 0
         hit = result["seg_flag"][0]
-        assert hit.is_verified is True  # ruling: identity stays identity
+        assert hit.is_verified is True  # identity stays identity
         assert hit.similarity_score is None
         assert hit.verified_without_corroboration is True
         # and serialization carries it into stored results
@@ -419,7 +419,7 @@ class TestIdentityOnlyVerification:
         assert stored and stored[0]["verified_without_corroboration"] is True
 
     def test_chemical_identity_hit_not_flagged_and_not_verified(self, config, tmp_results) -> None:
-        """F-17: chemical hits are excluded from the flag (F7 gate governs them:
+        """chemical hits are excluded from the flag (the skeleton gate governs them:
         without skeleton corroboration they are not verified at all)."""
         chem_data = {
             "smiles": {
@@ -444,8 +444,8 @@ class TestIdentityOnlyVerification:
             assert hit.verified_without_corroboration is False
 
     def test_old_results_backfill_default_false(self) -> None:
-        """F-17: VerifiedHit constructed the old way (no flag kwarg) defaults False,
-        so pre-F-17 stored hits remain valid schema."""
+        """VerifiedHit constructed the old way (no flag kwarg) defaults False,
+        so previously stored hits remain valid schema."""
         hit = VerifiedHit(
             identifier="X", ident_type="NR_ID", database="nr",
             resolver_score=50.0, similarity_score=12.0,

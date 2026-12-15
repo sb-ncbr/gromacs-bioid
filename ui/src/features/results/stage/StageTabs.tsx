@@ -1,5 +1,5 @@
 /**
- * Stage tabs — Matches / Sequence|Chemistry / Notes (SPEC.md §3.5c).
+ * Stage tabs — Matches / Sequence|Chemistry / Notes.
  * One panel visible at a time; the parent Stage remembers the last tab
  * across selections when valid for the new molecule.
  */

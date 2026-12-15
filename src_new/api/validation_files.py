@@ -1,4 +1,4 @@
-"""Validation-runs file serving resolution (N1 wave, F-N1a).
+"""Validation-runs file serving resolution.
 
 RCSB structure-search resolvers build public URLs like
 `/files/validation-<eid>-<timestamp>/input/<name>` (see config.pdb.curr_uuid

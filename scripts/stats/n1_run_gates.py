@@ -1,4 +1,4 @@
-"""N1 gate runner (no pytest dep) — mirrors tests/n1_wave/test_golden_parity.py.
+"""Gate runner (no pytest dep) — mirrors n1_test_harness.py.
 Usage in-pod: python3 n1_run_gates.py [eid,...]  (default all 10)
 Env: N1_FIXTURES, N1_GOLDEN, N1_ALLOW_DELTA, BAT3_SRC (default /app)."""
 import json, os, sys, hashlib

@@ -1,5 +1,5 @@
 """Ranking verified hits of a molecule of several chains by how much of the
-molecule they explain (2026-12-01, g2 UniProt @1 audit).
+molecule they explain.
 
 A record matches one chain or several: a UniProt entry describes one
 protein, a PDB entry may hold the whole complex. Verification measured each
@@ -25,10 +25,11 @@ Order (verified hits only; the rest keep their places after them):
 Molecules of one chain get step 2 only. A hit whose share cannot be measured
 (not a sequence record, sequence unavailable) stays in the first group.
 
-Audit (journal/g2/uniprot_audit, all of g2): UniProt @1 93.37 -> 95.28,
-PDB @1 98.47 -> 98.75, @5/@10 up for both, small molecules unchanged; PDB
-lost nothing; the 12 UniProt annotations that lost rank 1 name the smaller
-partner of a complex. 0.75 and 0.67 gave nearly the same result.
+Evaluated on a large set of annotated systems, this raised UniProt top-1
+accuracy from 93.37 to 95.28 and PDB top-1 from 98.47 to 98.75, with top-5 and
+top-10 up for both and small molecules unchanged; the UniProt annotations that
+lost rank 1 name the smaller partner of a complex. Tolerances of 0.75 and 0.67
+gave nearly the same result.
 """
 from __future__ import annotations
 
@@ -41,7 +42,7 @@ from .alignment import local_identity_coverage
 logger = logging.getLogger(__name__)
 
 SHARE_TOLERANCE = 0.75
-#: Hits measured per molecule (S7 and the results page read the first ten).
+#: Hits measured per molecule (the scoring step and the results page read the first ten).
 MEASURED_TOP = 30
 #: Sources that only map or cluster: a hit they alone reported ranks after
 #: hits a primary search found (rule 2).

@@ -1,4 +1,4 @@
-"""Alarm emails (2026-11-17): the nightly known-answers check and crash loops.
+"""Alarm emails: the nightly known-answers check and crash loops.
 
 Sent through the university relay, no credentials: relay.muni.cz:25 with
 STARTTLS accepts mail from the cluster (relay.fi.muni.cz refuses its NAT
@@ -30,7 +30,7 @@ def _send(subject: str, body: str, to: str) -> None:
     host = os.environ.get("BAT3_SMTP_HOST", "relay.muni.cz")
     port = int(os.environ.get("BAT3_SMTP_PORT", "25"))
     msg = EmailMessage()
-    msg["From"] = os.environ.get("BAT3_ALERT_FROM", "BioID <noreply@bioid-ceitec.dyn.cloud.e-infra.cz>")
+    msg["From"] = os.environ.get("BAT3_ALERT_FROM", "BioID <noreply@localhost>")
     msg["To"] = to
     msg["Subject"] = f"[BioID] {subject}"
     msg.set_content(body)

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuild the paper's S7 block (campaign_stats.py --full --sim) from S7_DUMP
+"""Rebuild the S7 similarity block (campaign_stats.py --full --sim) from S7_DUMP
 row files, so the S7 pass can run sharded (S7_SHARD=i/n) across pods.
 
 Same arithmetic as campaign_stats.full_section: per annotation type

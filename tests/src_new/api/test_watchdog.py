@@ -120,7 +120,7 @@ def test_a_missing_database_is_amber_once_red_twice(env):
 
 
 def test_a_database_the_breaker_skipped_stays_amber(env):
-    # NCBI throttling us (2026-11-20): not asked is not "stopped answering"
+    # NCBI throttling us: not asked is not "stopped answering"
     runs, sent, created = env
     for night, now in ((0, 1000.0), (1, 90000.0)):
         watchdog.start_check(runs, now=now)
@@ -200,8 +200,8 @@ def test_no_recipient_means_logged_not_mailed(env, monkeypatch):
 
 
 def test_water_answered_locally_is_not_a_missing_database():
-    # cases recorded before GitHub #13 expect the chemistry resolvers to
-    # answer for water; it now gets one local hit (three cases red nightly)
+    # cases recorded earlier expect the chemistry resolvers to answer for
+    # water; it now gets one local hit
     from src_new.api.watchdog import compare
     exp = {"SOL": {"state": "exact", "database": "PubChem", "identifier": "962",
                    "answered_by": ["formula_pubchem", "inchikey_self"]},

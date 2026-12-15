@@ -92,7 +92,7 @@ def _fail(e: Exception) -> ToolError:
 def _client_ip(ctx: Optional[Context]) -> Optional[str]:
     """X-Forwarded-For to pass on, so the API records the real requester
     rather than this pod (the API walks the chain from its trusted proxy
-    end, GitHub #24: this pod and the ingress are cluster addresses)."""
+    end, because this pod and the ingress are cluster addresses)."""
     try:
         request = ctx.request_context.request if ctx is not None else None
     except (ValueError, AttributeError):

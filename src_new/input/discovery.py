@@ -5,13 +5,12 @@ from .models import InputKind, FileRecord, InputBundle, LoadDecision
 
 logger = logging.getLogger("base")
 
-# c13 S6: resolver query files (tempfile.mkstemp: "tmp" + 8 chars) that a
-# killed run left behind in the input directory (resolvers wrote them via
-# safe_tmp_dir(working_directory) until S6). The loader's
+# Resolver query files (tempfile.mkstemp: "tmp" + 8 chars) that a
+# killed run left behind in the input directory (older resolvers wrote them
+# into the input directory). The loader's
 # _rank_pdb_candidates ranks any non-"average" PDB above MDposit's
-# average.pdb, so a stray 23-51-atom ligand query file became the loaded
-# system: 8 of the 397 sample entries since c13 (2289, 2623, 2853, 2987,
-# 3071, 3089, 3283, 3541); 827 such files sit in 768 corpus input dirs.
+# average.pdb, so a stray 23-51-atom ligand query file could become the
+# loaded system.
 _STRAY_TEMP_RE = re.compile(r"^tmp[a-z0-9_]{8}\.(pdb|cif|json)$")
 
 
@@ -36,7 +35,7 @@ _CANONICAL_SUFFIX_TABLE: dict[str, tuple[str, str]] = {
     ".psf": ("CHARMM_PSF", "topology"),
     ".crd": ("CHARMM_CRD", "coordinate"),
     ".dcd": ("CHARMM_DCD", "trajectory"),
-    ".coor": ("NAMD_COOR", "coordinate"),  # dm1 audit (L5): NAMD binary
+    ".coor": ("NAMD_COOR", "coordinate"),  # NAMD binary
     # AMBER
     ".prmtop": ("AMBER_PRMTOP", "topology"),
     ".parm7": ("AMBER_PARM7", "topology"),
@@ -49,10 +48,10 @@ _CANONICAL_SUFFIX_TABLE: dict[str, tuple[str, str]] = {
     ".data": ("LAMMPS_DATA", "structure"),
     # generic
     ".pdb": ("PDB", "structure"),
-    # B3 (BH-014 rest): .ent IS PDB-format content (X03) — load as PDB.
+    # .ent IS PDB-format content — load as PDB.
     ".ent": ("PDB", "structure"),
     ".cif": ("MMCIF", "structure"),
-    # dm1 audit (L6): Desmond/Maestro system (topology + coordinates)
+    # Desmond/Maestro system (topology + coordinates)
     ".cms": ("DESMOND_CMS", "topology"),
     ".mae": ("DESMOND_CMS", "topology"),
     # engine-neutral trajectories (.xtc pairs with gromacs OR amber prmtop;
@@ -67,10 +66,10 @@ def discover_input_kind(dir_path: Path) -> InputKind | None:
     """Light extension-based input sniff (banner/UIs); the authoritative
     decision is select_best_file_combination.
 
-    A-16 (red-team 3.3): plain delegation to select lost this function's
-    light sniff role (a bare .prmtop MUST still read AMBER here — pinned);
-    the disagreement cases the audit cited ({parm7, xtc} -> None vs AMBER)
-    are fixed in the ladder itself.
+    Plain delegation to select would lose this function's
+    light sniff role (a bare .prmtop MUST still read AMBER here);
+    the disagreement cases ({parm7, xtc} -> None vs AMBER)
+    are handled in the ladder itself.
     """
     if not dir_path.exists() or not dir_path.is_dir():
         return None
@@ -92,7 +91,7 @@ def discover_input_kind(dir_path: Path) -> InputKind | None:
     if extensions & {".cms", ".mae"}:
         return InputKind.DESMOND
     _COORD = {".nc", ".rst7", ".inpcrd", ".restrt", ".xtc", ".dcd", ".mdcrd", ".pdb"}
-    if ".parm7" in extensions and extensions & _COORD:  # A-16: any coordinate, not only .nc
+    if ".parm7" in extensions and extensions & _COORD:  # any coordinate, not only .nc
         return InputKind.AMBER
 
     if ".psf" in extensions:
@@ -110,7 +109,7 @@ def discover_input_kind(dir_path: Path) -> InputKind | None:
 
 
 def _looks_like_lammps_data(path: Path, max_lines: int = 64) -> bool:
-    """A-16: True when a .data file actually smells like a LAMMPS data file.
+    """True when a .data file actually smells like a LAMMPS data file.
 
     Signature: the header comment usually contains 'LAMMPS', and/or an
     '<n> atoms' section declaration appears in the first lines. Plain text
@@ -144,7 +143,7 @@ def inspect_directory(dir_path: Path, checksums: bool = True) -> InputBundle:
             if f.is_file() and _is_stray_temp(f):
                 logger.warning(
                     "input discovery: ignoring stray resolver temp file %s "
-                    "(left by an interrupted run; c13 S6)", f.name)
+                    "(left by an interrupted run)", f.name)
                 continue
             if f.is_file():
                 ext = f.suffix.lower()
@@ -184,7 +183,7 @@ def select_best_file_combination(bundle: InputBundle) -> LoadDecision:
             topology_files=tpr_files[:1],  # Take first tpr
         )
     
-    # 3b. A8 (BH-016): .top + .pdb (no .gro) -> "TOP_PDB", GROMACS —
+    # 3b. .top + .pdb (no .gro) -> "TOP_PDB", GROMACS —
     # topology + structure step instead of degrading to PDB_SINGLE
     if ".top" in exts and ".gro" not in exts and ".pdb" in exts:
         top_files = [f.path for f in bundle.files if f.path.suffix.lower() == ".top"]
@@ -194,7 +193,7 @@ def select_best_file_combination(bundle: InputBundle) -> LoadDecision:
             topology_files=[top_files[0]] if top_files else [],
         )
 
-    # 3c. A8 (BH-016): .itp + .pdb (no .gro/.top) -> "ITP_PDB", GROMACS
+    # 3c. .itp + .pdb (no .gro/.top) -> "ITP_PDB", GROMACS
     if ".itp" in exts and ".gro" not in exts and ".top" not in exts and ".pdb" in exts:
         itp_files = [f.path for f in bundle.files if f.path.suffix.lower() == ".itp"]
         return LoadDecision(
@@ -223,9 +222,8 @@ def select_best_file_combination(bundle: InputBundle) -> LoadDecision:
             topology_files=[itp_files[0]] if itp_files else [],
         )
 
-    # 4b. g1: .top/.itp + .xtc with no structure file (MDposit serves a
-    # solvated topology next to a solvent-stripped trajectory; 44 corpus
-    # entries had no strategy at all and failed validation everywhere)
+    # 4b. .top/.itp + .xtc with no structure file (MDposit serves a
+    # solvated topology next to a solvent-stripped trajectory)
     if (".top" in exts or ".itp" in exts) and ".xtc" in exts:
         strat = "TOP_XTC" if ".top" in exts else "ITP_XTC"
         topo = [f.path for f in bundle.files
@@ -236,7 +234,7 @@ def select_best_file_combination(bundle: InputBundle) -> LoadDecision:
             topology_files=topo[:1],
         )
 
-    # 4c. dm1 audit (L4): .top/.itp + .trr/.dcd with no structure file
+    # 4c. .top/.itp + .trr/.dcd with no structure file
     if (".top" in exts or ".itp" in exts) and (".trr" in exts or ".dcd" in exts) \
             and ".tpr" not in exts:
         topo = [f.path for f in bundle.files
@@ -267,7 +265,7 @@ def select_best_file_combination(bundle: InputBundle) -> LoadDecision:
             topology_files=[prmtop_files[0]] if prmtop_files else [],
         )
 
-    # 5d. A8 (BH-016): .prmtop/.parm7 + .pdb as static structure step
+    # 5d. .prmtop/.parm7 + .pdb as static structure step
     # (loses to real trajectories above; saves {topology, pdb} deposits
     # from the flat PDB_SINGLE path that lost charges/types)
     if (".prmtop" in exts or ".parm7" in exts) and ".pdb" in exts:
@@ -296,7 +294,7 @@ def select_best_file_combination(bundle: InputBundle) -> LoadDecision:
             topology_files=[prmtop_files[0]] if prmtop_files else [],
         )
     
-    # dm1 audit (L4): .prmtop + .dcd/.trr (no AMBER coordinate source above)
+    # .prmtop + .dcd/.trr (no AMBER coordinate source above)
     if ".prmtop" in exts and (".dcd" in exts or ".trr" in exts):
         prmtop_files = [f.path for f in bundle.files if f.path.suffix.lower() == ".prmtop"]
         return LoadDecision(
@@ -306,7 +304,7 @@ def select_best_file_combination(bundle: InputBundle) -> LoadDecision:
         )
 
     # 5b. .data -> LAMMPS (topology + coordinates in one file)
-    # A-16 (red-team 3.3): SNIFF the content first — a stray "energies.data"
+    # SNIFF the content first — a stray "energies.data"
     # (or any non-LAMMPS table) must not hijack the decision away from a real
     # structure file that is also present.
     if ".data" in exts and any(_looks_like_lammps_data(f.path) for f in bundle.files
@@ -332,7 +330,7 @@ def select_best_file_combination(bundle: InputBundle) -> LoadDecision:
         elif ".dcd" in exts:
             coord_strategy = "PSF_DCD"
         elif exts & {".coor", ".xtc", ".trr", ".nc"}:
-            # dm1 audit (L4/L5): NAMD binary coordinates or another engine's
+            # NAMD binary coordinates or another engine's
             # trajectory; the CHARMM ladder carries those pairings
             coord_strategy = "PSF_TRAJ"
         else:
@@ -345,7 +343,7 @@ def select_best_file_combination(bundle: InputBundle) -> LoadDecision:
             warnings=warnings,
         )
 
-    # dm1 audit (L6): a Desmond system file holds topology and coordinates
+    # A Desmond system file holds topology and coordinates
     if exts & {".cms", ".mae"}:
         cms = sorted((f.path for f in bundle.files if f.path.suffix.lower() in (".cms", ".mae")),
                      key=lambda p: (p.suffix.lower() != ".cms", -p.stat().st_size if p.exists() else 0))
@@ -355,7 +353,7 @@ def select_best_file_combination(bundle: InputBundle) -> LoadDecision:
             topology_files=cms[:1],
         )
 
-    # 6. .pdb -> "PDB_SINGLE", PDB; .ent carries the same format (B3, X03)
+    # 6. .pdb -> "PDB_SINGLE", PDB; .ent carries the same format
     if ".pdb" in exts or ".ent" in exts:
         pdb_files = [f.path for f in bundle.files
                      if f.path.suffix.lower() in (".pdb", ".ent")]
@@ -376,7 +374,7 @@ def select_best_file_combination(bundle: InputBundle) -> LoadDecision:
             topology_files=cif_files[:1],
         )
     
-    # dm1 audit (L2): a topology without any coordinate file (.prmtop/.parm7,
+    # A topology without any coordinate file (.prmtop/.parm7,
     # .top/.itp; a lone .psf is decided above as CHARMM PSF_ONLY)
     for ext, kind in ((".prmtop", InputKind.AMBER), (".parm7", InputKind.AMBER),
                       (".top", InputKind.GROMACS), (".itp", InputKind.GROMACS)):

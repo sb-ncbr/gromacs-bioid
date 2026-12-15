@@ -1,14 +1,14 @@
-"""W0.2 golden harvest — run CURRENT v3.124 pipeline pieces on frozen N1 fixtures
-and dump parity references used by every gate in the N1 fix wave.
+"""Golden harvest — run the CURRENT pipeline pieces on frozen nucleic fixtures
+and dump parity references used by the gate tests.
 
 Per fixture entry:
   sig golden     (all entries): per-segment flags/attempted/generated payloads
                   (full if <=20k chars else sha256+len+head) + worker errors
   ident golden   (control entries): resolver -> sorted hit identifiers per
-                  segment (covers INV-1/INV-2 for W5 changes; NA blast
+                  segment (NA blast
                   positives 1549/1553, shorts 1602/1920, protein 1089, chem 6250)
 
-Usage (in pod, v3.124 code): python3 n1_golden_harvest.py FIXTURES_DIR OUT_DIR
+Usage (in pod): python3 n1_golden_harvest.py FIXTURES_DIR OUT_DIR
 Writes OUT_DIR/<eid>.sig.golden.json and OUT_DIR/<eid>.ident.golden.json
 """
 import sys, os, json, hashlib, time

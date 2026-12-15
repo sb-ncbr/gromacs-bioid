@@ -142,7 +142,7 @@ class FragmentStore:
         self.results.set_data("fragments/total_fragment_count", self.get_total_fragment_count())
 
         # Record instance list (simplified)
-        # 2026-11-21 (mdval audit item 8b): additive "coarse_grained" verdict
+        # Additive "coarse_grained" verdict
         # per molecule ({"model", "residue", "by_name"?}; absent = atomistic)
         def _segment_entry(inst):
             entry = {"segment": inst.segment_ids[0], "type": inst.molecule_type.value,
@@ -156,7 +156,7 @@ class FragmentStore:
             _segment_entry(inst) for inst in self._instances
         ])
 
-        # F19: presence/coordination scan for ion-channel elements (metals
+        # Presence/coordination scan for ion elements (metals
         # incl. halides). Add-only; never fails analyze_universe.
         try:
             from .metal_scan import scan_metals

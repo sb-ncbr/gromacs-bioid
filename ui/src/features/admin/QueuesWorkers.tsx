@@ -157,7 +157,7 @@ export function WorkersSection({ workers, nowMs }: { workers: AdminOverview["wor
   );
 }
 
-// -- one card per queue (2026-11-18) -------------------------------------------
+// -- one card per queue -------------------------------------------
 
 function Workers({ card, nowMs }: { card: LaneCard; nowMs: number }) {
   const [open, setOpen] = useState(false);

@@ -1,10 +1,10 @@
-"""Item-4 correction (user ruling 11-03): robust PubChem live calls.
+"""Robust PubChem live calls.
 
 NCBI throttling (503 PUGREST ServerBusy / 429) is the binding constraint
-on annotation A-coverage at fleet scale — c13 evidence: 6,776 HTTP 503 +
-561 HTTP 429 vs 8,393 budget_exhausted across 40 subset logs, scaling
-with fleet size. The fix keeps annotation_live_fetch TRUE and makes the
-live call layer throttle-resilient:
+on annotation coverage at fleet scale (thousands of HTTP 503/429 responses
+versus budget_exhausted across subset logs, scaling with fleet size). The
+fix keeps annotation_live_fetch TRUE and makes the live call layer
+throttle-resilient:
 
 * 503/429 retried up to _PUG_RETRIES (3) tries with backoff honouring
   Retry-After (capped at _PUG_RETRY_AFTER_CAP_S);
@@ -12,12 +12,11 @@ live call layer throttle-resilient:
   non-throttle outcome (success / definitive failure) spends one unit;
 * every attempt passes the per-process rate limiter (<=1 req/s/pod
   default; config knob annotation_live_min_interval_s);
-* W3.3-2 contract unchanged: still failing after retries -> None
+* contract unchanged: still failing after retries -> None
   (annotation UNKNOWN), never a silently degraded score.
 
 The shared conftest autouse fixture zeroes the PUG limiter interval for
-these tests (no real rate-limit sleeps); backoff sleeps are patched.
-"""
+these tests (no real rate-limit sleeps); backoff sleeps are patched."""
 
 from __future__ import annotations
 
@@ -103,7 +102,7 @@ class TestThrottleRetry:
         assert s._remaining == 4
 
     def test_503_not_retried_beyond_three_tries(self) -> None:
-        """Exactly _PUG_RETRIES tries total, then the W3.3-2 contract:
+        """Exactly _PUG_RETRIES tries total, then the contract:
         None."""
         s = PubChemAnnotationScorer()
         s.configure(live_fetch=True, timeout_s=3.0, min_interval_s=0.0)
@@ -116,7 +115,7 @@ class TestThrottleRetry:
         assert get.call_count == _PUG_RETRIES
 
     def test_score_returns_none_when_all_retries_throttled(self) -> None:
-        """End-to-end W3.3-2: mirror hit + needed fill throttled to death
+        """End-to-end: mirror hit + needed fill throttled to death
         -> UNKNOWN (None), never the mirror floor 70."""
         from src_new.verification.scorers import pubchem_scorer as mod
 

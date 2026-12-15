@@ -1,5 +1,5 @@
 /**
- * Calls per database and web service (2026-11-18): identify lookups
+ * Calls per database and web service: identify lookups
  * ("db:…") and every HTTP request a worker makes ("http:…", which covers
  * verification), from GET /admin/overview `services`. Measure only.
  */

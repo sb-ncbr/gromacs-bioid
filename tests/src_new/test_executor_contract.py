@@ -303,9 +303,9 @@ def test_integration_mini_pipeline_records_outputs_and_events(tmp_path: Path) ->
 
 
 def test_info_severity_warnings_keep_task_status_success(tmp_path: Path) -> None:
-    """v3.142.1: informational warnings (molecule-scoped no-ops like
+    """Informational warnings (molecule-scoped no-ops like
     pbc_unwrap_applied) must NOT flip the owning task to the orange
-    'warning' status; real warnings still do. v3.143 (E-22):
+    'warning' status; real warnings still do.
     `signature_generator_failed` is a REAL failure code (generator
     exception / returned None) — demoting it hid dead channels — true
     no-ops use the separate `signature_generator_not_applicable` info code."""
@@ -339,7 +339,7 @@ def test_info_severity_warnings_keep_task_status_success(tmp_path: Path) -> None
     assert payload["tasks"]["cosmetic"]["status"] == "success"
     assert payload["tasks"]["real"]["status"] == "warning"
     assert payload["tasks"]["genfail"]["status"] == "warning", (
-        "E-22: a real generator failure must NOT hide behind a green task"
+        "a real generator failure must NOT hide behind a green task"
     )
     severities = {w["code"]: w.get("severity") for w in payload["warnings"]}
     assert severities["pbc_unwrap_applied"] == "info"

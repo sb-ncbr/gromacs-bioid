@@ -23,7 +23,7 @@ import {
 import { InfoTip } from "../../components/InfoTip";
 import { CONFIG_SECTION_DOCS, DATABASE_GROUP_DOCS, docsHref } from "../../lib/help";
 
-/** Live effective-weights hint for the verification section (v3.142 Phase 3).
+/** Live effective-weights hint for the verification section.
  * Non-blocking: mirrors backend normalize_weights so the user sees the exact
  * ratios the run will compose with. */
 function WeightSumNote({ sectionData }: { sectionData: unknown }) {

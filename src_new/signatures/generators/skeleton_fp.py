@@ -2,7 +2,7 @@
 
 Emits a bond-order/aromaticity/charge/protonation-insensitive fingerprint for
 small molecules: "skelfp:v1:<hex>|<heavyFormula>". This is the verification +
-validation currency for chemistry (F12, docs/CHEMISTRY_FIX_TODO.md).
+validation currency for chemistry.
 """
 
 from __future__ import annotations
@@ -26,10 +26,10 @@ logger = logging.getLogger("base")
 
 
 class SkeletonFingerprintGenerator(SignatureGenerator):
-    """Heavy-atom skeleton fingerprint generator (F12)."""
+    """Heavy-atom skeleton fingerprint generator."""
 
     name = "skeleton_fp"
-    real_atoms_only = True  # 2026-11-21 (mdval audit item 4): no Drude/LP particles
+    real_atoms_only = True  # No Drude/LP particles
     signature_type = "skeleton_fp"
     MAX_PERCEPTION_ATOMS = 150
 
@@ -89,7 +89,7 @@ class SkeletonFingerprintGenerator(SignatureGenerator):
                 )
             mol_tmp.AddConformer(conf, assignId=True)
             try:
-                # B-08 (red-team 4.7): the skeleton collapses bond orders
+                # The skeleton collapses bond orders
                 # anyway, so connectivity perception suffices and never
                 # touches the charge-sensitive DetermineBonds path
                 rdDetermineBonds.DetermineConnectivity(mol_tmp)

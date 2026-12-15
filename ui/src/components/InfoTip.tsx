@@ -1,6 +1,6 @@
 /**
- * Info button with a short explanation and a link to the documentation
- * (2026-11-27 accessibility round). A real button, so it is reachable by
+ * Info button with a short explanation and a link to the documentation.
+ * A real button, so it is reachable by
  * keyboard and touch (a `title` tooltip is neither) and announced by screen
  * readers as "About <topic>"; Radix Popover closes on Escape and returns
  * focus to the button. Texts live in lib/help.ts.

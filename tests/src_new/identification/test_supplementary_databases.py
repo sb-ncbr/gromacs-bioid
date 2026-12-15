@@ -1,4 +1,4 @@
-"""Supplementary databases (2026-11-09): UniRef50, Foldseek PDB, SIFTS,
+"""Supplementary databases: UniRef50, Foldseek PDB, SIFTS,
 SwissLipids, local ChEBI.
 
 Pins the additivity contract (identification/supplementary.py):
@@ -388,7 +388,7 @@ def test_deferred_resolvers_leave_the_first_pass():
     assert sorted(r.name for r in get_deferred_resolvers(cfg)) == ["blast_nr_protein", "blast_nt"]
     ui = RunConfig.from_ini_path(REPO / "config.ini")
     assert {"blast_nr_protein", "blast_nt", "blast_core_nt"} <= deferred_resolver_names(ui)
-    # 2026-11-21 (mdval audit item 3): off outside Deep search, so not returned
+    # off outside Deep search, so not returned
     assert get_deferred_resolvers(ui) == []
     from src_new.config.presets import resolve_run_config
     deep = resolve_run_config("deep", None)
@@ -397,7 +397,7 @@ def test_deferred_resolvers_leave_the_first_pass():
 
 
 def test_disabled_deferred_resolver_is_not_returned():
-    """2026-11-21 (mdval audit item 3): a deferred database switched off for
+    """A deferred database switched off for
     both identity and similarity is neither run nor reported as skipped."""
     from src_new.identification.registry import get_deferred_resolvers
     cfg = RunConfig()
@@ -441,7 +441,7 @@ def test_second_pass_runs_deferred_after_all_supplementary(tmp_path, monkeypatch
 
 
 def test_deferred_evidence_does_not_take_regular_window_slots(tmp_path):
-    """M01 (run 032d9704): nr finishing in the second pass must not push
+    """nr finishing in the second pass must not push
     first-pass UniProt groups out of the 100-slot window."""
     def seed(results, with_nr):
         _seed(results, 150, None)
@@ -473,7 +473,7 @@ def test_deferred_evidence_does_not_take_regular_window_slots(tmp_path):
 
 
 def test_exact_match_skips_the_deferred_search(tmp_path, monkeypatch):
-    """run 1882f6b9: nr took an hour for a protein PDB had matched exactly."""
+    """nr took an hour for a protein PDB had matched exactly."""
     from src_new.identification import registry, supplementary
     from src_new.identification.base import IdentifierResolver
     calls = []
@@ -529,7 +529,7 @@ def test_skip_toggle_is_not_a_per_run_database_switch():
 
 
 def test_nt_only_where_core_nt_found_nothing(tmp_path, monkeypatch):
-    """2026-11-23: nt (1.1 TB) runs after the other deferred databases and only
+    """nt (1.1 TB) runs after the other deferred databases and only
     for a segment core_nt found nothing for."""
     from src_new.identification import registry, supplementary
     from src_new.identification.base import IdentifierResolver

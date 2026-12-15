@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
 """sigstage_merge -- merge sharded S0 probe outputs into the frozen full-set artifact.
 
-Permanent, tested replacement for the ad-hoc merger lost in a hygiene pass
-(lesson: anything used twice belongs in scripts/stats). Steps:
+Steps:
 
   1. concat out_dir/shards/shard_*.jsonl rows; dedupe by
      (entry_id, gt_type, gt_value) -- the playbook requires 0 duplicate row
@@ -17,7 +16,7 @@ Permanent, tested replacement for the ad-hoc merger lost in a hygiene pass
      own task_success/entry_ids/gating_counts) and joins the has_gt flag
      from Postgres (ground_truth_signatures). Counts are then gated STRICT
      via probe.anchor_check against the anchor JSON; drift is recorded in
-     scan.anchor_*_delta (the +5/+5-era discipline; --anchor-lax only with
+     scan.anchor_*_delta (--anchor-lax only with
      recorded warnings);
   5. write sigstage_{tag}.json (v1-shaped: buckets/entries/generated_by/
      per_type/rows/scan).
@@ -88,8 +87,7 @@ def read_shard_rows(shards_dir):
 def default_since_ts():
     """Mirror campaign_stats.py full_section: CAMPAIGN_STATS_SINCE defines the
     denominator window; the merger must use the SAME window or STRICT drift
-    measurements count pre-window entries as phantom growth (2026-10-08:
-    gate fired with +508/+508 exactly equal to this difference)."""
+    measurements count pre-window entries as phantom growth."""
     from datetime import datetime
     try:
         return datetime.fromisoformat(
@@ -118,7 +116,7 @@ def gate_counts(root, pattern, gt_entry_ids, probe, since_ts=None, threads=16):
         # OOM'd on json.load of 40-98MB docs). Page-cache: POSIX_FADV_DONTNEED
         # after every read keeps our NFS reads out of the pod's cgroup file
         # cache, which is ALSO the cgroup OOM driver when anon stays tiny
-        # (second kill, anon 122MB vs file 23.9GB, 2026-10-08).
+        # (observed: anon 122MB vs file 23.9GB).
         path = os.path.join(root, str(eid), pattern)
         fd = -1
         try:

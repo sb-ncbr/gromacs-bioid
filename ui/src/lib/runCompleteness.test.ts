@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { completenessHint, completenessOf, completenessSuffix } from "./runCompleteness";
 
-describe("runCompleteness (2026-11-21, mdval audit item 7)", () => {
+describe("runCompleteness", () => {
   it("accepts only the three values", () => {
     expect(completenessOf("partial")).toBe("partial");
     expect(completenessOf("bogus")).toBeNull();

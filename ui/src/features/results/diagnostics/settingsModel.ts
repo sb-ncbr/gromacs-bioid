@@ -1,5 +1,5 @@
 /**
- * "Settings used" in Run diagnostics (UI pass 2026-11-30): the one place a
+ * "Settings used" in Run diagnostics: the one place a
  * finished run's configuration is shown. The run's own settings come from
  * /status (`preset`, `config`, b92); they are compared with that preset on
  * today's server defaults, so the summary lists only what was changed.

@@ -117,7 +117,7 @@ def test_name_resolver_returns_popc_inchikey() -> None:
 
 
 def test_server_config_uses_the_table():
-    """The deployed config switches name_maps on and points at this table (2026-11-17)."""
+    """The deployed config switches name_maps on and points at this table."""
     from src_new.config.loader import RunConfig
     from src_new.identification.resolvers.name import NameResolverMAPS
     cfg = RunConfig.from_default_ini()

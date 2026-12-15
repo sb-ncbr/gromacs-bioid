@@ -1,4 +1,4 @@
-"""Capture the response examples of the public API reference from a live server (2026-11-19).
+"""Capture the response examples of the public API reference from a live server.
 
     python scripts/capture_api_examples.py [--base URL] [--run RUN_ID]
 

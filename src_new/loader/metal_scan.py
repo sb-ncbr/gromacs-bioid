@@ -1,21 +1,20 @@
-"""Coordinated/free metal species scan (F19 — coordinated-metal awareness).
+"""Coordinated/free metal species scan (coordinated-metal awareness).
 
-Design contract (user-approved 2026-10-01, audit-validated):
-  * Presence-based, GT-blind, add-only. The S7 ion channel scores presence of
-    an element in the box; bound metals were invisible because single-atom
-    metal residues are orphaned from connectivity-based segmentation
-    (audit: 27/27 blinded metals absent from EVERY instance composition;
-    26/27 coordinated to protein/nucleic within 3.0 A).
-  * Element vocabulary is EXACTLY the ion channel's
-    (`_ion_elements_of.metals_like` in validation campaign_stats) — 31
-    symbols INCLUDING halides. Scanning metals-only would miss Cl/Br/I/F
-    (evidence battery v1 bug, fixed v2).
+Design contract:
+  * Presence-based, add-only. The ion channel of the validator scores
+    presence of an element in the box; bound metals would otherwise be
+    invisible because single-atom metal residues are orphaned from
+    connectivity-based segmentation (they are absent from every instance
+    composition, yet are typically coordinated to protein/nucleic within
+    3.0 A).
+  * Element vocabulary is EXACTLY the ion channel's: 31 symbols INCLUDING
+    halides. Scanning metals-only would miss Cl/Br/I/F.
   * Hot path is a single pass over universe atoms — NO distance math
     (~15 ms at 300k atoms). Coordination context is computed only for
     transition-metal atoms, capped, via a lazily built cKDTree
     (O(n log n), ~8 ms at 33.6k / ~0.1 s at 300k), and degrades cleanly.
-  * Nothing here feeds GT knowledge anywhere; S7 consumes only the
-    presence set (union with the fragment-token channel).
+  * Nothing here feeds reference knowledge anywhere; the validator consumes
+    only the presence set (union with the fragment-token channel).
 
 Payload persisted as results data key `fragments/metals`.
 """
@@ -23,7 +22,7 @@ from __future__ import annotations
 
 import collections
 
-# Exact ion-channel vocabulary (campaign_stats._ion_elements_of.metals_like).
+# Exact ion-channel vocabulary of the validator.
 # Title case; halides included. Do not "improve" — the channel compares
 # against this set verbatim.
 ION_CHANNEL_VOCAB: tuple[str, ...] = (
@@ -77,7 +76,7 @@ def _empty_payload(reason: str, cutoff: float, cap: int) -> dict:
 
 
 def _residue_kind(resname: str) -> str:
-    # A-18 (red-team 3.7): consult the SHARED residue tables too — the local
+    # Consult the SHARED residue tables too — the local
     # _PROTEIN_RES missed HSD/HSE/HSP (CHARMM) and other common variants, so
     # metal-context resnames were mislabelled "other" downstream.
     from ..constants import KNOWN_RESIDUE_CODES, KNOWN_NUCLEIC_ACIDS_CODES
@@ -167,7 +166,7 @@ def scan_metals(
             else:
                 import numpy as np
 
-                # A-18 (red-team 3.7): periodic coordination — wrap positions
+                # Periodic coordination — wrap positions
                 # into the orthorhombic cell and pass boxsize to the tree;
                 # a metal at x=0.2 coordinated by a ligand at x=9.9 (L=10)
                 # was reported "free" before.
@@ -189,7 +188,7 @@ def scan_metals(
                          if str(elements[i]).upper() != "H"]
                 tree = (cKDTree(all_pos[heavy], boxsize=box)
                         if box is not None else cKDTree(all_pos[heavy]))
-                try:  # A-13: materialize once, not up to 200x per scan
+                try:  # Materialize once, not up to 200x per scan
                     resids_arr = list(atoms.resids)
                 except Exception:
                     resids_arr = None
@@ -247,7 +246,7 @@ def _context_record(i, atoms, elements, resnames, heavy, positions, tree,
             continue
         delta = pt - positions[src]
         if box is not None:
-            # GitHub #43: minimum-image distance — the periodic tree found the
+            # Minimum-image distance — the periodic tree found the
             # partner across the face, the plain norm reported the far image
             delta = delta - box * np.round(delta / box)
         d = float(np.linalg.norm(delta))

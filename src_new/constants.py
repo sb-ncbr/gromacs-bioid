@@ -1,12 +1,6 @@
-"""Constant tables promoted from legacy ``src.constants`` (F-27, 2026-10-05).
+"""Constant tables: atomic masses, known residue codes and nucleic acid codes.
 
-Provenance: byte-value-identical copies generated programmatically from
-``src/constants.py`` at commit ``pre-f27-checkpoint`` and verified by equality
-+ md5 snapshot (see tests below and ledger §F4). src_new was the only live
-consumer of these three symbols; ``src/`` itself is untouched and keeps its
-other constants (periodic indices, vdw radii, thresholds) for legacy code.
-
-Symbols promoted: ATOMTABLE_ELEMENTS_MASSES (118 entries),
+Symbols: ATOMTABLE_ELEMENTS_MASSES (118 entries),
 KNOWN_RESIDUE_CODES (54), KNOWN_NUCLEIC_ACIDS_CODES (80).
 """
 
@@ -161,7 +155,7 @@ KNOWN_RESIDUE_CODES: dict[str, object] = {
     'HID': 'H',
     'HIE': 'H',
     'HIP': 'H',
-    'HYP': 'P',  # v3.143 (B-09): hydroxyproline is proline-based, not pyrrolysine
+    'HYP': 'P',  # hydroxyproline is proline-based, not pyrrolysine
     'ILE': 'I',
     'sI': 'I',
     'LEU': 'L',
@@ -188,7 +182,7 @@ KNOWN_RESIDUE_CODES: dict[str, object] = {
     'PYL': 'O',
     'ACE': 'X',
     'NME': 'X',
-    # v3.143 (B-09/A-19): common force-field variants & modified residues,
+    # Common force-field variants & modified residues,
     # mapped to parent letters (were silently 'X', which poisons BLAST
     # identity and drops the IS_PROTEIN fraction below 0.8).
     'CYX': 'C', 'CYM': 'C', 'CYSH': 'C',
@@ -203,12 +197,12 @@ KNOWN_RESIDUE_CODES: dict[str, object] = {
     'DGN': 'Q', 'DAS': 'D', 'DTR': 'W', 'DHI': 'H', 'DPN': 'P',
 }
 
-# c13 structure search (S1): force-field protonation / disulfide / terminal
+# Structure search: force-field protonation / disulfide / terminal
 # variants (AMBER, CHARMM, GROMACS, GROMOS) -> the PDB Chemical Component
 # Dictionary parent code. Exported structure files (RCSB / Foldseek /
 # AlphaFind queries, structure verification) must carry PDB names: RCSB
 # structure search answers 204 (no results) for a whole query containing
-# AMBER CYX (live probe 2026-11-04, T02/1N8U: as exported -> 204, CYX->CYS
+# AMBER CYX (e.g. PDB 1N8U: as exported -> 204, CYX->CYS
 # only -> 1N8U top hit), and gemmi reads CYX as 'X'. Genuine CCD components
 # (MSE, SEP, ACE, NME, D-amino acids, ...) are deliberately absent.
 FORCE_FIELD_RESIDUE_PARENTS: dict[str, str] = {
@@ -250,9 +244,8 @@ KNOWN_NUCLEIC_ACIDS_CODES: dict[str, object] = {
     'RT': 'T',
     'RG': 'G',
     'RU': 'U',
-    # v3.143 (A-08): removed DAX/DCX/DTX/DGX — they collide with common CCD
-    # ligand codes (DTX = digitoxigenin typed a steroid as NUCLEIC in fixture
-    # 4725). The >=2-residue rule in _classify_nucleic is the real guard.
+    # DAX/DCX/DTX/DGX are deliberately absent — they collide with common CCD
+    # ligand codes (DTX = digitoxigenin would type a steroid as NUCLEIC). The >=2-residue rule in _classify_nucleic is the real guard.
     'RA5': 'A',
     'RAN': 'A',
     'DA5': 'A',

@@ -1,4 +1,4 @@
-"""PubChem titles beside the mirror (UI pass 2026-11-07): common names
+"""PubChem titles beside the mirror: common names
 instead of IUPAC names; optional file, every miss is None."""
 
 import gzip

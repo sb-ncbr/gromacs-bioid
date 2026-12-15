@@ -2,7 +2,7 @@
 
 Includes a PubChem circuit breaker (PUG outages): while the PUG endpoint is
 unhealthy, PubChem-dependent resolvers are skipped to avoid retry-storm
-stalls (the 2026-09-12 PUG throttle froze per-task time budget cluster-wide).
+stalls (a PUG throttle can otherwise freeze per-task time budgets everywhere).
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from .base import IdentifierResolver
 from .cache_manager import ResolverCache
 from .registry import IdentifierRegistry
 
-# F-18: single source of truth for the generator-name -> signature-type map.
+# Single source of truth for the generator-name -> signature-type map.
 from ..signatures.canonical import CANONICAL_SIGNATURE_TYPES as _CANONICAL_SIGNATURE_TYPES
 from ..signatures.canonical import canonical_signature_type as _canonical_signature_type
 
@@ -27,10 +27,10 @@ logger = logging.getLogger("identifier")
 # Note: inchikey_pubchem is now PUG-optional (has IDSM SPARQL fallback) and
 # is therefore excluded from this set.
 # ---------------------------------------------------------------------------
-# v3.143 (red-team C-07): removed "idsm_pubchem" (IDSM is an ELIXIR-CZ
-# SPARQL service — it indexes PubChem but never calls NCBI/PUG; the permanent
-# 2026-09-24 PUG blacklist was blinding the ONLY working PubChem-space
-# similarity channel) and the phantom "pubchem" (matches no resolver).
+# "idsm_pubchem" is deliberately not listed (IDSM is an ELIXIR-CZ
+# SPARQL service — it indexes PubChem but never calls NCBI/PUG; listing it
+# would blind the ONLY working PubChem-space similarity channel during a PUG
+# blacklist).
 _PUBCHEM_RESOLVERS = {
     "formula_pubchem", "formula_hfamily",
     "pubchem_struct",
@@ -71,8 +71,8 @@ def _breaker_blocked(resolver, pug_up: bool, as_similarity: bool = False) -> boo
     Resolvers listed in _PUBCHEM_RESOLVERS are skipped while PUG is
     unhealthy UNLESS the resolver declares it can serve fully offline
     (offline_capable() == True, e.g. the local PubChem mirror backend).
-    The H-family local backend is the canonical case: the 2026-09-24 NCBI
-    blacklist left the breaker permanently open, which otherwise blinds a
+    The H-family local backend is the canonical case: an NCBI
+    blacklist leaves the breaker permanently open, which would otherwise blind a
     channel that needs no network at all.
 
     offline_identity() == True exempts only the identity phase
@@ -96,7 +96,7 @@ def _breaker_blocked(resolver, pug_up: bool, as_similarity: bool = False) -> boo
     return True
 
 
-# _CANONICAL_SIGNATURE_TYPES lives in src_new/signatures/canonical.py (F-18).
+# _CANONICAL_SIGNATURE_TYPES lives in src_new/signatures/canonical.py.
 
 
 class IdentifierResolutionManager:
@@ -153,7 +153,7 @@ class IdentifierResolutionManager:
         errors: Optional list to collect error dicts with resolver/generator info.
             deadline_epoch: Optional wall-clock deadline (time.time() seconds);
                 when exceeded, no further resolvers are invoked (cooperative
-                stage-time-budget policy, wave-3 stall fix).
+                stage-time-budget policy).
             merge_attempted: Append to an existing ``attempted`` list instead
                 of replacing it (the supplementary second pass resolves the
                 same generator again with other resolvers).
@@ -208,10 +208,10 @@ class IdentifierResolutionManager:
             if _over_budget():
                 logger.warning(f"identify: stage deadline exceeded; skipping remaining identity resolvers for {segment}")
                 break
-            _cancel_check()  # 2026-11-23: a cancelled run stops here (RunCancelled)
+            _cancel_check()  # a cancelled run stops here (RunCancelled)
             if _blocked(resolver):
                 logger.debug(f"Skipping {resolver.name}: PubChem circuit breaker open")
-                # v3.143 (red-team C-07/C-10): breaker skips must be visible —
+                # Breaker skips must be visible —
                 # record them in `attempted` instead of vanishing silently.
                 attempted_resolvers.append(f"{resolver.name}:skipped:breaker")
                 continue
@@ -280,7 +280,7 @@ class IdentifierResolutionManager:
             if _over_budget():
                 logger.warning(f"identify: stage deadline exceeded; skipping remaining similarity resolvers for {segment}")
                 break
-            _cancel_check()  # 2026-11-23: a cancelled run stops here (RunCancelled)
+            _cancel_check()  # a cancelled run stops here (RunCancelled)
             if _blocked(resolver, as_similarity=True):
                 logger.debug(f"Skipping {resolver.name}: PubChem circuit breaker open")
                 attempted_resolvers.append(f"{resolver.name}:skipped:breaker")
@@ -290,11 +290,11 @@ class IdentifierResolutionManager:
             if not resolver.is_applicable(signature, signature_type, as_similarity=True):
                 continue
             
-            # D-13 (2a/2c): similarity listings persist under their OWN key
-            # ("{resolver}@sim"). Historically both phases wrote to the
-            # base key, so one listing always clobbered the other —
-            # with overwrite_existing=yes the ga1 campaign lost every
-            # protein identity listing to the similarity phase.
+            # Similarity listings persist under their OWN key
+            # ("{resolver}@sim"). If both phases wrote to the
+            # base key, one listing would clobber the other —
+            # with overwrite_existing=yes every protein identity listing
+            # would be lost to the similarity phase.
             sim_name = f"{resolver.name}@sim"
             attempted_resolvers.append(sim_name)
             
@@ -361,7 +361,7 @@ class IdentifierResolutionManager:
     def resolve_all(self, results: ResultsManager, working_directory: str = "") -> None:
         """Iterate all fragments/signatures in results and resolve.
 
-        TEST/HARNESS ONLY (F-16): production code path does NOT use this
+        TEST/HARNESS ONLY: production code path does NOT use this
         method. The serial pipeline step calls :meth:`resolve` per
         fragment/generator with errors collection and stage-time deadline
         wiring; this batch helper intentionally lacks both. Callers exist

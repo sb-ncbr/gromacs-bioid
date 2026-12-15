@@ -1,5 +1,5 @@
 /**
- * The admin page's tabs and its "needs attention" list (2026-11-18): what an
+ * The admin page's tabs and its "needs attention" list: what an
  * operator must look at first, from the data the overview already holds.
  * Pure; tested in overview.test.ts.
  */

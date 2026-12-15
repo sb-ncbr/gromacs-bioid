@@ -1,4 +1,4 @@
-# G2 mkdocs hosting (2026-10-06): static docs site (Dockerfile.docs image)
+# Documentation hosting: static docs site (Dockerfile.docs image)
 # served under the validation UI host at /docs (see ingress patch).
 apiVersion: apps/v1
 kind: Deployment
@@ -16,7 +16,7 @@ spec:
       labels:
         app: validation-docs
     spec:
-      serviceAccountName: bioid-workload  # no Kubernetes API (#54)
+      serviceAccountName: bioid-workload  # no Kubernetes API
       automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
@@ -24,7 +24,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: docs
-          image: cerit.io/tomsko/bat3-docs:v3.143-docs2
+          image: <registry>/bat3-docs:v3.143-docs2
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

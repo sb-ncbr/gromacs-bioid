@@ -1,5 +1,5 @@
 /**
- * "This identification looks wrong" / "Tell us what this is" (2026-11-17):
+ * "This identification looks wrong" / "Tell us what this is":
  * POST /runs/{id}/reports with the molecule's segment, a note and what the
  * reporter thinks it is. Reviewed by the BioID team on the admin page.
  */

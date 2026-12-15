@@ -13,7 +13,7 @@ from .conditions import ConditionSeverity
 from ..results.schema import StepStatus
 from ..config.loader import RunConfig
 
-# Resume-skip eligibility (F-03-revised, user-approved 2026-10-04):
+# Resume-skip eligibility:
 # ONLY the heavy downstream steps may be skipped, and ONLY when their persisted
 # status is exactly "success" (i.e. all their generators/resolvers/molecules
 # completed successfully). These steps take their inputs from the loader/analyze
@@ -22,8 +22,8 @@ from ..config.loader import RunConfig
 # Everything else ALWAYS re-executes: universe/facade are in-memory only, no
 # persisted rehydration exists; re-running context-builders is cheap vs the
 # compute-heavy resolution steps. 'warning'/'failed'/'pending'/'skipped'
-# persisted statuses ALWAYS re-execute (the 2026-10-04 unwrap regression proved
-# that skipping predecessors of a rerunning step breaks in-memory invariants).
+# persisted statuses ALWAYS re-execute (skipping predecessors of a
+# rerunning step breaks in-memory invariants).
 RESUMABLE_ON_SUCCESS = frozenset({
     "generate_signatures",
     "identify_molecules",
@@ -46,7 +46,7 @@ class PipelineExecutor:
             run_id=None):
         """Execute the pipeline.
 
-        2026-11-23: with `run_id`, a cancel or delete of the run
+        With `run_id`, a cancel or delete of the run
         (cancellation.py) stops it before the next step, or inside the
         identify stage's searches; the run ends "cancelled" (results.json
         untouched when the run was deleted) and RunCancelled is raised.
@@ -162,11 +162,11 @@ class PipelineExecutor:
             # Iterate over steps in order
             for i, step in enumerate(self.steps):
                 step_id = self._step_id(step)
-                # 2026-11-23: a cancelled or deleted run stops before each step
+                # A cancelled or deleted run stops before each step
                 if cancellation.is_cancelled(run_id, run_dir, fresh=True):
                     raise cancellation.RunCancelled(run_id)
                 
-                # Restart-resilience (revised F-03 semantics, see RESUMABLE_ON_SUCCESS):
+                # Restart-resilience (see RESUMABLE_ON_SUCCESS):
                 # skip heavy downstream stages whose persisted status is exactly
                 # "success"; context-builders and export always re-execute.
                 if os.environ.get("PIPELINE_RESUME_STAGES", "1") != "0":
@@ -262,7 +262,7 @@ class PipelineExecutor:
                 
                 # Run handler
                 step_result = None
-                # Cooperative per-stage time budget (wave-3 stall fix):
+                # Cooperative per-stage time budget:
                 # stages check the deadline inside their natural loops and
                 # break early with a 'stage_time_budget' warning instead of
                 # holding a worker slot for hours (postmortem: resolver /
@@ -279,7 +279,7 @@ class PipelineExecutor:
                     service_stats.set_stage(step.id)
                 except Exception:
                     pass
-                # W3.3 A.3 (health record): per-stage wall seconds, persisted
+                # Health record: per-stage wall seconds, persisted
                 # with the run (pipeline/stage_walls). Additive only.
                 _stage_t0 = time.monotonic()
                 try:
@@ -333,7 +333,7 @@ class PipelineExecutor:
                     failed_at_index = i
                     raise
                 finally:
-                    # W3.3 A.3: wall recorded for success AND failure paths.
+                    # Wall recorded for success AND failure paths.
                     try:
                         walls = context.state.get("stage_walls")
                         if walls is None:
@@ -432,7 +432,7 @@ class PipelineExecutor:
         finally:
             logger.removeHandler(log_handler)
 
-            # W3.3 A.3 (health record): additive run metadata — per-stage
+            # Health record: additive run metadata — per-stage
             # wall seconds accumulated per step above, plus the worker pod
             # name, so every results.json is self-describing for fleet
             # diagnostics (cold-cache / per-service failure attribution).
@@ -457,7 +457,7 @@ class PipelineExecutor:
             except Exception:
                 pass
 
-            # 2026-11-23: cancelled (also when the last step finished after the
+            # Cancelled (also when the last step finished after the
             # cancel): no retry, no success/failed; a deleted run is not
             # written at all (ResultsManager skips a vanished results.json).
             if cancelled or cancellation.is_cancelled(run_id, run_dir, fresh=True):
@@ -495,7 +495,7 @@ class PipelineExecutor:
                         retry = None
                 kept = None
                 if failed_critical:
-                    # 2026-11-28 (F4): a failed last attempt keeps the results
+                    # A failed last attempt keeps the results
                     # of an earlier attempt that ran to the end
                     try:
                         from .. import retries

@@ -1,4 +1,4 @@
-"""_polite_get and CACTUS's 'not found' 500s (2026-11-20). No network."""
+"""_polite_get and CACTUS's 'not found' 500s. No network."""
 from __future__ import annotations
 
 from types import SimpleNamespace

@@ -553,7 +553,7 @@ class TestBlastMetadataExposure:
         json_response = response.json()
         assert len(json_response["hits"]) == 2
         
-        # Find hits by identifier (A2: PDB chain suffix stripped from identifier)
+        # Find hits by identifier (PDB chain suffix stripped from identifier)
         hit1 = next(h for h in json_response["hits"] if h["identifier"] == "1A2B")
         hit2 = next(h for h in json_response["hits"] if h["identifier"] == "3C4D")
         

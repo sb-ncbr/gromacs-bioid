@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """sigstage_chemrerank -- where does the correct organic molecule sit in the
-ranked verified_hits list for the 2,143 S0-validated / S7@1-lost annotations?
+ranked verified_hits list for the S0-validated / S7@1-lost annotations?
 
 For each organic inchikey annotation with S0 pass and S7@1 fail, re-walks the
 entry's verified_hits (verbatim campaign ordering: chem-first fid_key) with
@@ -16,7 +16,7 @@ gate). Classes:
                                   (identification gap, NOT reranking)
 
 Captures rank-1 vs true-hit identifiers + final_confidence deltas so the
-verification team sees the actual margins. Read-only; scratch outputs to
+the actual margins are visible. Read-only; scratch outputs to
 /data/validation/sigstage/casefiles/chemrerank.{jsonl,summary.json}.
 """
 import argparse

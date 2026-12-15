@@ -16,11 +16,9 @@ from ...config.loader import RunConfig
 from ..base import IdentifierResolver, IdentifierResolutionError, safe_tmp_dir
 
 # Import residue/nucleic codes for alphabet validation.
-# F-27 (2026-10-05): single source of truth is src_new/constants.py
-# (byte-value-identical promotion from src.constants, md5-verified).
-# The old try/except "isolated execution" fallback carried SUBSET copies
-# (20/54 residues, 15/80 nucleic codes) = silent degraded validation;
-# deleted per ruling so this module always uses the canonical tables.
+# Single source of truth is src_new/constants.py. A fallback with subset
+# copies of the tables would silently degrade validation, so this module
+# always uses the canonical tables.
 from ...constants import KNOWN_RESIDUE_CODES, KNOWN_NUCLEIC_ACIDS_CODES
 
 logger = logging.getLogger("identifier")
@@ -34,19 +32,19 @@ class BlastHit:
     bits: float
     identity_p: float
     coverage_p: float
-    subject_len: int | None = None  # F-N1c: needed for both-directions exact rule
-    subject_cov_p: float | None = None  # v3.143 (C-21): merged subject coverage
-    # D-13 (Fix B): merged subject alignment span (1-based, inclusive) and the
+    subject_len: int | None = None  # needed for both-directions exact rule
+    subject_cov_p: float | None = None  # merged subject coverage
+    # Merged subject alignment span (1-based, inclusive) and the
     # longest unaligned subject stretch BETWEEN HSPs — the geometry the
     # terminal-overhang subject-coverage rule needs to tell expression tags /
     # unobserved termini apart from domain-in-larger-protein matches.
     subject_span: tuple[int, int] | None = None
     subject_max_internal_gap: int | None = None
-    # 2026-11-21 (mdval audit item 3): blastn searches both strands; True when
+    # blastn searches both strands; True when
     # every HSP aligns the query to the subject's reverse complement (the
     # partner strand of a duplex, not the same chain).
     opposite_strand: bool = False
-    # 2026-11-22 (blast_pdb_nucleic_dc): N-aware identity. raw_identity_p is
+    # blast_pdb_nucleic_dc: N-aware identity. raw_identity_p is
     # BLAST's own identity (N counted as a mismatch) when identity_p was
     # replaced by the N-aware value; n_match_p = fraction of aligned columns
     # credited because one side is N. hsps (raw report HSPs) are kept only
@@ -56,26 +54,27 @@ class BlastHit:
     hsps: list[dict] | None = field(default=None, repr=False)
 
 
-# F-N1c: exact short identity rule applies only to nucleotide queries up to
-# this length. Rationale (measured 2026-10-03 over the campaign pdbnt DB on the
-# full 824-sequence hitless short cohort): a perfect L-mer self-match scores
+# The exact short identity rule applies only to nucleotide queries up to
+# this length. Rationale (measured over the pdbnt DB on a large cohort of
+# short sequences with no hits): a perfect L-mer self-match scores
 # eval ~L*DB*2^-bits, physically unreachable to the 51-bit/1e-50 identity gates
-# for L<=22ish; 55/824 sequences have true 100% full-length matches (all <=12mers,
-# the rest mostly 20-mers with none), 53 of them also subject-length-exact.
+# for L<=22ish; true 100% full-length matches exist for a small fraction of
+# such sequences (nearly all <=12mers), and almost all of those are also
+# subject-length-exact.
 _SHORT_IDENTITY_MAX_QLEN = 25
 
-# D-13 (Fix B): subject-coverage override geometry. A short exact
-# alignment inside a larger subject normally fails C-03 subject coverage
+# Subject-coverage override geometry. A short exact
+# alignment inside a larger subject normally fails the subject-coverage gate
 # (a 58-aa ligase inside a 580-aa fusion is NOT the same molecule). But
 # PDB SEQRES routinely carries expression tags and unobserved/disordered
-# termini (the 26/440 = 6% ga1 measurement class): for those, the
+# termini (about 6% of cases in a measured cohort): for those, the
 # unaligned subject residues sit at the ENDS. scov < 0.9 is therefore
 # admissible only when the unaligned subject overhang at each terminus is
 # at most ~25 residues AND there is no internal unaligned stretch longer
 # than a few residues (a domain-sized internal gap means a different
 # construct). Identity >= 0.99 and query coverage >= 0.99 stay mandatory;
 # <99%-identity engineered constructs remain similarity untouched.
-# 2026-11-21 (mdval audit item 3): nucleotide identity (queries > 25 nt)
+# Nucleotide identity (queries > 25 nt)
 # uses the same geometry, in nucleotides: unmodelled terminal nucleotides
 # are in the pdbnt (SEQRES) sequence but not in the simulated chain. Nucleic
 # acids are short, so 25 nt at each end could be most of the subject (a
@@ -84,22 +83,22 @@ EXACT_MATCH_MAX_TERMINAL_OVERHANG_AA = 25
 EXACT_MATCH_MAX_INTERNAL_GAP_AA = 5
 NUCLEIC_OVERHANG_MIN_SUBJECT_COV = 0.75
 
-# D-14 (reviewer 2026-10-27, pre-full-corpus rule): UniProt/Swiss-Prot
+# UniProt/Swiss-Prot
 # references routinely extend well past the deposited MD construct
 # (expression constructs are truncation products of the full-length protein:
 # about half of the covered GT references overhang the construct by >60 aa).
-# The C-03/D-13 subject-coverage machinery exists to reject short domain
+# The subject-coverage machinery exists to reject short domain
 # hits inside larger PDB fusions — but for UniProt/Swiss-Prot accession
 # spaces it has no such risk (the accession IS the full-length protein) and
 # it demotes correct matches to Medium confidence. For those two sources,
 # the identity rule is: identity >= 0.99 AND query coverage >= 0.99 AND
 # aligned length >= 50 aa, with NO subject-coverage requirement. PDB-family
-# resolvers keep the D-13 terminal-overhang rule. NR keeps it as well
+# resolvers keep the terminal-overhang rule. NR keeps it as well
 # (mixed-domain accessions are the same-risk class as PDB fusions).
 D14_MIN_ALIGNED_LEN_AA = 50
 
 
-# 2026-11-22 (blast_pdb_nucleic_dc): pdbnt stores modified bases as N.
+# blast_pdb_nucleic_dc: pdbnt stores modified bases as N.
 # A column where one side is N and the other a base counts as matching for
 # the N-aware identity, but at most this fraction of the aligned columns may
 # be such columns (a run of Ns is not evidence of identity). 1EHZ_A, the
@@ -108,12 +107,12 @@ NUCLEIC_MAX_N_MATCH_FRACTION = 0.25
 
 
 def _merged_coverage(hsps: list[dict], k_from: str, k_to: str, total_len) -> float | None:
-    """v3.143 (C-21): coverage from MERGED alignment intervals (module level
-    since 2026-11-22: blast_pdb_nucleic_dc recomputes it after extension).
-    2026-11-21 (mdval audit item 3): a minus-strand blastn HSP reports
-    hit_from > hit_to (checked with blastn 2.x JSON); intervals are
-    normalised to (low, high), the unnormalised pair gave negative subject
-    coverage and spans."""
+    """Coverage from MERGED alignment intervals (module level
+    because blast_pdb_nucleic_dc recomputes it after extension).
+    A minus-strand blastn HSP reports
+    hit_from > hit_to (blastn 2.x JSON); intervals are
+    normalised to (low, high), as the unnormalised pair would give negative
+    subject coverage and spans."""
     ivs = sorted(
         (min(h[k_from], h[k_to]), max(h[k_from], h[k_to])) for h in hsps
         if k_from in h and k_to in h
@@ -133,7 +132,7 @@ def _merged_coverage(hsps: list[dict], k_from: str, k_to: str, total_len) -> flo
 
 
 def _subject_geometry(hsps: list[dict]) -> tuple[tuple[int, int] | None, int | None]:
-    """D-13 (Fix B): merged subject span + longest internal
+    """Merged subject span + longest internal
     unaligned gap (1-based inclusive coords; None = unknown)."""
     ivs = sorted(
         (min(h["hit_from"], h["hit_to"]), max(h["hit_from"], h["hit_to"]))
@@ -153,7 +152,7 @@ def _subject_geometry(hsps: list[dict]) -> tuple[tuple[int, int] | None, int | N
 
 
 def _nt_column(q: str, h: str) -> str:
-    """2026-11-22: one alignment column: 'gap', 'match', 'n' (one side N:
+    """One alignment column: 'gap', 'match', 'n' (one side N:
     an unknown or modified base) or 'mismatch'. U and T are the same base."""
     if q == "-" or h == "-":
         return "gap"
@@ -164,7 +163,7 @@ def _nt_column(q: str, h: str) -> str:
 
 
 def n_aware_counts(hsps: list[dict]) -> tuple[int, int, int] | None:
-    """2026-11-22: (matching columns, N-credited columns, aligned columns)
+    """(matching columns, N-credited columns, aligned columns)
     pooled over the HSPs' qseq/hseq; None when an HSP has no aligned strings.
     Gaps stay in the column count (they count against identity)."""
     matches = n_cols = columns = 0
@@ -190,16 +189,17 @@ class BLASTResolver(IdentifierResolver):
     # Common BLAST database file extensions (including nucleotide alias and multi-volume)
     _DB_FILE_EXTENSIONS = [".pal", ".nal", ".pin", ".nin", ".phr", ".psq", ".nhr", ".nsq", ".p00", ".n00"]
 
-    # D-14: subject-coverage gate policy for protein identity. "terminal_override"
-    # = D-13 rule (PDB fusions, NR). "drop" = no subject-coverage requirement,
-    # replaced by the aligned-length floor (UniProt/Swiss-Prot — see D14 comment).
+    # Subject-coverage gate policy for protein identity. False = the
+    # terminal-overhang rule (PDB fusions, NR). True = no subject-coverage requirement,
+    # replaced by the aligned-length floor (UniProt/Swiss-Prot — see the
+    # comment above D14_MIN_ALIGNED_LEN_AA).
     D14_SCOV_DROPPED = False
 
     #: [blast] <key>_service_url: a BLAST service with an NVMe copy of this
     #: database (blast_service_client); unset = every search runs on NFS.
     _service_key = ""
 
-    #: 2026-11-22: keep the report's HSPs (qseq/hseq) on each BlastHit for
+    #: Keep the report's HSPs (qseq/hseq) on each BlastHit for
     #: _postprocess_hits (off: an nr report would sit in the hits cache).
     _KEEP_HSPS = False
 
@@ -228,7 +228,7 @@ class BLASTResolver(IdentifierResolver):
         # Store config references
         self.config = config
         self.blast_config = config.blast
-        # D-13 (2a): processed-hits cache, one BLAST run per (db, sequence)
+        # Processed-hits cache, one BLAST run per (db, sequence)
         self._processed_hits_cache: dict[tuple[str, str], list[BlastHit]] = {}
 
     def _preflight_check(self) -> None:
@@ -291,14 +291,14 @@ class BLASTResolver(IdentifierResolver):
     # Maximum fraction of non-alphabet characters tolerated in a sequence.
     # Real structures routinely contain unknown (X) or modified residues;
     # rejecting the whole protein over a few such positions silently
-    # destroys recall (INCIDENT_REGISTRY_2026-09 P0-6).
+    # destroys recall.
     _MAX_INVALID_CHAR_FRACTION = 0.5
     _MIN_SEQUENCE_LENGTH = 10
 
     def _valid_chars(self) -> set:
         if self.is_protein:
             return set(v.upper() for v in KNOWN_RESIDUE_CODES.values())
-        # 2026-11-22: 'X' (a modified nucleotide, PSU/5MC/OMG/...: the
+        # 'X' (a modified nucleotide, PSU/5MC/OMG/...: the
         # sequence generators emit X) is not a nucleotide letter: blastn's
         # FASTA reader DROPS it ("Ignoring invalid residues"), which shifts
         # the alignment by one gap per modified base. It becomes N like
@@ -392,7 +392,7 @@ class BLASTResolver(IdentifierResolver):
         return True
 
     def cache_name(self) -> str:
-        """Cached answers belong to one database release (2026-11-19): after a
+        """Cached answers belong to one database release: after a
         database update (the symlink moves) old answers are not reused."""
         from .blast_service_client import release_of
         release = release_of(self.db_path) if self.db_path else ""
@@ -475,9 +475,9 @@ class BLASTResolver(IdentifierResolver):
                 "-max_target_seqs", str(max_target_seqs)
             ] + short_search
 
-            # v3.143 (C-16): a single BLAST subprocess must not run past the
-            # stage deadline (timeout was a fixed config 300 s).
-            # 2026-11-23: ... nor past a cancel of the run (killed, RunCancelled).
+            # A single BLAST subprocess must not run past the
+            # stage deadline (a fixed config timeout would ignore it),
+            # nor past a cancel of the run (killed, RunCancelled).
             from ...cancellation import run_subprocess
             result = run_subprocess(
                 cmd,
@@ -523,11 +523,11 @@ class BLASTResolver(IdentifierResolver):
         return []
 
     def _postprocess_hits(self, hits: list[BlastHit], sequence: str) -> list[BlastHit]:
-        """2026-11-22: hook after parsing, before caching (default: none)."""
+        """Hook after parsing, before caching (default: none)."""
         return hits
 
     def _extra_metadata(self, hit: BlastHit) -> dict:
-        """2026-11-22: resolver-specific hits_metadata fields (default: none)."""
+        """Resolver-specific hits_metadata fields (default: none)."""
         return {}
 
     def _process_blast_results(self, json_files: list[dict]) -> list[BlastHit]:
@@ -566,11 +566,11 @@ class BLASTResolver(IdentifierResolver):
 
                 query_len: int = blast["report"]["results"]["search"]["query_len"]
                 hsps: list[dict] = hit["hsps"]
-                # v3.143 (C-21): pool ALL HSPs (was: hsps[0] only — split or
-                # multidomain alignments lost coverage). Coverage is computed
+                # Pool ALL HSPs (using hsps[0] only would lose coverage on split or
+                # multidomain alignments). Coverage is computed
                 # from MERGED alignment intervals, not align_len/query_len:
-                # align_len counts gap columns, so the old formula could
-                # exceed 1.0 and gaps inflated it. Identity stays
+                # align_len counts gap columns, so that formula could
+                # exceed 1.0 and gaps would inflate it. Identity stays
                 # identity/align_len pooled over HSPs.
                 total_identity = sum(h.get("identity", 0) for h in hsps)
                 total_align = sum(h.get("align_len", 0) for h in hsps)
@@ -607,12 +607,12 @@ class BLASTResolver(IdentifierResolver):
         return [hit for hit in results if filter_func(hit)]
 
     def _processed_hits(self, sequence: str, working_directory: str) -> list[BlastHit]:
-        """D-13 (2a): ONE BLAST run per (resolver, signature) — the identity
+        """ONE BLAST run per (resolver, signature) — the identity
         and similarity tiers are two views over the same processed hits
-        (previously each phase re-ran blastp, doubling the protein BLAST
+        (re-running blastp per phase would double the protein BLAST
         wall time that dominates the identify stage).
 
-        Wave-2 item 9a: cache FAILURES too. A timeout/non-zero exit on
+        FAILURES are cached too. A timeout/non-zero exit on
         (db_path, sequence) is deterministic within a run; without
         failure caching the identity tier pays the timeout and the
         similarity tier pays it AGAIN. The cached exception is re-raised
@@ -634,7 +634,7 @@ class BLASTResolver(IdentifierResolver):
             raise result
         return result
 
-    # --- D-13 protein identity gate (C-03) as a pure per-hit predicate ---
+    # --- protein identity gate as a pure per-hit predicate ---
     # Threshold order preserved: identity -> qcov -> scov; the first
     # failing gate is recorded so similarity metadata can say WHY an
     # exact-looking hit stayed similarity (2d).
@@ -645,7 +645,7 @@ class BLASTResolver(IdentifierResolver):
         return id_min, qcov_min
 
     def _subject_cov_ok(self, hit: BlastHit) -> bool:
-        """C-03 subject-coverage gate, with the D-13 (Fix B) terminal
+        """Subject-coverage gate, with the terminal
         override: a short exact alignment inside a much larger subject is
         not the same molecule (58-aa ligase inside a 580-aa fusion) UNLESS
         the unaligned subject residues are confined to the termini
@@ -669,18 +669,18 @@ class BLASTResolver(IdentifierResolver):
         )
 
     def _identity_gate_fail(self, hit: BlastHit, query_len: int = 0) -> str | None:
-        """None if the hit passes the C-03 identity gate, else the
+        """None if the hit passes the identity gate, else the
         first failing gate name: 'identity' | 'qcov' | 'strand' | 'scov' | 'alen'.
-        D-14: resolvers with D14_SCOV_DROPPED (UniProt/Swiss-Prot) skip the
+        Resolvers with D14_SCOV_DROPPED (UniProt/Swiss-Prot) skip the
         subject-coverage gate and instead require an aligned length of at
         least D14_MIN_ALIGNED_LEN_AA — the subject is the full-length
         protein by accession definition, so construct-vs-reference overhang
         is biology, not a fusion artefact.
-        2026-11-21 (mdval audit item 3): nucleotide hits use the same gate,
+        Nucleotide hits use the same gate,
         plus two rules: a reverse-complement alignment ('strand') is the
         partner strand, not the same chain; and unknown subject coverage is
         not admissible (every blastn report carries hit_from/hit_to, and
-        F-N1c never let a query inside a longer subject claim identity)."""
+        a query inside a longer subject must not claim identity)."""
         id_min, qcov_min = self._identity_thresholds()
         if hit.identity_p < id_min:
             return "identity"
@@ -704,9 +704,9 @@ class BLASTResolver(IdentifierResolver):
         return None
 
     def _nucleotide_gate_applies(self, sequence: str) -> bool:
-        """2026-11-21 (mdval audit item 3): nucleotide queries longer than
+        """Nucleotide queries longer than
         _SHORT_IDENTITY_MAX_QLEN are decided by _identity_gate_fail; shorter
-        ones only by the F-N1c short-identity rule."""
+        ones only by the short-identity rule."""
         query_len = len(sequence.strip()) if sequence else 0
         return not self.is_protein and query_len > _SHORT_IDENTITY_MAX_QLEN
 
@@ -716,33 +716,32 @@ class BLASTResolver(IdentifierResolver):
 
         # Apply filters for exact matches
         if self.is_protein:
-            # v3.143 (C-03): length-aware protein identity. evalue/bit-score
+            # Length-aware protein identity. evalue/bit-score
             # scale with query length x database size, so the strict gates
             # (e <= 1e-50, bits >= 51) are physically unreachable below
             # ~75-80 aa and arbitrary near the boundary (composition-based
-            # statistics give IDENTICAL subjects different evalues; probe:
-            # ubiquitin76 on pdbaa kept 9 of 70+1314 perfect matches, BPTI/
-            # villin/insulin kept 0; the lost perfects were not even kept as
-            # similarity because identity-hits-present skips the phase).
+            # statistics give IDENTICAL subjects different evalues; e.g.
+            # ubiquitin on pdbaa would keep only 9 of 1,384 perfect matches,
+            # and BPTI/villin/insulin none; the lost perfects would not even
+            # be kept as similarity because identity-hits-present skips the phase).
             # Protein identity is therefore defined on absolute measures
-            # only: identity >= 0.99, true query coverage >= 0.99 (C-21 math)
-            # and subject coverage >= 0.9 (a 58-aa exact alignment inside a
-            # 580-aa fusion protein is not the same molecule). The F-N1c
-            # nucleotide rule below already worked this way; evalue/bits keep
-            # gating the SIMILARITY path unchanged. D-14: UniProt/Swiss-Prot
+            # only: identity >= 0.99, true query coverage >= 0.99 (merged
+            # intervals) and subject coverage >= 0.9 (a 58-aa exact alignment
+            # inside a 580-aa fusion protein is not the same molecule). The
+            # short nucleotide rule below works the same way; evalue/bits keep
+            # gating the SIMILARITY path. UniProt/Swiss-Prot
             # resolvers (D14_SCOV_DROPPED) replace the subject-coverage gate
             # with the aligned-length floor (see module comment).
             query_len_prot = len(sequence.strip()) if sequence else 0
             strict_hits = [h for h in hits if self._identity_gate_fail(h, query_len_prot) is None]
         elif self._nucleotide_gate_applies(sequence):
-            # 2026-11-21 (mdval audit item 3): nucleotides get the same
-            # absolute rule. The old e <= 1e-50 / bits >= 51 gates made a
-            # PERFECT match of ~26-104 nt unreachable (measured on production
-            # pdbnt, substrings of 1KX5_I: 30 nt e=4.8e-10, 60 nt 3e-26,
+            # Nucleotides get the same
+            # absolute rule. The e <= 1e-50 / bits >= 51 gates would make a
+            # PERFECT match of ~26-104 nt unreachable (measured on pdbnt,
+            # substrings of one nucleosome DNA chain: 30 nt e=4.8e-10, 60 nt 3e-26,
             # 80 nt 3.6e-37, 100 nt 3.6e-48, 120 nt 3.4e-59), which is where
-            # most simulated nucleic acids are (111 of 158 NA segments of the
-            # balanced-preset audit unidentified). Queries <= 25 nt keep the
-            # F-N1c rule below (subject length == query length).
+            # most simulated nucleic acids are. Queries <= 25 nt keep the
+            # short-identity rule below (subject length == query length).
             strict_hits = [h for h in hits if self._identity_gate_fail(h) is None]
         else:
             strict_hits = []
@@ -755,15 +754,15 @@ class BLASTResolver(IdentifierResolver):
                 "bit_score": hit.bits,
                 "identity_p": hit.identity_p,
                 "coverage_p": hit.coverage_p,
-                "subject_cov_p": hit.subject_cov_p,  # additive (C-21)
+                "subject_cov_p": hit.subject_cov_p,  # additive
                 **self._extra_metadata(hit),
             }
             if hit.subject_cov_p is not None and hit.subject_cov_p < 0.9:
-                # D-14: UniProt/Swiss-Prot — subject coverage was not
-                # consulted; tag for attribution (pre-D-14 this row would
-                # have been demoted/failed by the scov gate).
-                # D-13: PDB/NR — passed only via the terminal-overhang
-                # override; tag so the ablation can attribute Fix B.
+                # UniProt/Swiss-Prot — subject coverage was not
+                # consulted; tag for attribution (this row would
+                # otherwise have been demoted/failed by the scov gate).
+                # PDB/NR — passed only via the terminal-overhang
+                # override; tag so the override can be attributed.
                 meta["scov_gate"] = ("d14_scov_dropped" if self.D14_SCOV_DROPPED
                                      else "terminal_override")
             for accession in hit.accessions:
@@ -771,7 +770,7 @@ class BLASTResolver(IdentifierResolver):
 
         accepted: list[str] = [accession for hit in strict_hits for accession in hit.accessions]
 
-        # F-N1c: exact short identity override (nucleotide queries only,
+        # Exact short identity override (nucleotide queries only,
         # len <= _SHORT_IDENTITY_MAX_QLEN). A 100%-identical, full-query-length,
         # subject-length-EXACT match is an identity claim regardless of the
         # evalue/bit-score length ceiling that makes short-mers unreachable for
@@ -782,7 +781,7 @@ class BLASTResolver(IdentifierResolver):
         if not self.is_protein and 0 < query_len <= _SHORT_IDENTITY_MAX_QLEN:
             accepted_set = set(accepted)
             for hit in hits:
-                # F-N1c both-directionality: only subject_len == query_len
+                # Both-directionality: only subject_len == query_len
                 # can claim identity (a 16-mer inside a 3000-nt rRNA is NOT
                 # the same molecule) — enforced for the relaxed floor too.
                 both_directions = (
@@ -793,12 +792,12 @@ class BLASTResolver(IdentifierResolver):
                     and hit.identity_p == 1.0
                     and hit.coverage_p == 1.0
                 )
-                # wave-2 item 10b: relaxed SHORT-NA identity acceptance —
+                # Relaxed SHORT-NA identity acceptance —
                 # >= 0.9 identity over >= 0.9 query coverage with both
                 # directions. A 16-mer at 15/16 inside its own-length
                 # subject is the same molecule, but blastn's length
                 # ceiling put short matches beyond the 0.99 strict gates.
-                # The "exact" claim (note/metadata) stays F-N1c-exclusive;
+                # The "exact" claim (note/metadata) stays exclusive to the exact rule;
                 # relaxed hits are accepted with their own note.
                 relaxed = (
                     both_directions
@@ -846,10 +845,10 @@ class BLASTResolver(IdentifierResolver):
             lambda hit: hit.coverage_p >= self.blast_config.similarity_match_min_query_cov_p,
         )
         
-        # Capture metadata for each hit. D-13 (2d): similarity rows now
+        # Capture metadata for each hit. Similarity rows
         # carry subject coverage AND, for protein hits that failed the
-        # identity gate, the first failing gate — so a rerun's gate-fail
-        # classes are measurable offline (the A/B ablation needs this) and
+        # identity gate, the first failing gate — so gate-fail
+        # classes are measurable offline and
         # the UI can show "{p}% identity over {c}%".
         metadata: dict[str, dict] = {}
         for hit in hits:
@@ -906,7 +905,7 @@ class BLASTResolverPDBNT(BLASTResolver):
 
 
 class BLASTResolverPDBNTDC(BLASTResolver):
-    """2026-11-22: discontiguous megablast against pdbnt, N-aware identity.
+    """Discontiguous megablast against pdbnt, N-aware identity.
 
     pdbnt (PDB SEQRES) stores modified nucleotides as N; tRNAs carry one
     every 8-10 nt (1EHZ_A: 15 N in 76 nt). blast_pdb_nucleic (megablast,
@@ -916,12 +915,12 @@ class BLASTResolverPDBNTDC(BLASTResolver):
 
     - blastn -task dc-megablast with both 16-nt templates (coding and
       optimal, word 11): the default coding/18 template did not find 1EHZ_A
-      for the unmodified tRNA-Phe sequence on the production pdbnt;
+      for the unmodified tRNA-Phe sequence on pdbnt;
     - a query that itself contains N (modified residues of the simulation:
       the generators emit X, the sanitizer N) is searched with -task blastn
       (contiguous 11-nt words) instead: a dc-megablast query word with an N
       in it is not used, so a simulated 1EHZ with its 15 modified residues
-      found nothing (blastn: 1EHZ_A and the unmodified tRNA-Phe entries);
+      would find nothing (blastn finds 1EHZ_A and the unmodified tRNA-Phe entries);
     - not applicable below local_instance_run_short_search_if_under_X_residues
       (30 nt): dc-megablast needs long seeds, and blast_pdb_nucleic searches
       those queries with blastn-short;

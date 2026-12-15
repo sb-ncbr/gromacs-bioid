@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Similarity engine for BAT3 validation metrics.
 
-Compares BAT3 ranked hits against MDDBR annotations at SEQUENCE/CHEMICAL
+Compares BAT3 ranked hits against MDposit annotations at SEQUENCE/CHEMICAL
 similarity level (not exact identifier match):
 - proteins compared as sequences (global alignment identity, Bio PairwiseAligner)
 - structures (PDB/AlphaFold) mapped to their entity sequences first
 - chemicals compared via InChIKey connectivity block + PubChem fingerprint Tanimoto
 
 Chemistry now scores in SKELETON-FP space (H-scrub collapsed Morgan r2/2048,
-same currency as the F7 verification gate): entity kinds are versioned
+same currency as the verification gate): entity kinds are versioned
 skel-cid/skel-inchikey so legacy CACTVS pairs never collide.
 All network payloads and pair scores cached durably on NFS (no sqlite).
 """
@@ -41,9 +41,9 @@ try:
 except OSError:
     pass  # read-only/offline environments: fall through to direct fetch
 
-# Local-first resolution (g1, 2026-11-06): the same PubChem records and
+# Local-first resolution: the same PubChem records and
 # PDB/UniProt sequences the live endpoints serve, read from the pod's
-# databases. A 196k-pair g1 run against live REST is hours of rate-limited
+# databases. A run of ~200k pairs against live REST is hours of rate-limited
 # traffic; the endpoints stay as the fallback for anything not local.
 MIRROR = os.environ.get("SIM_PUBCHEM_MIRROR", "/app/databases/pubchem/current/pubchem.sqlite")
 BLASTDBCMD = os.environ.get("SIM_BLASTDBCMD", "/usr/bin/blastdbcmd")
@@ -165,8 +165,7 @@ def _inchikey_cid(ik):
                         _get(f"{PUG}/compound/inchikey/{ik}/cids/JSON", "json")["IdentifierList"]["CID"][0])
 
 
-# GitHub #33: environment only — no source fallback (the old literal key
-# is public in git history and must be considered revoked).
+# Environment only: there is deliberately no source fallback for the key.
 _CHEMSPIDER_KEY = os.environ.get("CHEMSPIDER_API_KEY", "")
 
 
@@ -374,7 +373,7 @@ def norm_accession(hit_type, ident):
 class SimEngine:
     def __init__(self, budget=400, revalidate_zeros=None):
         self.pairs = {}
-        # GitHub #36: cached exact 0.0 values carry no provenance (a pre-F-7
+        # Cached exact 0.0 values carry no provenance (an earlier lookup
         # failure looks like a computed zero). With revalidation on
         # (SIM_REVALIDATE_ZEROS=1) every cached zero this engine READS is
         # recomputed once; a success is appended (later lines win on load),
@@ -449,17 +448,17 @@ class SimEngine:
             self._revalidated.add(key)
         neg = self._negmemo.get(key)
         if neg is not None:
-            return neg  # A1.1: this engine run already failed this pair;
+            return neg  # this engine run already failed this pair;
             # same-run recurrences return the transient zero WITHOUT re-running
-            # the resolver chain (v14 stall evidence 2026-10-07: single-thread
-            # sim loop re-chained 6.8k ghost pairs per occurrence). Memory only
+            # the resolver chain (a single-thread
+            # sim loop would otherwise re-chain thousands of unresolvable pairs per occurrence). Memory only
             # -- never written to self.pairs or disk; fresh instances retry.
-        # A1/F-7: budget counts distinct first-attempts only (recurrences of a
+        # The budget counts distinct first-attempts only (recurrences of a
         # failed pair must not re-burn budget -- a few hot ligands would drain
         # it on an outage day and the rest of the run would soft-zero).
         # The budget block and the failure branches below return WITHOUT
         # touching the pair cache: a failed lookup must never become an
-        # immortal cached zero (F-7 poisoning); it retries on the next call.
+        # immortal cached zero; it retries on the next call.
         if key not in self._attempted:
             self._attempted.add(key)
             self.new_pairs += 1
@@ -487,7 +486,7 @@ class SimEngine:
                            for x in self._seqs_of(*a) for y in self._seqs_of(*b)), default=0.0)
         except LookupError:
             self.unmapped += 1
-            self._negmemo[key] = 0.0  # in-run negative memo; NOT persisted (A1)
+            self._negmemo[key] = 0.0  # in-run negative memo; NOT persisted
             return 0.0  # transient for this run; fresh instances retry
         except Exception:
             self.errors += 1

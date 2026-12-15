@@ -1,9 +1,8 @@
-"""PDB hits are named after the matched polymer entity (UI pass 2026-11-07).
+"""PDB hits are named after the matched polymer entity.
 
 An antibody light chain was shown as "The mechanism of GM-CSF inhibition by
 human GM-CSF auto-antibodies" (the best hit's entry title). The matched
-entity's pdbx_description is used instead; anything unsure keeps the name.
-"""
+entity's pdbx_description is used instead; anything unsure keeps the name."""
 
 from types import SimpleNamespace
 
@@ -66,7 +65,7 @@ def _pdb_hits(n):
 
 
 def test_names_beyond_the_top_three():
-    # 2026-11-09: only the top 3 were named; the matches table showed titles.
+    # Previously only the top 3 were named; the matches table showed titles.
     hits = _pdb_hits(10)
     assert name_pdb_hits(hits, lambda pid: [LIGHT]) == 10
     assert {h.name for h in hits} == {"IgG2a kappa light chain"}

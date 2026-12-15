@@ -1,6 +1,6 @@
 """The API's submit-time input check reads names and sizes only: hashing
-multi-GB trajectories over NFS made each g2 submission take 2-50 s inside
-the request handler (2026-11-28). The worker's own discovery still hashes."""
+multi-GB trajectories over NFS made each campaign submission take 2-50 s inside
+the request handler. The worker's own discovery still hashes."""
 import hashlib
 from pathlib import Path
 

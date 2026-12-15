@@ -190,7 +190,7 @@ def test_resolution_manager_two_phase_identity_then_similarity(tmp_path: Path, c
     # Verify both phases were called
     assert mock_resolver.call_count == 2
     
-    # Verify similarity hits were stored (D-13: under the tier's own key)
+    # Verify similarity hits were stored (under the tier's own key)
     hits_data = results.get_data("identifiers/frag1/smiles/mock_resolver@sim")
     assert hits_data is not None
     assert hits_data["hit_type"] == "similarity"

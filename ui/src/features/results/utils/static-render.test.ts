@@ -49,7 +49,7 @@ describe("resolveStaticPngPath", () => {
     expect(resolveStaticPngPath({ system_png: null } as never, "SYSTEM")).toBeNull();
   });
 
-  it("uses the legacy hard-coded path for pre-v3.137 responses", () => {
+  it("uses the legacy hard-coded path for older responses", () => {
     expect(resolveStaticPngPath(undefined, "SYSTEM")).toBe(STATIC_PNG_LEGACY_PATH);
     expect(resolveStaticPngPath({} as never, "seg_x")).toBe(STATIC_PNG_LEGACY_PATH);
   });

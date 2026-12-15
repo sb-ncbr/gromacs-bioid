@@ -26,7 +26,7 @@ describe("inputHints", () => {
   });
 });
 
-describe("what the server accepts (2026-11-17)", () => {
+describe("what the server accepts", () => {
   it("accepts .ent and the auxiliaries", () => {
     for (const n of ["x.ent", "index.ndx", "md.mdp", "par.prm", "top.rtf", "toppar.str", "step.inp"]) {
       expect(isAccepted(n)).toBe(true);
@@ -37,7 +37,7 @@ describe("what the server accepts (2026-11-17)", () => {
     expect(inputHints(["conf.gro", "topol.top"])).toEqual([]);
     expect(inputHints(["s.psf", "s.cif"])[0]).toContain("A .psf alone has no coordinates");
   });
-  it("knows the dm1-audit pairings and formats (2026-11-27)", () => {
+  it("knows the further input pairings and formats", () => {
     for (const n of ["s.coor", "sys.cms", "sys.mae"]) expect(isAccepted(n)).toBe(true);
     expect(inputHints(["s.psf", "s.coor"])).toEqual([]);
     expect(inputHints(["s.psf", "s.xtc"])).toEqual([]);

@@ -47,8 +47,8 @@ def test_public_services_admit_only_the_ingress_and_known_clients():
     for app in ("bat3-ceitec-bat3-api", "bat3-ceitec-bat3-web", "bioid-mcp", "validation-docs"):
         assert app in netpol, app
     assert "kubernetes.io/metadata.name: kube-system" in netpol
-    # mdval submits to the repository queue in-cluster (mdval/bioid/client.py)
-    assert "mdval" in netpol
+    # the campaign runner submits to the repository queue in-cluster
+    assert "bioid-campaign-rerun" in netpol
 
 
 @pytest.mark.parametrize("name", ["bioid-netpol-internal.yaml", "bioid-netpol-ingress.yaml"])

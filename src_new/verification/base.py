@@ -11,28 +11,26 @@ from .models import VerificationScore, AnnotationQuality
 
 
 # ---------------------------------------------------------------------------
-# W3.2 A7: run-scoped fetch memo.
+# Run-scoped fetch memo.
 #
-# Production evidence (W3 package, P23 results.log at b954adc33): the same
-# InChIKey (XUVWGNKSYIFPIN-UHFFFAOYSA-N) was fetched over the network 3
-# times, ~5 min per attempt on the firewalled workstation — once per segment
-# that mentioned it, because each segment's verify worker builds a fresh
-# VerificationManager over fresh fetcher instances. Memoize fetch results
+# Without it the same InChIKey would be fetched over the network once per
+# segment that mentions it, because each segment's verify worker builds a
+# fresh VerificationManager over fresh fetcher instances. Memoize fetch results
 # per (fetcher class, ident type, identifier) for the lifetime of one run;
 # clear_run_memo() is called at each verify_results stage start.
 #
-# c13 corpus fix (F1b): the memo is not a module global. Celery
+# The memo is not a module global. Celery
 # runs one task per worker thread, so concurrent runs in one process neither
 # read each other's memo nor wipe it via clear(). Negative results ARE cached,
 # but only definitive ones: callers raise TransientFetchError for 5xx/
 # timeouts, which propagates past run_memo_put below (never cached).
 # ---------------------------------------------------------------------------
 
-# GitHub #44: the memo is RUN-scoped through a context variable instead of
+# The memo is RUN-scoped through a context variable instead of
 # thread-local. clear_run_memo() (verify_results start) installs a fresh memo
 # in the run's context; run_with_thread_pool runs every item in a copy of
-# that context, so the run's pool threads share ONE memo (thread-local gave
-# each pool thread its own: a cold key was fetched once per thread). Other
+# that context, so the run's pool threads share ONE memo (a thread-local would give
+# each pool thread its own: a cold key would be fetched once per thread). Other
 # runs (other Celery threads) have their own context, so they stay isolated.
 # A per-key lock makes concurrent cold fetches of one key wait for the first.
 
@@ -80,8 +78,8 @@ class TransientFetchError(Exception):
     """A fetch failed transiently (5xx, timeout, connection error) after
     retries. Unlike a definitive miss (404), this must NEVER be memoized or
     treated as "no sequence": callers propagate it so the result is left
-    unmeasured rather than silently zeroed (corpus c13 finding: a UniProt
-    500 memoized as None zeroed the similarity term for the whole run)."""
+    unmeasured rather than silently zeroed (a UniProt
+    500 memoized as None would zero the similarity term for the whole run)."""
 
 
 _MEMO_MISS = object()
@@ -138,7 +136,7 @@ class VerificationWorker(ABC):
             canonical_signature: Optional pre-fetched canonical signature for comparison.
             signature_type: Optional canonical signature type (e.g.,
                 "residue_sequence_nucleotide"); only the sequence worker
-                uses it (wave-7 orientation handling). Others ignore it.
+                uses it (duplex orientation handling). Others ignore it.
 
         Returns:
             VerificationScore if verification was performed, None if not applicable.
@@ -166,7 +164,7 @@ class SignatureFetcher(ABC):
         pass
 
 
-# Annotation fetches that failed in this run (2026-11-18), counted per
+# Annotation fetches that failed in this run, counted per
 # service and reason. A failed fetch leaves the annotation term out of a
 # match's confidence; the verify step records the count as a warning, so
 # the run reads as incomplete. One run per process; reset by the step.
@@ -196,7 +194,7 @@ def reset_fetch_failures() -> None:
 
 
 def fetch_failure_reason(exc: Exception) -> str:
-    """Status-bearing failure tag for the annotation health record (W3.3 A.3)."""
+    """Status-bearing failure tag for the annotation health record."""
     status = getattr(getattr(exc, "response", None), "status_code", None)
     return f"HTTP {status}" if status is not None else type(exc).__name__
 

@@ -298,7 +298,7 @@ class MockAtomGroup:
 
 
 def _reconstruct_fragment(snapshot):
-    """B-18 (red-team 4.10): rebuild a REAL MDAnalysis AtomGroup from a
+    """Rebuild a REAL MDAnalysis AtomGroup from a
     snapshot so the parallel worker runs the identical generator code path
     as the serial pipeline. The MockAtomGroup approximations (resid-keyed
     residue grouping that merged same-numbered chains, ids=indices, cross
@@ -382,7 +382,7 @@ def _reconstruct_fragment(snapshot):
         u.add_TopologyAttr("chainIDs", [str(c) for c in snapshot.atom_chain_ids])
 
     # bonds: snapshot carries universe indices; keep intra-fragment bonds
-    # and remap to local positions (B-08 semantics for free)
+    # and remap to local positions
     pos_of = {int(g): i for i, g in enumerate(snapshot.atom_indices)}
     intra = []
     for a1, a2 in snapshot.bonds:
@@ -417,7 +417,7 @@ def _generate_signatures_worker(item: tuple) -> dict[str, Any]:
         deadline_epoch = config_dict.pop("_stage_deadline_epoch", None) if isinstance(config_dict, dict) else None
         dbo_run_id = config_dict.pop("_dbo_run_id", None) if isinstance(config_dict, dict) else None
         if dbo_run_id:
-            # W3 BH-053: keep the DBO ladder budget scoped to THIS run
+            # Keep the DBO ladder budget scoped to THIS run
             from ..signatures.generators._perceive_cache import set_dbo_run_id
             set_dbo_run_id(dbo_run_id)
         snapshot = SegmentSignatureSnapshot(**snapshot_dict)
@@ -426,7 +426,7 @@ def _generate_signatures_worker(item: tuple) -> dict[str, Any]:
             return {"segment_name": snapshot.segment_name, "generated": {}, "attempted": [],
                     "errors": [{"generator": "worker", "error": "stage_time_budget exceeded before start"}]}
         
-        # B-18: REAL reconstructed AtomGroup (production-identical path);
+        # REAL reconstructed AtomGroup (production-identical path);
         # variable name kept so the generator loop below is untouched
         mock_fragment = _reconstruct_fragment(snapshot)
         
@@ -443,7 +443,7 @@ def _generate_signatures_worker(item: tuple) -> dict[str, Any]:
         attempted = []
         errors = []
         
-        from . import _generation_order, _in_registry_order, _polymer_chemistry_suppressed  # B1 (BH-042)
+        from . import _generation_order, _in_registry_order, _polymer_chemistry_suppressed
         for generator in _generation_order(generators):
             if _polymer_chemistry_suppressed(mock_instance, generator.name):
                 continue
@@ -455,7 +455,7 @@ def _generate_signatures_worker(item: tuple) -> dict[str, Any]:
                     attempted.append(generator.name)
                     sig = generator.generate(mock_instance, mock_fragment, mock_facade)
                     if isinstance(sig, dict):
-                        # B-05 (red-team 4.6): per-chain fasta emission
+                        # Per-chain fasta emission
                         for _label, _val in sig.items():
                             if _val:
                                 generated[f"{generator.name}[{_label}]"] = _val
@@ -553,12 +553,11 @@ def _identify_molecules_worker(item: tuple) -> dict[str, Any]:
         Flat dict mapping result paths to values, plus attempted lists and errors.
         Never returns None - errors are collected in the 'errors' field.
 
-    F-15 (2026-10-04): this worker now DELEGATES to
+    This worker DELEGATES to
     IdentifierResolutionManager.resolve() per generator/signature against a
-    temp ResultsManager (verify-worker pattern). The previous inline fork of
-    the identity/similarity loops lacked the PubChem circuit breaker and the
-    overwrite_existing skip and re-owned the canonical type map; serial and
-    parallel paths now share a single implementation.
+    temp ResultsManager (verify-worker pattern), so the serial and parallel
+    paths share a single implementation (circuit breaker, overwrite_existing
+    skip and canonical type map included).
     """
     try:
         from ..config.loader import RunConfig
@@ -622,7 +621,7 @@ def _identify_molecules_worker(item: tuple) -> dict[str, Any]:
                     errors.append({"resolver": "worker", "generator": generator_name,
                                    "error": "stage_time_budget exceeded mid-fragment"})
                     break
-                # wave-2 item 9b: two generators can emit the SAME
+                # Two generators can emit the SAME
                 # signature for the same segment (e.g. fasta variants);
                 # resolve each (signature_type, signature) pair once.
                 sig_type = (sig_type_map or {}).get(generator_name)
@@ -683,14 +682,14 @@ def _verify_results_worker(item: tuple) -> dict[str, Any]:
               (or None) — universe facts consumed by universe-aware verification
               rules (element ground truth reads atom_count_fragment here).
               segments_summary is fragments/segments (or None) — the molecule-type
-              summary consumed by the water ground-truth rule (v3.140; same
+              summary consumed by the water ground-truth rule (same
               minimal-manager gap class as segment_properties_data).
 
     Returns:
         Dict with segment name, verified_hits list, and errors.
         Never returns None - errors are collected in the 'errors' field.
     """
-    # v3.143 (red-team D-14): capture the segment BEFORE the try so failures
+    # Capture the segment BEFORE the try so failures
     # are attributed to the real segment instead of being filed (and
     # overwritten by each other) under "unknown".
     try:
@@ -704,7 +703,7 @@ def _verify_results_worker(item: tuple) -> dict[str, Any]:
         import tempfile
         import os
 
-        # 6-tuple; tolerate 5-tuples from any stale caller (pre-v3.140 shape)
+        # 6-tuple; tolerate 5-tuples from older callers
         if len(item) == 5:
             item = (*item, None)
         segment, segment_identifiers_data, config_dict, segment_signatures_data, segment_properties_data, segments_summary = item
@@ -734,13 +733,13 @@ def _verify_results_worker(item: tuple) -> dict[str, Any]:
 
             # Set up the universe properties for this segment (needed by
             # universe-aware verification rules; element ground truth reads
-            # atom_count_fragment from here). None = pre-fix behavior (no facts).
+            # atom_count_fragment from here). None = no facts available.
             if segment_properties_data:
                 temp_manager.set_data(f"universe/segments/{segment}/properties", segment_properties_data)
-            # Water ground-truth rule (v3.140): same document-the-gap pattern as
+            # Water ground-truth rule: same document-the-gap pattern as
             # segment_properties_data above — verification reads fragments/segments
             # for segment typing; without threading it, water segments silently
-            # verify as generic chemicals (observed run 99abca31: TIP3 produced
+            # verify as generic chemicals (e.g. TIP3 produced
             # 67 verified duplicates instead of 1 pinned water identity).
             if segments_summary is not None:
                 temp_manager.set_data("fragments/segments", segments_summary)
@@ -751,11 +750,11 @@ def _verify_results_worker(item: tuple) -> dict[str, Any]:
 
             # Extract verified hits
             verified_hits = temp_manager.get_data(f"verification/{segment}/verified_hits", [])
-            # v3.143 (red-team E-01/D-04): propagate the budget-cut marker so
+            # Propagate the budget-cut marker so
             # the step can set budget_hit on the PARALLEL path too (it
             # previously only ever fired on the serial path).
             partial = bool(temp_manager.get_data(f"verification/{segment}/partial", False))
-            # red-team wave-2 (item 1c): forward counted annotation-scorer
+            # Forward counted annotation-scorer
             # failures — the temp manager is discarded, the step aggregates.
             ann_scorer_errors = temp_manager.get_data(
                 "verification/_meta/annotation_scorer_errors", {}) 

@@ -2,7 +2,7 @@
 
 Emits the raw residue name of a molecule when it is UNAMBIGUOUS (exactly one
 distinct resname in the fragment). Zero intelligence here - name semantics,
-alias mapping and CCD matching all live in the ccd_template resolver (F8).
+alias mapping and CCD matching all live in the ccd_template resolver.
 """
 
 from __future__ import annotations

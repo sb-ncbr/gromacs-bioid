@@ -10,7 +10,7 @@ element channel) and joins it against the sigstage S0 row
 (/data/validation/sigstage/shards/shard_*.jsonl). S5 exact-match membership
 @1/5/10 is computed in the same pass for completeness.
 
-Hypotheses under test (audit questions):
+Questions under test:
   Q1 selection    -- S7 denominators exclude zero-verified-hit entries; S0
                      includes them. Share of the gap explained by re-scoring
                      S0 on S7's exact denominator subset.
@@ -22,7 +22,7 @@ Hypotheses under test (audit questions):
 
 Outputs (scratch): /data/validation/sigstage/audit/shards/shard_XXX.jsonl
 and, via main-merge, /data/validation/sigstage/audit_v1.json.
-Read-only on results; writes ONLY under audit out dir (replay protocol).
+Read-only on results; writes ONLY under audit out dir (read-only replay protocol).
 """
 import argparse
 import collections
@@ -294,8 +294,8 @@ def summarize(rows):
 
 def load_s0_rows(shards_dir=None):
     """S0 rows keyed by (entry_id, gt_type, gt_value). shards_dir defaults to
-    the v1 shard location; A7 v2 passes run_v2 shards explicitly (2026-10-08:
-    the hardcoded path silently mixed era-v1 rows into a v2 audit)."""
+    the v1 shard location; a v2 audit passes its own shards explicitly (a
+    hardcoded path would silently mix v1 rows into it)."""
     shards_dir = shards_dir or os.path.join(SIG_DIR, "shards")
     by_key = {}
     shards = sorted(f for f in os.listdir(shards_dir)

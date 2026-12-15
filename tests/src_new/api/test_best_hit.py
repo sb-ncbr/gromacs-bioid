@@ -36,7 +36,7 @@ def test_pdb_chain_suffix_is_shown_as_the_ui_shows_it():
     assert molecule_result([h("pdb", "4GUX_A", 90.0)])["identifier"] == "4GUX"
 
 
-# 2026-11-21 (mdval audit item 8b): coarse-grained molecules
+# coarse-grained molecules
 from src_new.api.best_hit import coarse_grained_label, coarse_grained_of  # noqa: E402
 
 CG = {"model": "Martini", "residue": "POPE", "by_name": "PE(16:0/18:1(9Z))"}
@@ -70,7 +70,7 @@ def test_coarse_grained_of_reads_the_molecule_verdict_and_old_runs():
         {"segment": "seg_2_X", "type": "small_molecule"}]}}}
     assert coarse_grained_of(data, "seg_1_POPE") == CG
     assert coarse_grained_of(data, "seg_2_X") is None
-    # runs before 2026-11-21: run-level verdict + an element-less segment
+    # older runs: run-level verdict + an element-less segment
     old = {"data": {"universe": {
         "repair_report": {"elements_source": "coarse_grained_blank"},
         "segments": {"seg_0_W": {"properties": {"has_elements": False}},

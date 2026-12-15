@@ -14,7 +14,7 @@ pdb_payload=gen["topology_less_pdb"]
 mmcif_payload=gen["mmcif"]
 
 # 1) direct RCSB request, same shape as resolver builds, with the campaign URL
-url="https://bioid.dyn.cloud.e-infra.cz/files/validation-4653-20260924075449/input/input.pdb"
+url=sys.argv[1]  # public URL of a deposited input.pdb
 req={"query":{"type":"group","logical_operator":"and","nodes":[
  {"type":"terminal","service":"structure","parameters":{"value":{"url":url,"format":"pdb"},"similarity_type":"local","target_search_space":"assembly","number_of_candidates":10000}},
  {"type":"terminal","service":"text","parameters":{"attribute":"rcsb_entry_info.selected_polymer_entity_types","operator":"in","value":["Nucleic acid (only)"]}}]},

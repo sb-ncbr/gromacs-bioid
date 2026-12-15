@@ -12,7 +12,7 @@ import {
 import { ArrowRight, FlaskConical } from "lucide-react";
 import { api, endpoints } from "../../lib/api/client";
 
-/** One landing-page example card (API wave C, 2026-10-19). */
+/** One landing-page example card. */
 export interface ExampleRun {
   run_id: string;
   title: string;

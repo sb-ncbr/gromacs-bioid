@@ -1,23 +1,23 @@
-# Exported from ceitec-biodata-ns by deploy/export-live.sh; do not edit by hand
+# Exported from <namespace> by deploy/export-live.sh; do not edit by hand
 # without applying the same change to the cluster.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-prod
-    field.cattle.io/publicEndpoints: '[{"addresses":[""],"port":443,"protocol":"HTTPS","serviceName":"ceitec-biodata-ns:bat3-ceitec-bat3-api","ingressName":"ceitec-biodata-ns:bat3-ceitec-bat3-ingress","hostname":"bioid-ceitec.dyn.cloud.e-infra.cz","path":"/api","allNodes":false},{"addresses":[""],"port":443,"protocol":"HTTPS","serviceName":"ceitec-biodata-ns:bat3-ceitec-bat3-api","ingressName":"ceitec-biodata-ns:bat3-ceitec-bat3-ingress","hostname":"bioid-ceitec.dyn.cloud.e-infra.cz","path":"/files","allNodes":false},{"addresses":[""],"port":443,"protocol":"HTTPS","serviceName":"ceitec-biodata-ns:bat3-ceitec-bat3-api","ingressName":"ceitec-biodata-ns:bat3-ceitec-bat3-ingress","hostname":"bioid-ceitec.dyn.cloud.e-infra.cz","path":"/health","allNodes":false},{"addresses":[""],"port":443,"protocol":"HTTPS","serviceName":"ceitec-biodata-ns:bat3-ceitec-bat3-api","ingressName":"ceitec-biodata-ns:bat3-ceitec-bat3-ingress","hostname":"bioid-ceitec.dyn.cloud.e-infra.cz","path":"/docs","allNodes":false},{"addresses":[""],"port":443,"protocol":"HTTPS","serviceName":"ceitec-biodata-ns:bat3-ceitec-bat3-api","ingressName":"ceitec-biodata-ns:bat3-ceitec-bat3-ingress","hostname":"bioid-ceitec.dyn.cloud.e-infra.cz","path":"/openapi.json","allNodes":false},{"addresses":[""],"port":443,"protocol":"HTTPS","serviceName":"ceitec-biodata-ns:bat3-ceitec-bat3-web","ingressName":"ceitec-biodata-ns:bat3-ceitec-bat3-ingress","hostname":"bioid-ceitec.dyn.cloud.e-infra.cz","path":"/","allNodes":false}]'
+    field.cattle.io/publicEndpoints: '[{"addresses":[""],"port":443,"protocol":"HTTPS","serviceName":"<namespace>:bat3-ceitec-bat3-api","ingressName":"<namespace>:bat3-ceitec-bat3-ingress","hostname":"<cluster-host>","path":"/api","allNodes":false},{"addresses":[""],"port":443,"protocol":"HTTPS","serviceName":"<namespace>:bat3-ceitec-bat3-api","ingressName":"<namespace>:bat3-ceitec-bat3-ingress","hostname":"<cluster-host>","path":"/files","allNodes":false},{"addresses":[""],"port":443,"protocol":"HTTPS","serviceName":"<namespace>:bat3-ceitec-bat3-api","ingressName":"<namespace>:bat3-ceitec-bat3-ingress","hostname":"<cluster-host>","path":"/health","allNodes":false},{"addresses":[""],"port":443,"protocol":"HTTPS","serviceName":"<namespace>:bat3-ceitec-bat3-api","ingressName":"<namespace>:bat3-ceitec-bat3-ingress","hostname":"<cluster-host>","path":"/docs","allNodes":false},{"addresses":[""],"port":443,"protocol":"HTTPS","serviceName":"<namespace>:bat3-ceitec-bat3-api","ingressName":"<namespace>:bat3-ceitec-bat3-ingress","hostname":"<cluster-host>","path":"/openapi.json","allNodes":false},{"addresses":[""],"port":443,"protocol":"HTTPS","serviceName":"<namespace>:bat3-ceitec-bat3-web","ingressName":"<namespace>:bat3-ceitec-bat3-ingress","hostname":"<cluster-host>","path":"/","allNodes":false}]'
     kubernetes.io/tls-acme: 'true'
     meta.helm.sh/release-name: bat3-ceitec
-    meta.helm.sh/release-namespace: ceitec-biodata-ns
+    meta.helm.sh/release-namespace: <namespace>
     nginx.ingress.kubernetes.io/proxy-body-size: 128M
   labels:
     app.kubernetes.io/managed-by: Helm
   name: bat3-ceitec-bat3-ingress
-  namespace: ceitec-biodata-ns
+  namespace: <namespace>
 spec:
   ingressClassName: nginx
   rules:
-  - host: bioid-ceitec.dyn.cloud.e-infra.cz
+  - host: <cluster-host>
     http:
       paths:
       - backend:
@@ -64,5 +64,5 @@ spec:
         pathType: Prefix
   tls:
   - hosts:
-    - bioid-ceitec.dyn.cloud.e-infra.cz
+    - <cluster-host>
     secretName: bioid-ceitec-d-bat3-ceitec-bat3-tls

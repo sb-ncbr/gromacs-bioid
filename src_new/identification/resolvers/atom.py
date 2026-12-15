@@ -60,7 +60,7 @@ class AtomResolver(IdentifierResolver):
     def _resolve_similarity(self, signature: str, working_directory: str) -> list[tuple[str, float]]:
         """Resolve element to similar identifiers.
 
-        Atomic similarity is not applicable (as per design decision).
+        Atomic similarity is not applicable.
         Returns empty list.
 
         Args:

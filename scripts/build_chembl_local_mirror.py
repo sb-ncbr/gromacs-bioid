@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the local ChEMBL formula mirror (OQ-11).
+"""Build the local ChEMBL formula mirror.
 
 Downloads the EBI ChEMBL sqlite dump, distils the formula -> CHEMBL_ID
 mapping into a small read-optimized sqlite on the databases PVC, and

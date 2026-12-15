@@ -1,8 +1,8 @@
-"""Unit tests for F-N1e stage error persistence (bounded_stage_errors).
+"""Unit tests for stage error persistence (bounded_stage_errors).
 
 The helper normalizes+bounds stage error records written to results.json under
 stage_errors/{signatures,identifiers}/{segment}. Errors were previously only
-log warnings (N1 audit finding: dead-channel classes invisible postmortem).
+log warnings (error classes were invisible in postmortems).
 """
 from __future__ import annotations
 

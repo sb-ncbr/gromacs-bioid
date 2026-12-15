@@ -1,4 +1,4 @@
-"""AlphaFind structure-verification chain tests (v3.138 taxonomy fix).
+"""AlphaFind structure-verification chain tests.
 
 Covers the three broken links that sent every AlphaFind hit to no_worker:
   1. structure worker accepts ALPHAFOLD_ID x ca_only_pdb (was ALPHAFIND_ID
@@ -6,8 +6,7 @@ Covers the three broken links that sent every AlphaFind hit to no_worker:
   2. structure fetcher resolves ALPHAFOLD_ID to the AFDB model file with
      dynamic version fallback v6->v5->v4 (v4 URLs already 404 in the wild);
   3. end-to-end OFFLINE tm-score path with real fixtures (crambin crystal
-     CA-only signature vs the AFDB P01542 model), where tmtools is present.
-"""
+     CA-only signature vs the AFDB P01542 model), where tmtools is present."""
 
 from __future__ import annotations
 

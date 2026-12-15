@@ -119,13 +119,10 @@ The formula version and the effective weights are recorded in
 - `similarity`: ranked near neighbours; at most `similarity_top_n` (10) per
   database search are kept.
 
-!!! note "History"
-    Until v3.142 (2026-10-22) the agreement term was
-    `best resolver score × log2(1 + distinct resolvers)`. Resolver scores no
-    longer enter the confidence, which matters because PubChem similarity
-    hits still carry a constant placeholder score (F-07: the PubChem API
-    returns no per-compound similarity).
-    The RCSB structure-search fixes of 2026-10-04/06 (F-23 nucleic-acid
-    short-circuit, F-24 optional mixed protein/NA query
-    `[pdb] rcsb_include_mixed_complexes`, F-25 result pagination) are in
-    place; the mixed query is on in the *Deep search* preset.
+!!! note "Notes"
+    Resolver scores do not enter the confidence. This matters because PubChem
+    similarity hits carry a constant placeholder score (the PubChem API
+    returns no per-compound similarity). The RCSB structure search
+    short-circuits for nucleic acids and paginates its results; an optional
+    mixed protein/nucleic-acid query (`[pdb] rcsb_include_mixed_complexes`)
+    is on in the *Deep search* preset.

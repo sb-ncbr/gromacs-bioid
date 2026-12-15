@@ -1,4 +1,4 @@
-# Exported from ceitec-biodata-ns by deploy/export-live.sh; do not edit by hand
+# Exported from <namespace> by deploy/export-live.sh; do not edit by hand
 # without applying the same change to the cluster.
 apiVersion: apps/v1
 kind: Deployment
@@ -7,7 +7,7 @@ metadata:
   labels:
     app: bioid-blast-core-nt
   name: bioid-blast-core-nt
-  namespace: ceitec-biodata-ns
+  namespace: <namespace>
 spec:
   progressDeadlineSeconds: 600
   replicas: 1
@@ -44,7 +44,7 @@ spec:
           value: '0'
         - name: TZ
           value: Europe/Prague
-        image: cerit.io/tomsko/bat3-validation-api@sha256:e18fcf2d84aea7db0e0b46e8ed8afa8ec5de5f6f3720f82ef65ef20ef5675763
+        image: <registry>/bat3-validation-api@sha256:e18fcf2d84aea7db0e0b46e8ed8afa8ec5de5f6f3720f82ef65ef20ef5675763
         imagePullPolicy: IfNotPresent
         livenessProbe:
           failureThreshold: 6

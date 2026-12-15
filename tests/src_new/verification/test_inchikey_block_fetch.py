@@ -1,4 +1,4 @@
-"""F15 mirror block-range structure fetch tests (WAVE 5).
+"""Mirror block-range structure fetch tests.
 
 The fragment's own InChIKey is often a stereo/protonation variant of the
 mirrored compound; an exact-key miss must fall back to the shared

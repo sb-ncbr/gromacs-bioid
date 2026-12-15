@@ -1,4 +1,4 @@
-"""Facade-level tests for wave-7 enhanced nucleic acid recognition.
+"""Facade-level tests for enhanced nucleic acid recognition.
 
 Covers the ``enhanced_nucleic_recognition`` toggle on ``LoadedUniverse``:
 - OFF = bit-for-bit legacy (closed 15-code table) behavior
@@ -228,7 +228,7 @@ class TestProbeFloor:
 
 
 class TestMoleculeTypeNotStomped:
-    """wave-7 fix: element-composition fallback (lipid/carbo/small-mol)
+    """Element-composition fallback (lipid/carbo/small-mol)
     must never overwrite PROTEIN/NUCLEIC/ION/WATER verdicts.
 
     Pre-fix: DNA (C/O ~2.4, in the lipid 1-3 band) was stamped LIPID and

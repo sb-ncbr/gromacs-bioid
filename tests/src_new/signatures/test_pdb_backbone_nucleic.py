@@ -1,9 +1,8 @@
-"""Wave-7 Phase 4 (B4): real nucleic backbone trace PDB tests.
+"""Real nucleic backbone trace PDB tests.
 
-4.1: select_na_backbone_atom priority (C4' > C3' > P), '*'/'=' spellings.
-4.2: fragment_to_pdb with backbone_selector emits REAL guide atoms at REAL
-     coordinates; legacy selector=None path (protein) byte-preserved.
-"""
+1. select_na_backbone_atom priority (C4' > C3' > P), '*'/'=' spellings.
+2. fragment_to_pdb with backbone_selector emits REAL guide atoms at REAL
+   coordinates; legacy selector=None path (protein) byte-preserved."""
 from __future__ import annotations
 
 from io import StringIO

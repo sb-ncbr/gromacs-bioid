@@ -42,11 +42,11 @@ deposits' curated annotations (PDB and UniProt accessions, InChIKeys, ions).
 How the comparison is scored is described in
 [Methodology & statistics](methodology.md).
 
-### Current figures: campaign g1 (2026-11-07)
+### Current figures
 
 15,094 of 15,133 MDposit deposits processed end to end (99.7 %). Share of
 curated annotations matched by a **verified** BioID hit at rank 1 / within
-the top 5 / within the top 10 (verified-only rescore, S7 script):
+the top 5 / within the top 10 (verified-only rescoring):
 
 | Annotation type | n | @1 | @5 | @10 |
 |---|---|---|---|---|
@@ -61,25 +61,21 @@ Molecule funnel: 25,876 molecules → 25,092 with a database candidate
 small molecules 96.6 %, lipids 83.6 %, nucleic acids 39.7 %, ions and water
 100 %.
 
-These are the numbers of the manuscript in preparation; their source
-artifacts are listed in the project's publication notes. The campaign ran the
-code of commits `9004f72d0` … `497395c0c` with its own campaign
-configuration; it predates the supplementary databases, the deferred
-resolvers and the run presets (2026-11-09/10), which these figures do not
-cover.
+These are the numbers of the manuscript in preparation (run of November
+2026). The run used its own batch configuration and predates the
+supplementary databases, the deferred resolvers and the run presets, which
+these figures do not cover.
 
-!!! note "History"
-    Earlier campaigns used other scoring windows and are not directly
-    comparable: v12 (2026-10-04, 14,624 entries; verified hit@10 InChIKey
-    92.9 %, PDB 99.5 %, UniProt 98.2 %, nucleic acids 19.75 %) and v14
-    (2026-10-09). The audit findings F-01…F-28 that this site's first version
-    (2026-10-04) was built from are pinned in `docs/CHEMISTRY_FIX_TODO.md`;
-    those still relevant are cited by number on the pages that follow.
+!!! note "Earlier runs"
+    Earlier evaluation runs used other scoring windows and are not directly
+    comparable: for example an October 2026 run over 14,624 entries (verified
+    hit@10 InChIKey 92.9 %, PDB 99.5 %, UniProt 98.2 %, nucleic acids
+    19.75 %).
 
 ## Where to go next
 
 - **Databases searched** → [Databases](databases.md)
-- **Run a campaign, read a results.json** → [Running validations](running-a-validation.md)
+- **Run a validation, read a results.json** → [Running validations](running-a-validation.md)
 - **Components and data flow** → [Architecture](architecture.md)
 - **HTTP surfaces** → [API](api.md)
 - **How a molecule becomes a verified hit** → [Identification & verification](identifiers.md)

@@ -22,7 +22,7 @@ class InchiKeyGenerator(SignatureGenerator):
     """InChI Key generator using RDKit."""
     
     name = "inchi_key"
-    real_atoms_only = True  # 2026-11-21 (mdval audit item 4): no Drude/LP particles
+    real_atoms_only = True  # No Drude/LP particles
     signature_type = "inchikey"
     
     def __init__(self, config: SignaturesConfig) -> None:
@@ -55,7 +55,7 @@ class InchiKeyGenerator(SignatureGenerator):
         
         try:
             for atom_idx1, atom_idx2 in fragment.bonds.indices:
-                # B-08: skip endpoints outside the fragment
+                # Skip endpoints outside the fragment
                 i1 = atom_indices.get(int(atom_idx1))
                 i2 = atom_indices.get(int(atom_idx2))
                 if i1 is not None:
@@ -76,10 +76,10 @@ class InchiKeyGenerator(SignatureGenerator):
         fragment: AtomGroup,
         facade: LoadedUniverse,
     ) -> str:
-        # B-14 (red-team 4.1): shared perceive-once cache families
+        # Shared perceive-once cache families
         # "rdkit_once" (inchi == selfies, byte-identical build); the cached
         # pristine Mol is copied here, so RemoveHs stays private.
-        # W3.1 P24 follow-up: carbohydrate segments skip bond-order
+        # Carbohydrate segments skip bond-order
         # determination — the glycan path (glycan_composition) carries
         # the identity and the InChIKey is computed from the
         # connectivity mol either way (1IGT E/F: the key is identical
@@ -93,7 +93,7 @@ class InchiKeyGenerator(SignatureGenerator):
                 fragment, skip_bond_orders=skip_dbo),
             timeout_s=getattr(self.config, "perceive_timeout_s", 300),
         )
-        # B-11 (red-team 4.5): stereo from 3D on the private copy
+        # Stereo from 3D on the private copy
         assign_stereo_from_3d(molecule, fragment)
 
         molecule = Chem.RemoveHs(molecule, sanitize=False)
@@ -106,10 +106,10 @@ class InchiKeyStandardizedGenerator(InchiKeyGenerator):
     """InChIKey of the standardised molecule: charges neutralised
     (rdMolStandardize.Uncharger) and the canonical tautomer.
 
-    2026-11-29 (g2 audit item 5): bond-order perception of H-poor ligands
+    Bond-order perception of H-poor ligands
     sometimes lands on an enolate or charged tautomer of a real compound
-    (MDposit 2442/2757/3061/3361: C=C([O-])N1CCC(...)CC1 for the acetyl
-    amide CC(=O)N1CCC(...)CC1, PubChem 146018721). Neither the key nor its
+    (e.g. C=C([O-])N1CCC(...)CC1 for the acetyl
+    amide CC(=O)N1CCC(...)CC1). Neither the key nor its
     first block is in PubChem, so the molecule went unidentified. Emitted
     only when it differs from inchi_key (None otherwise: not applicable);
     verification still compares skeletons with the simulation.

@@ -1,11 +1,10 @@
-"""Wave-7 Phase 3: nucleic FASTA generation tests.
+"""Nucleic FASTA generation tests.
 
-3.1: resname_to_one_letter consults the nucleic normalizer (terminal codes,
-     D- prefix) before the legacy tables; unknown -> 'X' unchanged.
-3.2: fasta_resname_nucleic fallback re-gate: covers bondless atomistic NA
-     (was a coverage hole) WITHOUT double-firing when map-based applies.
-3.3: anchor parameterization: protein path byte-identical; NA anchor=None.
-"""
+1. resname_to_one_letter consults the nucleic normalizer (terminal codes,
+   D- prefix) before the legacy tables; unknown -> 'X' unchanged.
+2. fasta_resname_nucleic fallback re-gate: covers bondless atomistic NA
+   (was a coverage hole) WITHOUT double-firing when map-based applies.
+3. anchor parameterization: protein path byte-identical; NA anchor=None."""
 from __future__ import annotations
 
 import tempfile
@@ -32,7 +31,7 @@ from src_new.signatures.generators.fasta import (
 from src_new.molecules.nucleic_acid import normalize_nucleic_resname
 
 
-class TestResnameToOneLetterWave7:
+class TestResnameToOneLetterNucleic:
     @pytest.mark.parametrize("resn,expected", [
         # terminal codes via the normalizer (the Cyt_c canary names)
         ("DA3", "A"), ("DG5", "G"), ("DC3", "C"), ("DT5", "T"),
@@ -121,7 +120,7 @@ class TestResnameFallbackGate:
             MapFastaGeneratorNucleotide(cfg)._is_applicable(inst, fragment, facade),
             ResnameFastaGeneratorNucleotide(cfg)._is_applicable(inst, fragment, facade),
         ]
-        assert applicable == [False, True]  # NEW: was [False, False] before wave-7
+        assert applicable == [False, True]  # was [False, False] before enhanced nucleic recognition
 
     def test_bondless_resname_generates_correct_sequence(self):
         facade, fragment, inst = _mk_facade(
@@ -145,12 +144,12 @@ class TestResnameFallbackGate:
 
 
 class TestEnoughBondsGate:
-    """wave-2 item 6c (GitHub #3): map-based applicability requires ENOUGH
+    """Map-based applicability requires ENOUGH
     bonds (>= 0.25/atom), not ANY bond — the 1XJR partial-CONECT class.
 
     47 nt x 6 atoms = 282 atoms -> threshold 70.5 bonds. A handful of
     authored CONECT records passed the old any-bond gate: the map emitted
-    garbage fragmented chains while the resname fallback stayed silent.
+    fragmented chains while the resname fallback stayed silent.
     """
 
     NUC_RES = (["DA", "DC", "DG", "DT"] * 12)[:47]
@@ -169,7 +168,7 @@ class TestEnoughBondsGate:
             MapFastaGeneratorNucleotide(cfg)._is_applicable(inst, fragment, facade),
             ResnameFastaGeneratorNucleotide(cfg)._is_applicable(inst, fragment, facade),
         ]
-        assert applicable == [False, True]  # was [True, False] -> garbage map chains
+        assert applicable == [False, True]  # was [True, False] -> fragmented map chains
 
     def test_partial_conect_47nt_resname_emits_full_chain(self):
         facade, fragment, inst = _mk_facade(self._sparse_universe())
@@ -177,7 +176,7 @@ class TestEnoughBondsGate:
         gen = ResnameFastaGeneratorNucleotide(cfg)
         assert gen._is_applicable(inst, fragment, facade)
         seq = gen._generate(inst, fragment, facade)
-        # 2026-11-21 (mdval audit item 4): ONE 47-nt sequence — this used to
+        # ONE 47-nt sequence — this used to
         # pass with a dict of 47 one-nt "chains" (len() of the dict)
         assert isinstance(seq, str) and len(seq) == 47
 
@@ -195,7 +194,7 @@ class TestEnoughBondsGate:
 
 
 class TestPhosphoNucleotideCaps:
-    """wave-2 item 6d (GitHub #3/#6-rejected): GTP/GDP/GMP/ATP map to their
+    """GTP/GDP/GMP/ATP map to their
     base ONLY inside a bonded nucleic chain. The global-alias approach
     (normalize_nucleic_resname) was REJECTED — free NTP ligands stay
     small molecules; the mapping is a sequencing-side, bond-gated hook.
@@ -266,7 +265,7 @@ class TestAnchorParameterization:
         assert sorted(seq_default) == sorted("MAG")
 
     def test_nucleic_anchor_none_equals_legacy_behavior(self):
-        """Pre-wave-7 the NA anchor set was always empty; None must not change output."""
+        """Previously the NA anchor set was always empty; None must not change output."""
         cfg = SignaturesConfig()
         seq_none = fragment_to_protseq_map_based(self._na_u().atoms, cfg, anchor=None)
         seq_legacy = fragment_to_protseq_map_based(self._na_u().atoms, cfg)  # anchor="M", dead for NA
@@ -275,7 +274,7 @@ class TestAnchorParameterization:
 
 
 class TestDuplicateChainLabel:
-    """bughunt BH-023: a duplicate chainID was relabelled to ITSELF
+    """A duplicate chainID was relabelled to ITSELF
     (guard started pos at 0), and _emit_chains is a dict — the leftover
     singleton (metal) overwrote the 597-aa protein sequence with 'X'."""
 
@@ -315,9 +314,8 @@ class TestDuplicateChainLabel:
 
 
 class TestNoPerResidueChainSplit:
-    """2026-11-21 (mdval audit item 4): without inter-residue backbone bonds
-    the chain walk made every residue its own chain (production runs
-    bd9b50cd / f2b8d45a: fasta_map_nucleic[A]..[L], one nucleotide each)."""
+    """Without inter-residue backbone bonds the chain walk made every residue
+    its own chain (fasta_map_nucleic[A]..[L], one nucleotide each)."""
 
     RES = ["DA", "DC", "DG", "DT"] * 3
     ATOMS = [["P", "O5'", "C5'", "C4'", "C3'", "O3'"]] * 12
@@ -362,7 +360,7 @@ class TestNoPerResidueChainSplit:
 
 
 class TestModifiedNucleotidesKeepTheirPosition:
-    """2026-11-22 (blast_pdb_nucleic_dc): modified nucleotides inside an RNA
+    """Modified nucleotides inside an RNA
     chain (tRNA: PSU, 5MC, OMG, 1MA, YYG, ...) are emitted as 'X' at their
     position, never dropped, on both generator paths; BLAST receives them as
     N (blastn itself drops an X, which shifted the alignment by one gap)."""

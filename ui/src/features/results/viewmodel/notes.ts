@@ -1,7 +1,7 @@
 /**
- * Raw warnings → grouped user-facing notes (DATA.md §3, COPY.md §2.2/§3).
+ * Raw warnings → grouped user-facing notes.
  *
- * Until backend gap G4 lands, `details` has no segment, so `affects` stays
+ * While the backend's warning `details` carry no segment, `affects` stays
  * empty and the "Affects" line is hidden at render time.
  */
 import type { Note } from "./types";
@@ -19,7 +19,7 @@ export interface WarningView {
   docs_url?: string | null;
 }
 
-/** Message prefix before the first " (" — the resolver/service name (DATA.md §3.2). */
+/** Message prefix before the first " (" — the resolver/service name. */
 export function service(message: string | undefined): string | null {
   if (!message) return null;
   const i = message.indexOf(" (");
@@ -27,7 +27,7 @@ export function service(message: string | undefined): string | null {
   return prefix || null;
 }
 
-/** Service prefix → display name (COPY.md §3.1). */
+/** Service prefix → display name. */
 export function serviceLabel(prefix: string | null): string {
   if (!prefix) return "A database";
   const rule = SERVICE_LABELS.find((r) => r.pattern.test(prefix));
@@ -52,7 +52,7 @@ const STAGE_TASK_LOOKUP: Record<string, string[]> = {
   save: ["export_results"],
 };
 
-/** Fill COPY.md placeholders. */
+/** Fill `{name}` placeholders in a copy template. */
 function fill(template: string, vars: Record<string, string>): string {
   return template.replace(/\{(\w+)\}/g, (_, key: string) => vars[key] ?? `{${key}}`);
 }
@@ -88,7 +88,7 @@ export interface NotesResult {
 }
 
 /**
- * The notes pipeline (DATA.md §3):
+ * The notes pipeline:
  *  1. drop hidden codes (count in `hidden`);
  *  2. group the rest by (code, service as displayed): "blast_nr_protein"
  *     and its "@sim" variant are one note ("NCBI nr protein ..."), not two;
@@ -149,7 +149,7 @@ export function notes(
 }
 
 /**
- * Derived attention note (DATA.md §3.4): molecules with no confident match.
+ * Derived attention note: molecules with no confident match.
  * Placed first — it is usually the most severe thing on the page.
  */
 export function unidentifiedNote(names: string[], ids: string[]): Note | null {

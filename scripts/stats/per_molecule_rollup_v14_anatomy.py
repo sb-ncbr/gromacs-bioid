@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Per-molecule (per-segment) rollup v14 + fragment/anatomy enrichment.
 
-Purpose: regenerate the Fig. 3 basis (funnel + per-molecule scale) at the v14
-final-drain corpus and export the nucleic-anatomy rows needed for the panel-(c)
-"still observable" quantification. Logic is a verbatim extension of
+Purpose: regenerate the funnel and per-molecule scale statistics at the v14
+state and export the nucleic-anatomy rows needed for the "still observable"
+quantification. Logic is a verbatim extension of
 per_molecule_rollup_v13.py (same gates: load+analyze success) so the v13 frozen
 numbers can be reconciled exactly; enrichment adds per-segment structural fields:
 

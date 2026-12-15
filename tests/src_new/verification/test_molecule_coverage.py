@@ -1,5 +1,5 @@
 """Ranking a molecule's verified hits by the share of it they explain
-(src_new/verification/molecule_coverage.py, 2026-12-01)."""
+(src_new/verification/molecule_coverage.py)."""
 from __future__ import annotations
 
 import random
@@ -40,7 +40,7 @@ def ids(hits):
 
 
 def test_a_single_chain_record_no_longer_heads_a_complex():
-    """HLA (g2 entry 132): beta-2-microglobulin, 26% of the molecule, was #1."""
+    """HLA: beta-2-microglobulin, 26% of the molecule, was #1."""
     hits = [hit("P61769", "UNIPROT_ID"), hit("1A1O"), hit("P01889", "UNIPROT_ID"), hit("Q1", verified=False)]
     out = order_by_molecule(hits, {}, HLA, records)
     # both single-chain records explain less than 75% of the complex entry
@@ -51,7 +51,7 @@ def test_a_single_chain_record_no_longer_heads_a_complex():
 
 
 def test_near_equivalent_complexes_keep_their_order():
-    """ACE2-RBD (g2 2105): 0.85 vs 0.97 of the molecule is comparable, so the
+    """ACE2-RBD: 0.85 vs 0.97 of the molecule is comparable, so the
     evidence order stands (the 90% variant swapped them and lost the
     annotated structure)."""
     a, b = seq(300, 4), seq(200, 5)

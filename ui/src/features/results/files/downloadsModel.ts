@@ -1,5 +1,5 @@
 /**
- * The Downloads tab (UI pass 2026-11-30): every file of a run with a plain
+ * The Downloads tab: every file of a run with a plain
  * description, its format and size, grouped as primary results, structure
  * exports, input files and diagnostics. Sizes come from the API (GET
  * /runs/{id}/files `sizes`); a missing size shows as unknown, never a guess.

@@ -1,5 +1,5 @@
 /**
- * 2026-11-21 (mdval audit item 7): a successful run can still be partial
+ * A successful run can still be partial
  * (a stage ran out of time) or incomplete (database lookups failed); the API
  * keeps status "success" and says so in `completeness` / `partial_stages`.
  * Shared by the results header, the run list and the admin page. Pure;

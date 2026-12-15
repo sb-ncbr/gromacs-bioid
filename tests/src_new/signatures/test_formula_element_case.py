@@ -1,4 +1,4 @@
-"""Capital element symbols (2026-11-29, g2 entries 2071-2119): an ion typed CL
+"""Capital element symbols: an ion typed CL
 or ZN gave a formula PubChem rejects with HTTP 500, which counted as an
 outage and left the run incomplete. A single atom gets its standard case; a
 molecule keeps its raw symbols (AMBER NA is an aromatic N, not sodium), and
@@ -29,7 +29,7 @@ def test_a_capital_ion_gets_its_standard_symbol():
 
 
 def test_a_molecule_keeps_its_raw_symbols():
-    # M03 (test_topology_structure_w31): AMBER type NA must not become sodium
+    # (see test_topology_structure): AMBER type NA must not become sodium
     gen = MolecularFormulaGenerator(SignaturesConfig())
     inst = MoleculeInstance(instance_id="t", element_composition={"C": 2, "NA": 1, "O": 1})
     assert "Na" not in gen._generate(inst, _frag([]), None)

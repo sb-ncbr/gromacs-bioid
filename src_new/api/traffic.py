@@ -218,10 +218,9 @@ def referrer_site(referrer: Optional[str]) -> Optional[str]:
         return None
     from urllib.parse import urlparse
     host = (urlparse(referrer).hostname or "").lower()
-    # 2026-12-01: BioID answers on three names; a referrer from any is internal
+    # A referrer from any of BioID's own public names is internal
     own = {h.strip().lower() for h in os.environ.get(
-        "BAT3_PUBLIC_HOST",
-        "bioid.ceitec.cz,bioid.cerit-sc.cz,bioid-ceitec.dyn.cloud.e-infra.cz").split(",")}
+        "BAT3_PUBLIC_HOST", "bioid.cerit-sc.cz,bioid.ceitec.cz").split(",")}
     return None if not host or host in own else host
 
 

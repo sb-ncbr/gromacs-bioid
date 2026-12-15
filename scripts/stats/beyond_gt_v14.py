@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Beyond-GT measurement v14 (Section 3.4 backing).
+"""Beyond-GT measurement v14 (annotations beyond the deposit metadata).
 
 Quantifies, per deposit, BioID verified annotations that have NO counterpart
 in the deposit's own metadata (MDDBR ground-truth harvest), restricted to
-chemistry and ions (the "coordinated metals, cofactors and box molecules"
-claim). Proteins are out of scope by design: verified protein identities are
+chemistry and ions (coordinated metals, cofactors and box molecules). Proteins are out of scope by design: verified protein identities are
 family-level (ranked homologs validate GT), id-string comparison would
 mislabel them.
 
@@ -453,7 +452,7 @@ def main():
 
     summary = {
         "generated": time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime()),
-        "basis": "v14 results.json verified_hits + ground_truth_signatures (2026-10-07 harvest)",
+        "basis": "v14 results.json verified_hits + ground_truth_signatures (ground-truth harvest)",
         "gates": {
             "results_dirs": len(dirs),
             "gate_pass_entries": len(rows),

@@ -1,9 +1,8 @@
-"""Tests for the v3.142 R-a resolver-belief term (dedup.resolver_belief).
+"""Tests for the resolver-belief term (dedup.resolver_belief).
 
-Calibrated constants are corpus-fixed facts (κ=1/3, ρ=1/2, user-approved
-2026-10-23; evidence .tmp/CALIBRATION_v3142.md): these tests pin the agreed
-value semantics so a future "tweak" is a deliberate change, not drift.
-"""
+The calibrated constants (κ=1/3, ρ=1/2) are fixed facts: these tests pin the
+documented value semantics so a future "tweak" is a deliberate change, not
+drift."""
 from src_new.verification.dedup import (
     BELIEF_KAPPA,
     BELIEF_RHO,

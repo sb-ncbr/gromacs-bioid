@@ -1,6 +1,6 @@
 """Lipid residue names -> LIPID MAPS shorthand (pure data, no imports).
 
-2026-11-21 (mdval audit item 4): one table for lipid typing
+One table for lipid typing
 (instances.LIPID_RESNAMES) and the lipid_shorthand generator
 (signatures/forcefield_maps). It lives in molecules/ because the loader
 cannot import signatures/ at module level (circular import).
@@ -122,7 +122,7 @@ ALL_ATOM_SHORTHAND.update({
     "CDL": "CL", "CDL1": "CL", "CDL2": "CL",
 })
 
-# GitHub #16: neutral glycerolipids (diacyl-/triacylglycerols, cholesteryl
+# Neutral glycerolipids (diacyl-/triacylglycerols, cholesteryl
 # ester); NMRlipids 718 evidence: AMBER Lipid17 DOG = 1,2-dioleoyl-sn-glycerol.
 # Several names are also PDB CCD codes (DOG 2-deoxyglucose, DMG
 # dimethylglycine, DPG 2,3-diphosphoglycerate, SOG octyl thioglucoside, TRIS)
@@ -152,7 +152,7 @@ _NEUTRAL_CLASS_ATOMS = {"DG": (3, 5), "TG": (3, 6), "CE": (27, 2)}
 
 def neutral_glycerolipid_shorthand(resname: str, composition: dict) -> str | None:
     """The shorthand of a neutral glycerolipid residue name, only when the
-    element counts are exactly those of that species (GitHub #16)."""
+    element counts are exactly those of that species."""
     shorthand = NEUTRAL_GLYCEROLIPID_SHORTHAND.get(str(resname).strip().upper())
     if shorthand is None or any(composition.get(e, 0) for e in ("P", "N", "S")):
         return None
@@ -173,7 +173,7 @@ OTHER_ALL_ATOM_LIPIDS: frozenset[str] = frozenset({
     "DOPP1", "DOPP2", "DOPP3", "POPP1", "POPP2", "POPP3", "TIPA", "QMPE",
 })
 
-# B-15 (red-team 4.9): AMBER Lipid14/17/21 split a lipid into one head
+# AMBER Lipid14/17/21 split a lipid into one head
 # residue (PC/PE/PG/PS) and two tail residues named by the fatty acid.
 LIPID21_HEADS: frozenset[str] = frozenset({"PC", "PE", "PG", "PS"})
 LIPID21_TAIL_CHAINS: dict[str, str] = {

@@ -1,15 +1,15 @@
-"""W0.4 harness — N1 fix-wave gates (pytest). Runs where MDAnalysis/RDKit/BLAST
-exist (worker image pod; see scripts/run_n1_gates.sh). NOT vanilla-CI-safe.
+"""Nucleic-acid fixture gates (pytest). Runs where MDAnalysis/RDKit/BLAST
+exist (worker image pod). NOT vanilla-CI-safe.
 
 Gates:
-  test_sig_golden_parity   INV-1/INV-2: signature outputs on fixtures equal
-                           goldens harvested on v3.124 (byte/hash level),
-                           except deltas explicitly allowlisted per workstream
-                           (GOLDEN_ALLOW_DELTA in tests/n1_wave/allow_delta.json).
+  test_sig_golden_parity   signature outputs on fixtures equal
+                           goldens harvested earlier (byte/hash level),
+                           except deltas explicitly allowlisted
+                           (GOLDEN_ALLOW_DELTA in the allow-delta JSON file).
   test_ident_golden_parity same for identification controls.
 
-Golden update discipline: goldens never "regenerated" during the wave except by
-explicit wave-step commits that also update allow_delta.json with rationale.
+Golden update discipline: goldens are never silently regenerated; a change
+must also update allow_delta.json with a rationale.
 """
 import json, os, sys, hashlib
 from pathlib import Path

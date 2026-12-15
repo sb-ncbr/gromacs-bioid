@@ -1,9 +1,8 @@
-"""Foldseek resolver mode tests (v3.138: local subprocess + REST remote).
+"""Foldseek resolver mode tests (local subprocess + REST remote).
 
 The resolver consumes ca_only_pdb STRUCTURE text (not 3Di letter strings):
 foldseek's createdb rejects FASTA input outright ("No structures found in
-given input"; empirically established 2026-10-20 on the 9-427df8a static
-build). Local mode is createdb(pdb) -> search -> convertalis(--format-
+given input"; established empirically on the 9-427df8a static build). Local mode is createdb(pdb) -> search -> convertalis(--format-
 output query,target,fident); remote POSTs the structure with mode=3diaa.
 """
 
@@ -227,7 +226,7 @@ class TestRemoteSearch:
         return post_resp, get_side
 
     def test_remote_happy_path(self, tmp_path):
-        """Live payload shape (2026-10-20): alignments nested per query,
+        """Live payload shape: alignments nested per query,
         seqId on a PERCENT scale (97.8, not 0.978)."""
         resolver = _make_resolver(tmp_path, mode="remote")
         payload = {

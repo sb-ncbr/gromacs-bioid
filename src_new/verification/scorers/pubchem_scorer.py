@@ -18,7 +18,7 @@ logger = logging.getLogger("annotation")
 _LOCAL_DB = None
 _LOCAL_DB_READY = False
 
-# v3.142 (1c): single source of truth for the PubChem signal schema (total 100).
+# Single source of truth for the PubChem signal schema (total 100).
 _PUBCHEM_SIGNAL_POINTS = {
     "base": 20.0,            # record exists (base points)
     "canonical_smiles": 20.0,
@@ -37,8 +37,8 @@ def _pubchem_schema_score(signals: list[str]) -> float:
 
 def _pug_props_url(identifier: str, is_inchikey: bool) -> str:
     kind = "inchikey" if is_inchikey else "cid"
-    # D-07: current PUG property names (legacy CanonicalSMILES/
-    # IsomericSMILES requests now return renamed columns — see
+    # Current PUG property names (legacy CanonicalSMILES/
+    # IsomericSMILES requests return renamed columns — see
     # _extract_pug_signals).
     return (f"https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/{kind}/"
             f"{identifier}/property/ConnectivitySMILES,SMILES,IUPACName,MolecularFormula/JSON")
@@ -52,7 +52,7 @@ def _pug_synonyms_url(identifier: str, is_inchikey: bool) -> str:
 
 def _pug_smiles_signals(props: dict) -> tuple[bool, bool]:
     """(has_connectivity_smiles, has_isomeric_smiles) from a PUG Properties
-    record. Live-verified 2026-10-23 on CID 702: current responses carry
+    record. Current responses carry
     'ConnectivitySMILES' and 'SMILES'; the historic 'CanonicalSMILES' and
     'IsomericSMILES' keys are read as fallbacks only."""
     has_canonical = bool(props.get("ConnectivitySMILES")
@@ -61,9 +61,9 @@ def _pug_smiles_signals(props: dict) -> tuple[bool, bool]:
     return has_canonical, has_isomeric
 
 
-# Item-4 correction (user ruling 11-03): NCBI throttling (503 PUGREST
-# ServerBusy, 429) is the binding constraint on annotation A-coverage at
-# fleet scale, not budget. Robust live calls instead of disabling fetch:
+# NCBI throttling (503 PUGREST ServerBusy, 429) is the binding constraint on
+# annotation coverage at scale, not budget. Robust live calls instead of
+# disabling fetch:
 _PUG_RETRIES = 3                 # total tries per call on 503/429
 _PUG_RETRY_AFTER_CAP_S = 10.0   # Retry-After honoured but bounded
 _PUG_MIN_INTERVAL_S_DEFAULT = 1.0  # <=1 req/s/pod default
@@ -116,9 +116,9 @@ def _local_db():
     Same pattern as verification/fetchers/compound_fetcher._local_db:
     path override via PUBCHEM_LOCAL_DB env var (tests, staging).
 
-    2026-09-25 spin-class: per-candidate PUG HTTP calls (2x timeout=10s each)
-    were the verify-stage wall-stall driver after the cluster egress got
-    rate-limited by NCBI; the local mirror answers in ~1ms instead.
+    Per-candidate PUG HTTP calls (2x timeout=10s each) would stall the verify
+    stage when egress is rate-limited by NCBI; the local mirror answers in
+    ~1ms instead.
     """
     global _LOCAL_DB, _LOCAL_DB_READY
     if not _LOCAL_DB_READY:
@@ -140,16 +140,14 @@ def _local_db():
 class PubChemAnnotationScorer(AnnotationQualityScorer):
     """Scores annotation quality for PubChem-compound identifiers.
 
-    (v3.142 1c) Uniform signal schema — total 100 — applied identically
+    Uniform signal schema — total 100 — applied identically
     regardless of store: base 20 + canonical_smiles 20 + isomeric_smiles 15
     + molecular_formula 15 + iupac_name 15 + synonyms 15. The local mirror
-    structurally supplies the first four; the item-4 extension (11-03,
-    CID-IUPAC.gz + CID-Synonym-filtered.gz) additionally supplies
-    iupac_name/synonyms locally on extended mirrors — legacy mirrors
-    live-fill those two as before.
+    structurally supplies the first four; an extended mirror
+    (CID-IUPAC.gz + CID-Synonym-filtered.gz) additionally supplies
+    iupac_name/synonyms locally — older mirrors live-fill those two.
 
-    (W3.3 item 2, user directive 2026-11-01 — supersedes the "floor is not
-    a cap" note) Determinism contract for the same identifier across runs:
+    Determinism contract for the same identifier across runs:
       * live fetch ON (default, config verification.annotation_live_fetch)
         + budget remaining: missing signals are filled from PUG. A NEEDED
         call that cannot complete (network failure / rate limit / budget
@@ -159,7 +157,7 @@ class PubChemAnnotationScorer(AnnotationQualityScorer):
         legitimately absent signal and keeps the real (lower) score.
       * live fetch OFF: the mirror floor (70) is the deterministic policy
         answer.
-    Successful scores are cached per (ident_type, identifier) (D-07); Nones
+    Successful scores are cached per (ident_type, identifier); Nones
     are never cached so a transient failure re-attempts on a later segment.
     Supports PUBCHEM_CID and (via the mirror's inchikey column / PUG inchikey
     endpoints) INCHIKEY.
@@ -169,18 +167,18 @@ class PubChemAnnotationScorer(AnnotationQualityScorer):
         self._live_fetch = True
         self._timeout_s = 3.0
         self._remaining = 0
-        # Red-team batch-4 (D-07 position-independence): records are
+        # Position-independence: records are
         # immutable, so a successful score is cached per (ident_type,
-        # identifier) and served verbatim on repeats — identical records can
-        # no longer decay with window position / budget consumption. The
+        # identifier) and served verbatim on repeats — identical records do
+        # not decay with window position / budget consumption. The
         # cache deliberately survives begin_segment (cross-segment repeats
         # are the same record); transient None failures are never cached.
         self._score_cache: dict[tuple[str, str], AnnotationQuality] = {}
 
     def configure(self, *, live_fetch: bool, timeout_s: float,
                   min_interval_s: float = _PUG_MIN_INTERVAL_S_DEFAULT) -> None:
-        """Per-manager wiring (v3.142): live-fetch policy from config.
-        Item-4 correction (11-03): min_interval_s is the per-process PUG
+        """Per-manager wiring: live-fetch policy from config.
+        min_interval_s is the per-process PUG
         rate limit (config knob annotation_live_min_interval_s, default
         1 req/s/pod)."""
         self._live_fetch = bool(live_fetch)
@@ -193,10 +191,10 @@ class PubChemAnnotationScorer(AnnotationQualityScorer):
         self._remaining = int(budget)
 
     def _live_get_json(self, url: str) -> dict | None:
-        """One budgeted live call with throttle-resilient retry (item-4
-        correction, user ruling 11-03). Returns parsed JSON or None (never
+        """One budgeted live call with throttle-resilient retry.
+        Returns parsed JSON or None (never
         raises: budget exhaustion / network failure are silent fallbacks,
-        but W3.3 A.3 tags every incomplete attempt for the per-run health
+        but every incomplete attempt is tagged for the per-run health
         record). Semantics:
 
         * 503/429: retried up to _PUG_RETRIES tries with backoff
@@ -206,7 +204,7 @@ class PubChemAnnotationScorer(AnnotationQualityScorer):
           one unit.
         * Every attempt passes the per-process rate limiter (<=1 req/s
           per pod default; config knob annotation_live_min_interval_s).
-        * W3.3-2 contract unchanged: still failing after retries -> None
+        * Still failing after retries -> None
           (annotation UNKNOWN, never a silently degraded score)."""
         if not self._live_fetch or self._remaining <= 0:
             logger.info("ann_fetch_failed service=pubchem reason=budget_exhausted url=%s",
@@ -262,9 +260,9 @@ class PubChemAnnotationScorer(AnnotationQualityScorer):
     def score(self, identifier: str, ident_type: str) -> AnnotationQuality | None:
         """Score the annotation quality for a PubChem CID.
 
-        Caching wrapper around _score_uncached (red-team batch-4, D-07): a
-        record scores once and repeats verbatim — identical records can no
-        longer decay with window position. Transient None failures are not
+        Caching wrapper around _score_uncached: a
+        record scores once and repeats verbatim — identical records do not
+        decay with window position. Transient None failures are not
         cached (a retry recomputes them).
         """
         if not self.supports(ident_type):
@@ -289,7 +287,7 @@ class PubChemAnnotationScorer(AnnotationQualityScorer):
             AnnotationQuality with score 0-100 and signals found.
             Returns low score (0.0) on any failure without raising.
 
-        Scoring note (v3.142 1c, supersedes the 2026-09-25 cap note): the
+        Scoring note: the
         local-mirror path yields base 20 + canonical_smiles 20 +
         isomeric_smiles 15 + molecular_formula 15 = 70 (mirror stores no
         IUPAC/synonyms by design). With live-fetch enabled and budget left,
@@ -319,32 +317,31 @@ class PubChemAnnotationScorer(AnnotationQualityScorer):
                     signals.append("isomeric_smiles")
                 if row.formula_hill:
                     signals.append("molecular_formula")
-                # Item-4 correction (user ruling 11-03): the extended mirror
+                # The extended mirror
                 # (CID-IUPAC.gz + CID-Synonym-filtered.gz) supplies the two
-                # signals live fetch existed for — locally, ~1ms, immune to
-                # NCBI throttling. Legacy mirrors return None/False here and
-                # the live fill below runs as before. getattr keeps duck-typed
+                # signals live fetch exists for — locally, ~1ms, immune to
+                # NCBI throttling. Older mirrors return None/False here and
+                # the live fill below runs. getattr keeps duck-typed
                 # row stubs (and any pre-extension row object) working.
                 if getattr(row, "iupac_name", None):
                     signals.append("iupac_name")
                 if getattr(row, "has_synonyms", False):
                     signals.append("synonyms")
-                # W3.3 item 2 (determinism): with live fetch enabled the
+                # Determinism: with live fetch enabled the
                 # reachable score is the FULL schema — an incomplete fill
                 # (network failure / rate limit / budget exhausted) is
                 # annotation UNKNOWN (None, re-weighted by the blend), never
                 # a silently degraded 70/85 that re-orders top-1 for the
-                # same identifier across runs (T02a/b/c CID 137895 evidence).
+                # same identifier across runs.
                 # With live fetch disabled the mirror floor is the documented
                 # deterministic policy answer.
-                # M7 (user ruling 11-04: mirror first, live fetch only on
-                # failure): an extended mirror answers both signals
+                # Mirror first, live fetch only on
+                # failure: an extended mirror answers both signals
                 # authoritatively, so a missing IUPAC name or synonym is a real
                 # absence, not a gap to fill. Live fill only for legacy
                 # mirrors; mirror misses still take the live path below.
-                # Without this, every mirror hit lacking synonyms went live
-                # and NCBI throttling pushed verify past its budget (b15paper:
-                # 21/24 smoke entries at the 1200 s budget).
+                # Without this, every mirror hit lacking synonyms would go live
+                # and NCBI throttling would push verify past its budget.
                 probe = getattr(db, "has_annotation_columns", None)
                 authoritative = callable(probe) and probe() is True
                 if self._live_fetch and not authoritative:
@@ -358,7 +355,7 @@ class PubChemAnnotationScorer(AnnotationQualityScorer):
                     database="pubchem",
                     score=min(_pubchem_schema_score(signals), 100.0),
                     signals=signals,
-                    # G5 for ligands: the mirror's IUPAC name (no extra I/O)
+                    # Ligand display name: the mirror's IUPAC name (no extra I/O)
                     name=getattr(row, "iupac_name", None) or None,
                 )
 
@@ -370,9 +367,6 @@ class PubChemAnnotationScorer(AnnotationQualityScorer):
             # nothing provable locally about this record.
             return None
         
-        # v3.143 (D-17): the signal extraction below used to appear
-        # twice in a row; the first copy was overwritten before use
-        # (dead code, removed).
         signals = []
         score = 20.0  # Base points for having the entry
         
@@ -381,7 +375,7 @@ class PubChemAnnotationScorer(AnnotationQualityScorer):
         if prop_list and len(prop_list) > 0:
             props = prop_list[0]
             
-            # Check canonical_smiles / isomeric_smiles (D-07: PUG renamed
+            # Check canonical_smiles / isomeric_smiles (PUG renamed
             # the keys; read via the shared extractor)
             has_canonical, has_isomeric = _pug_smiles_signals(props)
             if has_canonical:
@@ -403,7 +397,7 @@ class PubChemAnnotationScorer(AnnotationQualityScorer):
                 signals.append("molecular_formula")
                 score += 15.0
         
-        # Fetch synonyms (budgeted live call). W3.3 item 2: a FAILED call
+        # Fetch synonyms (budgeted live call). A FAILED call
         # (timeout/rate limit/budget) makes the schema unprovable -> None;
         # a SUCCEEDED call with an empty synonym list is a legitimately
         # absent signal and keeps the real (lower) score.
@@ -424,7 +418,7 @@ class PubChemAnnotationScorer(AnnotationQualityScorer):
             database="pubchem",
             score=min(score, 100.0),
             signals=signals,
-            # G5 for ligands: PubChem title, else the IUPAC name
+            # Ligand display name: PubChem title, else the IUPAC name
             name=title or (prop_list[0].get("IUPACName") if prop_list else None) or None,
         )
 

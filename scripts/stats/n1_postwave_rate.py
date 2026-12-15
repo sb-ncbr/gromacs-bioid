@@ -1,5 +1,5 @@
-"""N1 post-wave nucleic hit-rate recompute (audit-metric verbatim):
-rescan ONLY the 797 wave entries live, splice into n1_nucleic_rows.jsonl rows,
+"""Nucleic hit-rate recompute after the re-queue (same metric as the audit):
+rescan ONLY the re-queued entries live, splice into n1_nucleic_rows.jsonl rows,
 recompute hit/verified rates total + length strata. Writes n1_nucleic_rows_postwave.jsonl + n1_postwave_rate.json.
 """
 import json, collections

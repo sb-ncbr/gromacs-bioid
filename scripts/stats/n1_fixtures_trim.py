@@ -1,4 +1,4 @@
-"""W0 fixture trim: frame-0 XTC for oversized entries + SIGNATURE PARITY VERIFICATION.
+"""Fixture trim: frame-0 XTC for oversized entries + SIGNATURE PARITY VERIFICATION.
 Never touches /data/validation/<eid> (campaign data). Works only on n1_fixtures staging.
 For each oversized entry: write trajectory.xtc with frame 0 only (remove offsets cache),
 then run probe (load->repair->facade->signatures) on TRIMMED staging copy AND on ORIGINAL

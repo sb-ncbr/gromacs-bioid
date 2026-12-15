@@ -21,10 +21,10 @@ logger = logging.getLogger("identifier")
 
 
 def _na_only_pdb_payload(text: str) -> bool:
-    """2026-11-21 (mdval audit item 2): True when the PDB text has nucleic-acid
+    """True when the PDB text has nucleic-acid
     residues and no amino-acid residue (residue name, columns 18-21). The
-    RCSB structure search has no pure nucleic-acid mode (F-23: 1BNA payload
-    -> HTTP 400). Text with neither stays False (the server decides)."""
+    RCSB structure search has no pure nucleic-acid mode (a 1BNA payload
+    gives HTTP 400). Text with neither stays False (the server decides)."""
     na = False
     for line in text.splitlines():
         if not line.startswith(("ATOM", "HETATM")):
@@ -61,10 +61,10 @@ class PDBStructResolver(IdentifierResolver):
         # Set resolver metadata
         self.name = "pdb_struct_protein" if as_protein else "pdb_struct_nucleotide"
         self.identifier_type = "PDB_ID"
-        # 2026-11-21 (mdval audit item 2): topology_less_pdb (any polymer
+        # topology_less_pdb (any polymer
         # segment) goes to the protein search only: the nucleotide mode
-        # declined it for every protein segment (the na_mode_unsupported
-        # note of 96% of g1 runs, read as "nucleic acid not searched"); the
+        # would decline it for every protein segment (the na_mode_unsupported
+        # note, read as "nucleic acid not searched"); the
         # protein mode declines pure nucleic-acid payloads itself
         # (_resolve_similarity).
         self.accepted_signatures = (["pdb_protein", "topology_less_pdb"] if as_protein
@@ -109,7 +109,7 @@ class PDBStructResolver(IdentifierResolver):
             return results
         except Exception as exc:
             logger.warning(f"PDB structure resolution failed: {exc}")
-            # GitHub #39: a failed search is an error, not zero hits (a
+            # A failed search is an error, not zero hits (a
             # per-chain split keeps the other chains' hits, uncached)
             self._last_error = f"structure_search_failed: {exc}"
             self._uncacheable = True
@@ -129,11 +129,11 @@ class PDBStructResolver(IdentifierResolver):
         Returns:
             List of (identifier, similarity_score) tuples.
         """
-        # F-23 containment (2026-10-04): in nucleotide mode the uploaded
+        # Containment: in nucleotide mode the uploaded
         # payload is pure nucleic acid, which the protein-centric RCSB
-        # structure-search backend rejects by design — HTTP 400 (proven live:
-        # 1UBQ payload -> 200/464; 1BNA payload -> 400). Pre-F-23 every NA
-        # entry burned an attempt and produced fake-fixable 400 spam in
+        # structure-search backend rejects by design — HTTP 400 (1UBQ
+        # payload -> 200/464; 1BNA payload -> 400). Otherwise every NA
+        # entry would burn an attempt and produce spurious 400 errors in
         # stage_errors. Skip the call and record the declared verdict
         # `na_mode_unsupported` instead (countable, non-failure class).
         if getattr(self, "_nucleotide_mode", False):
@@ -143,7 +143,7 @@ class PDBStructResolver(IdentifierResolver):
             )
             self._last_error = "na_mode_unsupported"
             return []
-        # 2026-11-21 (mdval audit item 2): the same for a pure nucleic-acid
+        # The same for a pure nucleic-acid
         # topology_less_pdb payload reaching the protein mode.
         if _na_only_pdb_payload(signature):
             logger.info(
@@ -153,10 +153,10 @@ class PDBStructResolver(IdentifierResolver):
             self._last_error = "na_mode_unsupported"
             return []
 
-        # g1: RCSB rejects large query assemblies; split them per chain
+        # RCSB rejects large query assemblies; split them per chain
         queries = split_oversized_query(signature)
         if not queries:
-            # 2026-11-21 (mdval audit item 6): no chain fits RCSB's limits
+            # No chain fits RCSB's limits
             logger.info("RCSB structure search skipped (pdb_struct): every chain "
                         f"above the size limit; verdict={QUERY_TOO_LARGE}")
             self._last_error = QUERY_TOO_LARGE
@@ -183,7 +183,7 @@ class PDBStructResolver(IdentifierResolver):
             return results
         except Exception as exc:
             logger.warning(f"PDB structure resolution failed: {exc}")
-            # GitHub #39: a failed search is an error, not zero hits (a
+            # A failed search is an error, not zero hits (a
             # per-chain split keeps the other chains' hits, uncached)
             self._last_error = f"structure_search_failed: {exc}"
             self._uncacheable = True
@@ -220,9 +220,9 @@ class PDBStructResolver(IdentifierResolver):
         return public_url
 
     def _stage_adhoc_url(self, pdb_path: str) -> str | None:
-        """W3.2 item 3 (A9): write the query PDB to the shared adhoc
+        """Write the query PDB to the shared adhoc
         directory as <sha256>.pdb and return its run-independent public
-        URL (same fix shape as mmCIF BH-044). Returns None when adhoc
+        URL (same approach as the mmCIF resolver). Returns None when adhoc
         staging is not configured/possible; the caller then keeps the
         legacy per-run URL path."""
         adhoc_dir = getattr(self.config.pdb, "adhoc_files_dir", "") or \
@@ -288,8 +288,8 @@ class PDBStructResolver(IdentifierResolver):
         Args:
             remote_path: URL or path to the PDB file.
             entity_types: Values for the selected_polymer_entity_types filter
-                (e.g. ["Protein (only)"], or ["Protein/NA"] for the F-24
-                additive mixed-complex query).
+                (e.g. ["Protein (only)"], or ["Protein/NA"] for the additive
+                mixed-complex query).
             
         Returns:
             JSON response from RCSB API.
@@ -326,10 +326,10 @@ class PDBStructResolver(IdentifierResolver):
                 ]
             },
             "return_type": "entry",
-            # F-25: without request_options/paginate, RCSB v2 silently returns
+            # Without request_options/paginate, RCSB v2 silently returns
             # only the default 10 rows regardless of number_of_candidates
-            # (probed live 2026-10-04: same query -> (464 total, 10 rows) vs
-            # (464 total, 100 rows) with rows=100). Match the 10000-candidate
+            # (the same query gives 464 total, 10 rows vs
+            # 464 total, 100 rows with rows=100). Match the 10000-candidate
             # intent; the parser reads the whole result_set.
             "request_options": {
                 "paginate": {
@@ -342,9 +342,9 @@ class PDBStructResolver(IdentifierResolver):
         logger.info("RCSB structure search request: similarity_type=local target_search_space=assembly, paginated rows=10000")
         logger.debug(f"Querying RCSB API for '{remote_path}'")
         
-        # W3.3 item 1: shared POST with one settle-retry on HTTP response
+        # Shared POST with one settle-retry on HTTP response
         # errors (same adhoc staging path as mmcif -> same NFS negative-
-        # cache race class; unit-tested in test_mmcif_pdb_route_w33.py).
+        # cache race class).
         return post_rcsb_query(request)
 
     def _parse_pdb_response(self, response: dict) -> list[tuple[str, float]]:
@@ -382,12 +382,12 @@ class PDBStructResolver(IdentifierResolver):
         logger.debug(f"Resolving PDB similarity search for '{pdb_path}'")
 
         if deployment_file_access:
-            # W3.2 item 3 (A9): prefer the run-independent adhoc URL —
+            # Prefer the run-independent adhoc URL —
             # the legacy /files/{curr_uuid}/input/{filename} URL 404s for
-            # every Celery-dispatched corpus run (run dir not under the
+            # every Celery-dispatched run (run dir not under the
             # API's BAT3_RUNS_DIR, so the /files StaticFiles mount cannot
             # serve it) and whenever safe_tmp_dir fell back to the worker
-            # pod's local /tmp. Same fix shape as mmCIF BH-044.
+            # pod's local /tmp. Same approach as the mmCIF resolver.
             remote_path = self._stage_adhoc_url(pdb_path)
             if remote_path is None:
                 filename = os.path.basename(pdb_path)
@@ -409,7 +409,7 @@ class PDBStructResolver(IdentifierResolver):
         response = self._fetch_pdb_similarity(remote_path, [base_type])
         similar_structures = self._parse_pdb_response(response)
 
-        # F-24 (2026-10-05, audit): additive mixed-complex channel. When the
+        # Additive mixed-complex channel. When the
         # flag is ON, query the "Protein/NA" entity class as an EXTRA call and
         # APPEND unique hits — the base list above is never modified
         # (additive-invariant; flag default OFF => identical legacy output).
@@ -424,10 +424,10 @@ class PDBStructResolver(IdentifierResolver):
                         similar_structures.append((identifier, score))
                         seen.add(identifier)
                         added += 1
-                logger.info(f"F-24 additive Protein/NA query: {len(addon_hits)} hits ({added} new) appended")
+                logger.info(f"Additive Protein/NA query: {len(addon_hits)} hits ({added} new) appended")
             except IdentifierResolutionError as exc:
                 # Addon failure must not degrade the base channel
-                logger.warning(f"F-24 additive Protein/NA query failed (base results kept): {exc}")
+                logger.warning(f"Additive Protein/NA query failed (base results kept): {exc}")
 
         if not deployment_file_access and remote_path:
             self._delete_file(remote_path)
@@ -445,21 +445,21 @@ class PDBStructResolver(IdentifierResolver):
         Returns:
             List of PDB identifiers with >= 99.9% similarity.
         """
-        # v3.143 (red-team C-01): RETIRED. RCSB Search `score` is rank-
+        # RETIRED. RCSB Search `score` is rank-
         # normalized per result set — the top hit is ALWAYS 1.0 and the last
-        # 0.5, independent of actual structural closeness (live probes:
-        # AF-Q5VSL9 model -> '7WO9' at 1.0 with no true PDB match; 1UBQ query
+        # 0.5, independent of actual structural closeness (an AlphaFold model
+        # -> '7WO9' at 1.0 with no true PDB match; a 1UBQ query
         # -> the real near-copy 1UBI at 0.9953, BELOW this gate). Deriving
-        # identity from score*100 >= 99.9 therefore minted "verified identity"
-        # PDB rows for every query, bumped n_id/belief, and (via the
-        # identity-hits-present short-circuit) suppressed the similarity
+        # identity from score*100 >= 99.9 would therefore mint "verified identity"
+        # PDB rows for every query, bump n_id/belief, and (via the
+        # identity-hits-present short-circuit) suppress the similarity
         # phase entirely. Until identity is defined on an absolute measure
         # (TM-score/RMSD or strict_shape_match + sequence check), structure
         # channels contribute similarity ranks only — as Foldseek already
         # does. The similarity list still flows in full.
         logger.debug(
             f"PDB identity search skipped for '{pdb_path}': rank-normalized "
-            f"RCS B scores are not an absolute identity measure (C-01)")
+            f"RCSB scores are not an absolute identity measure")
         return []
 
 

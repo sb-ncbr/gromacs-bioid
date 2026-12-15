@@ -1,4 +1,4 @@
-"""Offline tests for scripts/stats/failure_mode_audit.py (S0 final wave)."""
+"""Offline tests for scripts/stats/failure_mode_audit.py."""
 import importlib.util
 import json
 import os
@@ -386,7 +386,7 @@ class TestEndToEnd:
                     sim1=0.8, sim5=0.9, sim10=0.9,
                     s7_v5=True, s7_v10=True,
                     s0_validated=False, s0_bucket="no_matching_generator"),
-            # inchikey @1 fail: weak; S0 = OQ-2 unparseable cohort
+            # inchikey @1 fail: weak; S0 = unparseable-signature cohort
             _mk_row(entry_id=10, gt_value="IK_JJJ", n_hits=20,
                     sim1=0.1, sim5=0.2, sim10=0.3,
                     s0_validated=False, s0_bucket="unparseable_signature"),
@@ -455,7 +455,7 @@ class TestEndToEnd:
         unatt = {r["mode"]: r["n"] for r in rep["metrics"]["uniprot"]["tables"]["unattempted"]}
         assert unatt["zero_hit_entry"] == 1
 
-        # advisory: OQ-2 + A5 struct tagged, no per-row ghost tag
+        # advisory: perception cohort + curation lipid-struct tagged, no per-row ghost tag
         assert rep["advisory"]["oq2_perception_cohort"] == 1
         assert rep["advisory"]["a5_curation_lipid_struct"] == 1
         assert "ghost_ledger_membership" not in rep["advisory"]

@@ -1,6 +1,5 @@
-"""AlphaFind rows pool with UniProt rows of the same accession (2026-12-05,
-journal/polish2/alphafind_check.md): alone they formed structure-only groups
-that never reached verification."""
+"""AlphaFind rows pool with UniProt rows of the same accession: alone they
+formed structure-only groups that never reached verification."""
 from __future__ import annotations
 
 from src_new.verification.dedup import RawHit, deduplicate_and_score, normalize_identifier

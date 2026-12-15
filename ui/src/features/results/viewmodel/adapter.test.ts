@@ -45,7 +45,7 @@ function baseBundle(): ApiBundle {
   };
 }
 
-describe("adapt · running run (G2 fallback)", () => {
+describe("adapt · running run", () => {
   const bundle = baseBundle();
   bundle.status!.tasks!.push({ task_id: "identify_molecules", status: "running", started_at: ISO(11, 58), finished_at: null });
   bundle.status!.warnings = [
@@ -60,13 +60,13 @@ describe("adapt · running run (G2 fallback)", () => {
     expect(vm.run.elapsed_s).toBe(7200);
   });
 
-  it("falls back to the first input file as the run name (gap G1)", () => {
+  it("falls back to the first input file as the run name", () => {
     expect(vm.run.name).toBe("navms_input.tpr");
     expect(vm.run.input.format).toBe("GROMACS");
     expect(vm.run.input.files).toEqual(["navms_input.tpr", "frame.gro"]);
   });
 
-  it("derives molecule names and disambiguates duplicates (DATA.md §2)", () => {
+  it("derives molecule names and disambiguates duplicates", () => {
     expect(vm.molecules.map((m) => m.display_name)).toEqual([
       "Chain A",
       "Chain B",
@@ -90,7 +90,7 @@ describe("adapt · running run (G2 fallback)", () => {
     expect(vm.hidden_note_count).toBe(1);
   });
 
-  it("ships JSON-only downloads until gap G6 lands", () => {
+  it("ships JSON-only downloads until the CSV is available", () => {
     expect(vm.downloads).toEqual([{ key: "json", label: "Technical details (JSON)", primary: true }]);
   });
 
@@ -114,7 +114,7 @@ describe("adapt · queued run", () => {
   });
 });
 
-describe("adapt · partial run (2026-11-21, mdval audit item 7)", () => {
+describe("adapt · partial run", () => {
   it("takes completeness from the polled status, then the summary", () => {
     const bundle = baseBundle();
     bundle.summary = { status: "success", completeness: "incomplete", partial_stages: [] };
@@ -165,7 +165,7 @@ describe("adapt · finished run", () => {
     expect(vm.progress.stages.every((s) => s.status === "done")).toBe(true);
   });
 
-  it("builds the identified result with best match, name and matches (G5 additive)", () => {
+  it("builds the identified result with best match, name and matches", () => {
     const a = vm.molecules[0];
     expect(a.status).toBe("done");
     expect(a.result!.state).toBe("identified");
@@ -187,7 +187,7 @@ describe("adapt · finished run", () => {
     expect(vm.molecules[4].result!.state).toBe("not_identified");
   });
 
-  it("adds the derived not-identified note first (SPEC.md ordering)", () => {
+  it("adds the derived not-identified note first", () => {
     expect(vm.notes[0].id).toBe("derived:not_identified");
     // chain B (lead) + POPC + second SOD (no verification entry)
     expect(vm.notes[0].raw_count).toBe(3);
@@ -216,18 +216,18 @@ describe("adapt · failed run", () => {
 });
 
 describe("adapt · gap switches", () => {
-  it("adds the CSV download when gap G6 lands", () => {
+  it("adds the CSV download when the CSV is available", () => {
     const vm = adapt(baseBundle(), { csvAvailable: true });
     expect(vm.downloads[0]).toEqual({ key: "csv", label: "Results (CSV)", primary: true });
   });
-  it("uses G2 progress when the backend sends it", () => {
+  it("uses progress when the backend sends it", () => {
     const bundle = baseBundle();
     bundle.status!.progress = { molecules_done: 6, molecules_total: 10 };
     const vm = adapt(bundle, {});
     expect(vm.progress.molecules_done).toBe(6);
     expect(vm.progress.molecules_total).toBe(10);
   });
-  it("uses G1/G3 additive fields when present", () => {
+  it("uses additive run_name/copies fields when present", () => {
     const bundle = baseBundle();
     bundle.summary!.run_name = "My NavMs test";
     bundle.molecules!.segment_meta!.seg_5_POPC = { type: "lipid", atom_count: 130, copies: 278, display_name: "POPC" };
@@ -239,7 +239,7 @@ describe("adapt · gap switches", () => {
 });
 
 describe("inputFilesOf · header lists submitted inputs only", () => {
-  it("keeps the input/ directory of a run listing (live run bce4a0fa)", async () => {
+  it("keeps the input/ directory of a run listing", async () => {
     const { inputFilesOf } = await import("./adapter");
     const listing = ["config.ini", "input/MDR00042100.gro", "input/MDR00042100.tpr",
       "results.debug.log", "results.json", "results.log", "seg_0_PROA.mmcif", "system.mmcif"];
@@ -269,7 +269,7 @@ describe("failed run: unreached molecules are not searched, not unidentified", (
   });
 });
 
-describe("running run: rows follow per-segment progress (G2)", () => {
+describe("running run: rows follow per-segment progress", () => {
   it("uses progress.per_segment over the step-level guess", () => {
     const vm = adapt({
       runId: "8338ea32-0000",
@@ -353,7 +353,7 @@ describe("sequence for multi-chain molecules", () => {
   });
 });
 
-describe("coarse-grained molecules (2026-11-21, mdval audit item 8b)", () => {
+describe("coarse-grained molecules", () => {
   it("read Coarse-grained (Martini POPE), not Not identified", () => {
     const bundle = baseBundle();
     bundle.summary!.status = "success";

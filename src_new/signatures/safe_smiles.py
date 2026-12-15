@@ -1,11 +1,11 @@
-"""RDKit parsing of database SMILES that cannot stall a run (issue 6468).
+"""RDKit parsing of database SMILES that cannot stall a run.
 
 RDKit 2026.09.2 never finishes sanitizing some large interlocked macrocycles:
 the cyclodextrin cages PubChem CID 156616318, 156618755 and 171122857
 (27 independent rings, 277-286 heavy atoms) ran for more than 20 minutes and
 grew the process by about 33 MB/s, while RDKit 2024.09.5 parses them in
-0.01 s. They came up as similarity candidates of gamma-cyclodextrin
-(MDposit deposit 6468), and the run was killed for memory in verification.
+0.01 s. They came up as similarity candidates of gamma-cyclodextrin,
+and the run was killed for memory in verification.
 A call into RDKit cannot be interrupted, so a SMILES with many rings is
 first parsed in a child process under a time and memory limit, and dropped
 (None, as for an unparseable SMILES) when the child does not finish.

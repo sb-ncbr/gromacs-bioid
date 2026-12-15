@@ -1,4 +1,4 @@
-"""The shared cache on the admin page (2026-11-21).
+"""The shared cache on the admin page.
 
 The cache-only Redis (BAT3_SHARED_CACHE_URL, deploy/bioid-cache-redis.yaml)
 holds three kinds of keys:

@@ -64,9 +64,9 @@ class ChemblResolver(IdentifierResolver):
         Raises:
             IdentifierResolutionError: If resolution fails.
         """
-        # v3.143 (red-team C-17): RETIRED — Tanimoto 1.0 is not identity
+        # RETIRED — Tanimoto 1.0 is not identity
         # (see idsm.py note; exact matches remain available as similarity=100).
-        logger.debug("ChEMBL identity lookup retired (Tanimoto 1.0 is not identity, C-17)")
+        logger.debug("ChEMBL identity lookup retired (Tanimoto 1.0 is not identity)")
         return []
 
     def _resolve_similarity(self, signature: str, working_directory: str) -> list[tuple[str, float]]:
@@ -84,8 +84,8 @@ class ChemblResolver(IdentifierResolver):
         """
         # Decode SELFIES to SMILES if needed
         smiles = self._decode_selfies(signature)
-        # 2026-11-21 (mdval audit item 6): an impossible valence is declined
-        # here (ChEMBL answered HTTP 500, which counted as an outage)
+        # An impossible valence is declined
+        # here (ChEMBL answers HTTP 500, which would count as an outage)
         reason = refusal(smiles)
         if reason:
             logger.info(f"{self.name}: query declined ({reason})")
@@ -104,7 +104,7 @@ class ChemblResolver(IdentifierResolver):
         Returns:
             SMILES string.
         """
-        # 2026-11-21 (mdval audit item 6): by the signature type
+        # By the signature type
         return query_smiles(signature, getattr(self, "_signature_type", None))
 
 
@@ -175,7 +175,7 @@ def chembl_fetch_similarity_match(
         
         logger.debug(f"Querying ChEMBL REST API: {url}")
         
-        # 2026-11-21 (mdval audit item 6): requests with retries
+        # requests with retries
         # (http_retry) instead of one urllib attempt; counted by
         # service_stats like every requests call.
         response = http_retry.request(

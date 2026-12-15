@@ -126,7 +126,7 @@ def test_resolver_catches_resolution_error_and_returns_none(config: RunConfig) -
 
 
 def test_resolution_error_is_recorded_for_telemetry(config: RunConfig) -> None:
-    """OQ-10: dropping the raise must keep the error record for UI/log.
+    """Dropping the raise must keep the error record for UI/log.
 
     The resolution manager reads resolver.get_last_error() on the
     not-result path and appends it to the run's error list, so this

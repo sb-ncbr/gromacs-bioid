@@ -57,7 +57,7 @@ def test_new_runs_record_skips_as_data():
 
 @pytest.fixture
 def old_run(tmp_path, monkeypatch):
-    """A run recorded before 2026-11-17, with a skip among its warnings."""
+    """A run recorded before skips became typed outcomes, with a skip among its warnings."""
     # The client starts first: its startup mounts /files on the runs dir of
     # the moment, for the whole session (as the other API tests do).
     client = TestClient(app).__enter__()

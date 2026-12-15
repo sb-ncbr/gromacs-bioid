@@ -1,15 +1,15 @@
-# Exported from ceitec-biodata-ns by deploy/export-live.sh; do not edit by hand
+# Exported from <namespace> by deploy/export-live.sh; do not edit by hand
 # without applying the same change to the cluster.
 apiVersion: v1
 kind: Service
 metadata:
   annotations:
     meta.helm.sh/release-name: bat3-ceitec
-    meta.helm.sh/release-namespace: ceitec-biodata-ns
+    meta.helm.sh/release-namespace: <namespace>
   labels:
     app.kubernetes.io/managed-by: Helm
   name: bat3-ceitec-bat3-web
-  namespace: ceitec-biodata-ns
+  namespace: <namespace>
 spec:
   internalTrafficPolicy: Cluster
   ipFamilies:

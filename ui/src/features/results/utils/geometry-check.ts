@@ -1,14 +1,14 @@
 /**
  * Client-side geometry sanity gate for mmCIF structure text.
  *
- * Why this exists (run a5b785cc, 2026-10-21): coordinates arriving in
+ * Why this exists (seen on a real run): coordinates arriving in
  * nanometres collapse the system ~10x; Mol* then infers astronomically many
  * distance-based bonds and blocks the main thread until the tab dies — the
  * 25 s watchdog in the viewer cannot fire because the load itself never
  * yields. The only safe answer is to NOT engage Mol* on degenerate input.
  *
  * Evidence behind the threshold (Phase-0 measurements):
- *   collapsed system (a5b785cc):  0.016 A^3/atom
+ *   collapsed system:            0.016 A^3/atom
  *   healthy systems (gro/pdb):    10.2 – 36.9 A^3/atom
  *   clashy-but-valid systems:     ~25 A^3/atom (density alone is clash-safe)
  * A cutoff of 1.0 A^3/atom sits ~60x below the healthy band and ~60x above

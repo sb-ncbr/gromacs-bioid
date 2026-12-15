@@ -1,6 +1,5 @@
 /**
- * Pipeline tasks → the six user-facing steps (SPEC.md §3.3 mapping table,
- * COPY.md §2.1 labels).
+ * Pipeline tasks → the six user-facing steps.
  */
 import type { Stage, StageKey, StageStatus } from "./types";
 import { STAGE_LABELS } from "./labels";

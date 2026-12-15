@@ -1,4 +1,4 @@
-/** Public surface of the status feature (SPEC.md §3.3). */
+/** Public surface of the status feature. */
 export { StatusStrip, default as StatusStripDefault, type StatusStripProps } from "./StatusStrip";
 export {
   humanDuration,

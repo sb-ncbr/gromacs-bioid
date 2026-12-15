@@ -3,7 +3,7 @@
 Detects Angstrom/nanometre coordinate collapse on ANY loaded Universe using
 geometric evidence only — bond-length medians and bounding-box density —
 and never the reader's reported units. Reader units describe native *file*
-units and lie about what reaches consumers (observed Phase 0, 2026-10-21:
+units and lie about what reaches consumers (observed:
 GRO readers report 'nm' while delivering Angstroms; MDAnalysis 2.10.0's new
 TPRReader delivers literal nm — upstream MDAnalysis/mdanalysis#5374, fixed
 for 2.11; box vectors are read then discarded — #5466, also 2.11).
@@ -13,7 +13,7 @@ velocities, and — when the reader discarded it — the GROMACS box). Any
 candidate that is not a clean x10 is reported and left untouched:
 fail loud, never silently wrong.
 
-Phase-0 evidence (status ledger 2026-10-21):
+Measured evidence:
   healthy bond-len median   ~0.95-2.4 A     collapsed specimen 0.0964 A
   healthy bbox density      10.2-36.9 A^3/atom  collapsed 0.0161  (630-2300x)
   degenerate-clash system   25.6 A^3/atom -> density alone is clash-safe
@@ -28,7 +28,7 @@ import numpy as np
 
 logger = logging.getLogger(__name__)
 
-# --- detection thresholds (margins chosen from Phase-0 measurements) ---
+# --- detection thresholds (margins chosen from measurements) ---
 MIN_BONDS_FOR_SIGNAL = 20           # below this, bond signal is unreliable
 MIN_ATOMS_FOR_DENSITY = 100         # below this, bbox density is meaningless
 BOND_MEDIAN_COLLAPSED_MAX_ANG = 0.4     # healthy systems start ~0.95 A
@@ -111,8 +111,8 @@ def _detect(universe) -> ScaleGuardReport:
     # Primary: bonded geometry
     if bond_median is not None:
         if bond_median >= BOND_MEDIAN_COLLAPSED_MAX_ANG:
-            # A-17.2 (red-team 3.7): a Martini system collapsed from nm shows a
-            # median of ~0.47 "A" — above the 0.4 health floor — and used to
+            # A Martini system collapsed from nm shows a
+            # median of ~0.47 "A" — above the 0.4 health floor — and would
             # skip every further check. Only trust the median if the bounding
             # density agrees the geometry is un-collapsed.
             if density is None or density >= DENSITY_COLLAPSED_MAX_A3_PER_ATOM:
@@ -227,7 +227,7 @@ def geometry_status_from_positions(positions: np.ndarray) -> dict:
     """Density-based geometry status for a positions array (export-time record).
 
     Mirrors the client-side probe in ui/.../geometry-check.ts so server and
-    UI use identical thresholds (Phase-0 evidence: healthy 10-40 A^3/atom,
+    UI use identical thresholds (measured: healthy 10-40 A^3/atom,
     collapsed 0.016; cutoff 1.0).
     """
     n = len(positions)

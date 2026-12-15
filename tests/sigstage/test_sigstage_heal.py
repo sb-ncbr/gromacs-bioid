@@ -34,7 +34,7 @@ def test_fresh_tanimoto_guards():
 
 
 # ------------------------------------------------------------------ purge()
-# Regression for the 2026-10-07 live dry-run crash: purge() unpacked the
+# Regression for a live dry-run crash: purge() unpacked the
 # ("cid", value) tuple as (ka, a) and then splatted the STRING ka into
 # smiles_for(*ka) -- every purge invocation died with TypeError before any
 # rewrite. The purge driver had zero coverage; these tests pin the full
@@ -143,7 +143,7 @@ def test_purge_dry_run_writes_nothing(tmp_path, monkeypatch, capsys):
 
 def test_purge_budget_excess_zeros_dropped_without_recompute(tmp_path, monkeypatch):
     """Budget exhaustion drops remaining zeros WITHOUT a fresh value -- under
-    the A1 engine that means retry-on-demand (never a re-poisoned zero).
+    the engine that means retry-on-demand (never a re-poisoned zero).
     Pinned: budget-drops are NOT counted in dropped_unresolved."""
     pf = _pair_file(tmp_path)
     calls = []

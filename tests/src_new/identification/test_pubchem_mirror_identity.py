@@ -1,5 +1,5 @@
 """pubchem_struct exact matches from the local mirror; InChIKey hits merged
-into their CID (2026-11-20). No network."""
+into their CID. No network."""
 
 from __future__ import annotations
 

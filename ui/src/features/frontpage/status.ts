@@ -18,7 +18,7 @@ export interface StatusStyle {
 
 /**
  * Map a pipeline status string to a Badge variant + Tailwind color classes.
- * 2026-11-21 (mdval audit item 7): a successful run that is partial or
+ * A successful run that is partial or
  * incomplete (`completeness`) reads "Completed: partial" in amber.
  */
 export function statusStyle(status: string | null | undefined, completeness?: string | null): StatusStyle {

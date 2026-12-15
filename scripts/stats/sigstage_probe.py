@@ -1,26 +1,26 @@
 #!/usr/bin/env python3
 """sigstage_probe -- signature-stage ground-truth comparison (S0 analysis).
 
-Scores MDDBR ground-truth annotations against BAT3 *signature-stage* outputs
+Scores MDposit ground-truth annotations against BAT3 *signature-stage* outputs
 (data.signatures[segment]["generated"][generator]) from per-entry results
 JSON on NFS. Unlike campaign_stats S5/S7 (post-verification verified_hits),
 this stage is pre-identification, pre-database, pre-ranking: one signature
 per segment, nothing to rerank. The delta S0 - S7 attributes loss to
 identification/verification vs input/annotation inconsistency.
 
-Approved frame (2026-10-06): v13-era anchor campaign_stats_v13.json, whose
+Frame: the anchor campaign_stats_v13.json, whose
 own full.pattern (results.json) is the scan pattern unless --pattern is
 given explicitly; full GT-covered set.
   inchikey organic -> GT SMILES (PubChem mirror-first, web-cache fallback)
                       vs segment 'smiles' -> skeleton-FP Tanimoto >= 0.7
   inchikey ion     -> gt_rules.gt_class_for -> element presence
-                      (_ion_elements_of channel, F19 metals union)
+                      (_ion_elements_of channel, metals union)
   uniprot          -> cached uniprot_seq vs segment 'fasta_map_protein'
                       -> local-align identity >= 0.9
   pdb              -> cached pdb_entity_seqs (max over entities) vs segment
                       'fasta_map_protein'/'fasta_map_nucleic' >= 0.9
 
-Safety (replay protocol, scripts/stats/README.md): read-only on results,
+Safety (read-only replay protocol): read-only on results,
 writes ONLY under --out-dir (must be a dedicated subdir), STRICT anchor gate
 against campaign_stats_v13.json denominators, deterministic shards, no DB
 writes in v1.
@@ -38,7 +38,7 @@ DATA = os.environ.get("VALIDATION_DATA_ROOT", "/data/validation")
 MIRROR = os.environ.get(
     "PUBCHEM_MIRROR", "/app/databases/pubchem/current/pubchem.sqlite")
 # Pattern resolution: explicit --pattern > anchor's own full.pattern > this
-# fallback. (Evidence 2026-10-06: campaign_stats_v13.json anchors were
+# fallback. (campaign_stats_v13.json anchors were
 # generated with --pattern results.json; "v13" is the campaign version, NOT
 # the results filename.)
 DEFAULT_PATTERN = "results.json"
@@ -47,13 +47,13 @@ DEFAULT_OUT = os.path.join(DATA, "sigstage")
 GUARD_RATIO = 10          # length-mismatch guard ratio (see GUARD_MIN_LEN)
 GUARD_MIN_LEN = 20        # guard only when shorter seq < 20 aa: blocks peptide
                           # noise but does NOT fire on domain-vs-polyprotein
-                          # (pilot finding: P0DTD1 ~7k-aa GT vs 300-aa segment
+                          # (e.g. P0DTD1 ~7k-aa GT vs 300-aa segment
                           # must still score; ratio-only guard zeroed it)
-CHEM_VALIDATED = 0.7      # == S7/F7 skeleton-FP gate
+CHEM_VALIDATED = 0.7      # == S7 skeleton-FP gate
 SEQ_VALIDATED = 0.9       # == S7 validated threshold for sequences
 
 CHEM_GENERATORS = ("smiles",)
-# M-1 (2026-10-07, case file): resname-fallback fasta generators are
+# Resname-fallback fasta generators are
 # legitimate sequence signatures -- casefiles harvest showed 96% of
 # no_matching_generator rows traced to entries having ONLY the resname
 # variants (probe blind spot, not pipeline gap).
@@ -79,7 +79,7 @@ _CAMPAIGN_MOD = None
 def load_campaign_module():
     """Import campaign_stats (NFS live copy first, repo provenance copy second).
 
-    Used for _ion_elements_of (F19 metals-union channel) per approved spec.
+    Used for _ion_elements_of (metals-union channel).
     """
     global _CAMPAIGN_MOD
     if _CAMPAIGN_MOD is not None:
@@ -168,7 +168,7 @@ def load_pubchem_cls():
 def prewarm_imports():
     """Resolve ALL lazy imports in the MAIN thread before the worker pool.
 
-    Import-lock deadlock evidence (pilot rerun, faulthandler stacks): 32
+    Import-lock deadlock (seen in faulthandler stacks): 32
     workers deadlocked in importlib._bootstrap.acquire inside
     load_campaign_module() on threads. With all globals set here, workers
     only read cached references and never enter import machinery.
@@ -183,7 +183,7 @@ def prewarm_imports():
 
 
 def skelfp_tanimoto(smiles_a, smiles_b):
-    """Skeleton-FP Tanimoto between two SMILES (F7/S7 currency).
+    """Skeleton-FP Tanimoto between two SMILES (S7 currency).
 
     Returns None when either SMILES fails to parse/fingerprint.
     """
@@ -360,7 +360,7 @@ def extract_sig_pool(doc):
 
 def _skelfp(smiles):
     """skeleton fingerprint or None (unparseable). Separated so GT-side and
-    segment-side failures can be attributed per row (pilot finding)."""
+    segment-side failures can be attributed per row."""
     if not smiles:
         return None
     sk = load_skeletize()
@@ -375,7 +375,7 @@ def _best_chem(gt_fp, candidates, resolver):
 
     seg_parse_fail counts candidate signature SMILES that failed to parse,
     so sim==0.0 rows can be told apart: true skeleton divergence vs
-    unparseable segment signatures (RDKit valence warnings in pilot)."""
+    unparseable segment signatures (e.g. RDKit valence warnings)."""
     best = {"sim": 0.0, "segment": None, "generator": None}
     seg_parse_fail = 0
     for gen in CHEM_GENERATORS:
@@ -478,7 +478,7 @@ def score_annotation(gt_type, gt_value, pool, ion_elements, resolver):
         row["best_generator"] = best["generator"]
         row["bucket"] = "validated" if row["validated"] else "below_gate"
         if pairs_ok == 0 and seg_parse_fail > 0:
-            # pilot finding: every candidate signature failed RDKit parsing
+            # Every candidate signature failed RDKit parsing
             # -- bat3 signature-quality issue, NOT molecular divergence
             row["bucket"] = "unparseable_signature"
         row["details"]["n_candidates"] = n_candidates
@@ -621,7 +621,7 @@ def anchor_check(counts, anchor, pattern, lax=False):
 
     STRICT (default): any denominator mismatch aborts. Only meaningful for
     unscaffolded full-set runs. lax=True (narrowed runs: --sample/--limit/
-    shard>1, or pilot): mismatches become stderr ANCHOR WARNINGs, run
+    shard>1, or a trial run): mismatches become stderr ANCHOR WARNINGs, run
     proceeds, and the warning content is returned for the record.
     """
     full = (anchor or {}).get("full") or {}

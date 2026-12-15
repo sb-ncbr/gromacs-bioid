@@ -6,7 +6,7 @@ ranked by final_confidence, highest first (ties keep the stored order); the
 top one is the answer. Ground-truth overrides and element matches are
 "exact" and carry no confidence; a verified answer below 50 is a "lead".
 A coarse-grained molecule (beads, no atoms) with nothing verified is
-"coarse_grained" (2026-11-21, mdval audit item 8b).
+"coarse_grained".
 Keep the two in step (tests/src_new/api/test_best_hit.py pins the rules).
 """
 from __future__ import annotations
@@ -55,7 +55,7 @@ def ranked_verified(hits: list[Any]) -> list[dict[str, Any]]:
 
 def state_of(top: Optional[dict[str, Any]], coarse_grained: bool = False) -> str:
     if not top:
-        # 2026-11-21 (mdval audit item 8b): a bead model cannot be checked
+        # A bead model cannot be checked
         # against a database — not a failed identification. A verified hit
         # (a Martini protein's sequence BLASTs fine) still wins.
         return "coarse_grained" if coarse_grained else "not_identified"
@@ -80,7 +80,7 @@ def coarse_grained_label(verdict: Optional[dict[str, Any]]) -> str:
 
 
 def coarse_grained_of(data: dict[str, Any], segment: str) -> Optional[dict[str, Any]]:
-    """2026-11-21 (mdval audit item 8b): a molecule's coarse-grained verdict
+    """A molecule's coarse-grained verdict
     ({"model", "residue", "by_name"?}) or None. Runs before the verdict was
     recorded per molecule: a coarse-grained run's molecule without elements."""
     d = (data or {}).get("data") or data or {}

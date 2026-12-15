@@ -1,4 +1,4 @@
-"""Tokens for submitting to a non-web queue (2026-11-18).
+"""Tokens for submitting to a non-web queue.
 
 The repository queue (retries.py) is for campaigns, with its own workers and
 automatic retries; submitting to it needs a token, created and revoked on the

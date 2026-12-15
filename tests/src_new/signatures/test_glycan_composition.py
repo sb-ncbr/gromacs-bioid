@@ -1,4 +1,4 @@
-"""Wave-2 item 8b/8c/8d: glycan composition generator map-union, sialic
+"""Glycan composition generator map-union, sialic
 alias round-trip in the resolver, and the SMILES-generator carbohydrate
 skip (1FC1 hang class).
 """
@@ -99,7 +99,7 @@ class TestSmilesSkipsCarbohydrates:
 
 
 class TestTruncatedCharmmNames:
-    """2026-11-29: BGL is BGLC or BGLCNA - the residue's nitrogen decides."""
+    """BGL is BGLC or BGLCNA - the residue's nitrogen decides."""
 
     def test_composition_from_truncated_names(self):
         import MDAnalysis as mda
@@ -123,7 +123,7 @@ class TestTruncatedCharmmNames:
 
 
 class TestGlyCosmosRequest:
-    """2026-11-29: composition2wurcs takes a LIST of compositions and answers
+    """composition2wurcs takes a LIST of compositions and answers
     {"data": [{"id", "wurcs", ...}]}; a single object got HTTP 500."""
 
     def _resolve(self, monkeypatch, reply):

@@ -28,17 +28,17 @@ logger = logging.getLogger("base")
 
 class LoadStrategy(str, Enum):
     GROMACS_TPR = "gromacs_tpr"
-    # dm1 audit (L1): a .tpr MDAnalysis cannot read (unsupported version,
+    # A .tpr MDAnalysis cannot read (unsupported version,
     # parse error) converted by GROMACS itself (gmx editconf -conect)
     GROMACS_TPR_GMX = "gromacs_tpr_gmx"
-    # dm1 audit (L9): an AMBER topology MDAnalysis refuses (CHARMM-to-AMBER
+    # An AMBER topology MDAnalysis refuses (CHARMM-to-AMBER
     # "chamber" files) read by ParmEd, with the deposit's own coordinates
     AMBER_PARMED = "amber_parmed"
-    # dm1 audit (L2): a topology deposited without any coordinates (.itp,
+    # A topology deposited without any coordinates (.itp,
     # .psf, .prmtop only); sequences and chemistry come from the topology,
     # coordinate-based signatures and stereo are skipped
     TOPOLOGY_ONLY = "topology_only"
-    # dm1 audit (L6): Desmond/Maestro .cms/.mae (own reader)
+    # Desmond/Maestro .cms/.mae (own reader)
     DESMOND_CMS = "desmond_cms"
     GROMACS_TPR_GRO = "gromacs_tpr_gro"
     GROMACS_TOP_GRO = "gromacs_top_gro"
@@ -54,18 +54,18 @@ class LoadStrategy(str, Enum):
     AMBER_PARM7_RST7 = "amber_parm7_rst7"
     AMBER_PRMTOP_MDCRD = "amber_prmtop_mdcrd"
     AMBER_PARM7_MDCRD = "amber_parm7_mdcrd"
-    # A8 (BH-016): topology + static structure steps (new for prmtop/top)
+    # Topology + static structure steps (new for prmtop/top)
     AMBER_PRMTOP_PDB = "amber_prmtop_pdb"
     AMBER_PARM7_PDB = "amber_parm7_pdb"
     GROMACS_TOP_PDB = "gromacs_top_pdb"
     GROMACS_ITP_PDB = "gromacs_itp_pdb"
     GROMACS_TPR_TRR = "gromacs_tpr_trr"
-    # g1: topology + trajectory for text GROMACS topologies
+    # Topology + trajectory for text GROMACS topologies
     GROMACS_TOP_XTC = "gromacs_top_xtc"
     GROMACS_ITP_XTC = "gromacs_itp_xtc"
-    GROMACS_GRO = "gromacs_gro"  # A-07 (3.3): topology-free GRO fallback
-    # dm1 audit (L4/L5): a topology with a trajectory of another engine's
-    # format (frame 0), done outside BioID in dm1 (plan v8 frame-0 rewrite)
+    GROMACS_GRO = "gromacs_gro"  # topology-free GRO fallback
+    # A topology with a trajectory of another engine's
+    # format (frame 0)
     CHARMM_PSF_XTC = "charmm_psf_xtc"
     CHARMM_PSF_TRR = "charmm_psf_trr"
     CHARMM_PSF_NC = "charmm_psf_nc"
@@ -92,7 +92,7 @@ _LAMMPS_ATOM_STYLES: tuple[str | None, ...] = (
 
 
 def _rank_pdb_candidates(files: list[Path]) -> Path:
-    """A-16 (red-team 3.3): prefer structure-like PDBs over time-AVERAGED ones.
+    """Prefer structure-like PDBs over time-AVERAGED ones.
 
     Plain sorted()[0] picked 'average.pdb' over 'structure.pdb' — the very
     file the loader warns breaks coordinate work. Deterministic total order:
@@ -122,7 +122,7 @@ _PROBE_PAIRS: dict["LoadStrategy", tuple[str, str]] = {
     LoadStrategy.GROMACS_ITP_XTC: ("itp", "xtc"),
 }
 
-# dm1 audit (L4/L5): cross-engine topology + trajectory pairings
+# Cross-engine topology + trajectory pairings
 # (strategy -> (topology key, trajectory key, MDAnalysis trajectory format))
 _CROSS_ENGINE_PAIRS: dict["LoadStrategy", tuple[str, str, str]] = {
     LoadStrategy.CHARMM_PSF_XTC: ("psf", "xtc", "XTC"),
@@ -140,7 +140,7 @@ _PROBE_PAIRS.update({s: (t, j) for s, (t, j, _f) in _CROSS_ENGINE_PAIRS.items()
 
 
 def _matching_pair(bundle, selected: dict, topo_key: str, traj_key: str):
-    """dm1 audit (L3): the closest-named topology/trajectory pair of the
+    """The closest-named topology/trajectory pair of the
     bundle whose atom counts agree, when the selected pair's do not; None
     when the selected pair matches, the bundle has no alternative, or no
     alternative matches (the caller then probes and reports as before)."""
@@ -172,7 +172,7 @@ def _matching_pair(bundle, selected: dict, topo_key: str, traj_key: str):
 
 
 def _sniff_coordinate_format(path: Path) -> str | None:
-    """dm1 audit (L10): the format a coordinate file's CONTENT has when its
+    """The format a coordinate file's CONTENT has when its
     suffix says otherwise: NetCDF/HDF5 ("NCDF") or PDB text ("PDB"); None
     when nothing is recognised (the suffix decides, as before)."""
     try:
@@ -192,8 +192,8 @@ def _sniff_coordinate_format(path: Path) -> str | None:
 def _amber_netcdf_universe(topology: Path, nc: Path) -> Universe:
     """AMBER topology + NetCDF coordinates. MDAnalysis reads AMBER NetCDF
     trajectories only; an AMBER NetCDF *restart* (Conventions AMBERRESTART,
-    e.g. min2.rst.nc of figshare/29716145) has the same coordinates
-    variable without a frame axis and is read here directly (dm1 audit L10)."""
+    e.g. min2.rst.nc) has the same coordinates
+    variable without a frame axis and is read here directly."""
     try:
         return Universe(str(topology), str(nc), topology_format="PRMTOP", format="NCDF")
     except (TypeError, ValueError) as exc:  # MDAnalysis raises TypeError on the convention
@@ -220,10 +220,10 @@ def _amber_netcdf_universe(topology: Path, nc: Path) -> Universe:
         return u
 
 
-#: dm1 audit (L2): topology files that can stand alone, best first
+#: Topology files that can stand alone, best first
 _TOPOLOGY_ONLY_ORDER = ("psf", "prmtop", "parm7", "top", "itp")
 
-#: dm1 audit (L9): coordinate sources for a ParmEd-read AMBER topology, in
+#: Coordinate sources for a ParmEd-read AMBER topology, in
 #: preference order (MDAnalysis format; None = inferred from the suffix)
 _PARMED_COORDINATES = ((".rst7", "RESTRT"), (".inpcrd", "RESTRT"), (".restrt", "RESTRT"),
                        (".nc", "NCDF"), (".mdcrd", "TRJ"), (".xtc", None), (".dcd", None),
@@ -231,7 +231,7 @@ _PARMED_COORDINATES = ((".rst7", "RESTRT"), (".inpcrd", "RESTRT"), (".restrt", "
 
 
 def _amber_topology_as_psf(prmtop: Path) -> Path:
-    """dm1 audit (L9): ParmEd reads chamber (CHARMM force field in AMBER
+    """ParmEd reads chamber (CHARMM force field in AMBER
     format) topologies, which MDAnalysis refuses; the topology is written as
     a private PSF (atoms, residues, bonds, masses, charges in the same atom
     order, so the deposit's coordinate files still apply)."""
@@ -250,7 +250,7 @@ _GMX_TIMEOUT_S = 600
 
 
 def _tpr_to_pdb_with_gmx(tpr: Path) -> Path:
-    """dm1 audit (L1): GROMACS writes the run input as PDB with CONECT
+    """GROMACS writes the run input as PDB with CONECT
     records of every topology bond (coordinates, names, residues, chains;
     masses and charges are not carried). The PDB sits next to a private
     temporary copy, never in the deposit's input directory."""
@@ -276,7 +276,7 @@ def _stem_affinity(a: Path, b: Path) -> int:
 
 
 def _ranked_pairs(topologies: list[Path], trajectories: list[Path], limit: int = 8):
-    """dm1 audit (L3): topology/trajectory pairs, closest file stems first.
+    """Topology/trajectory pairs, closest file stems first.
     Deposits holding several systems were paired alphabetically
     (BrafDimer.prmtop + BrafMonomer.nc, Cx46.psf + Cx50.dcd, P1 + P10)."""
     pairs = [(t, j) for t in topologies for j in trajectories]
@@ -288,9 +288,9 @@ def gromacs_include_dir() -> str:
     """GROMACS's own share/gromacs/top, for the #include lines of a deposited
     .top/.itp that the deposit does not carry (amber99sb-ildn.ff, oplsaa.ff,
     gromos*.ff, ...). MDAnalysis looks in /usr/local/gromacs/share/gromacs/top/
-    by default; the worker image's GROMACS (dm1 audit L1) installs to
-    /usr/share/gromacs/top, so these includes were never found (dm2: 22 runs
-    fell back to the .gro alone). Files next to the topology still win: the
+    by default; the worker image's GROMACS installs to
+    /usr/share/gromacs/top, so these includes would never be found and the
+    run would fall back to the .gro alone. Files next to the topology still win: the
     ITP parser tries the topology's own directory first."""
     candidates = [*(os.environ.get("GMXLIB") or "").split(":")]
     if os.environ.get("GMXDATA"):
@@ -565,7 +565,7 @@ def validate_for_strategy(bundle: InputBundle, strategy: LoadStrategy) -> FileVa
                     warnings.append("multiple_mdcrd_files")
 
         case LoadStrategy.GROMACS_GRO:
-            # A-07 (red-team 3.3): topology-free fallback — needs only the .gro
+            # Topology-free fallback — needs only the .gro
             gro_files = _get_files_by_ext(bundle, ".gro")
             if len(gro_files) == 0:
                 errors.append("No .gro files found")
@@ -616,7 +616,7 @@ def validate_for_strategy(bundle: InputBundle, strategy: LoadStrategy) -> FileVa
                     warnings.append("multiple_xtc_files")
 
         case LoadStrategy.PDB:
-            # B3 (BH-014 rest): .ent is PDB-format content (X03)
+            # .ent is PDB-format content (X03)
             pdb_files = (_get_files_by_ext(bundle, ".pdb")
                          + _get_files_by_ext(bundle, ".ent"))
             if len(pdb_files) == 0:
@@ -626,7 +626,7 @@ def validate_for_strategy(bundle: InputBundle, strategy: LoadStrategy) -> FileVa
             else:
                 warnings.append("multiple_pdb_files")
                 selected_files["pdb"] = _rank_pdb_candidates(pdb_files)
-            # Optional trajectory companion: time-averaged PDBs (e.g. MDDBR
+            # Optional trajectory companion: time-averaged PDBs (e.g. an
             # average.pdb) break coordinate-based structure work; pairing with
             # the trajectory lets us source instantaneous frame positions.
             xtc_files = _get_files_by_ext(bundle, ".xtc")
@@ -769,9 +769,9 @@ def get_fallback_strategies(decision: LoadDecision, bundle: InputBundle) -> list
                 LoadStrategy.GROMACS_TOP_GRO,
                 LoadStrategy.GROMACS_ITP_GRO,
                 LoadStrategy.GROMACS_TPR_TRR,
-                LoadStrategy.GROMACS_TOP_PDB,   # A8: topology + structure
-                LoadStrategy.GROMACS_ITP_PDB,   # A8: topology + structure
-                LoadStrategy.GROMACS_GRO,  # dm2: topology-free tail, as A-07
+                LoadStrategy.GROMACS_TOP_PDB,   # Topology + structure
+                LoadStrategy.GROMACS_ITP_PDB,   # Topology + structure
+                LoadStrategy.GROMACS_GRO,  # Topology-free tail
             ]
         elif strategy == "TPR_GRO":
             base_strategies = [
@@ -780,12 +780,12 @@ def get_fallback_strategies(decision: LoadDecision, bundle: InputBundle) -> list
                 LoadStrategy.GROMACS_TOP_GRO,
                 LoadStrategy.GROMACS_ITP_GRO,
                 LoadStrategy.GROMACS_TPR_TRR,
-                LoadStrategy.GROMACS_TOP_PDB,   # A8: topology + structure
-                LoadStrategy.GROMACS_ITP_PDB,   # A8: topology + structure
-                LoadStrategy.GROMACS_GRO,  # dm2: topology-free tail, as A-07
+                LoadStrategy.GROMACS_TOP_PDB,   # Topology + structure
+                LoadStrategy.GROMACS_ITP_PDB,   # Topology + structure
+                LoadStrategy.GROMACS_GRO,  # Topology-free tail
             ]
         elif strategy == "TOP_PDB":
-            # A8 (BH-016): {top, pdb} without .gro — topology + structure
+            # {top, pdb} without .gro — topology + structure
             base_strategies = [
                 LoadStrategy.GROMACS_TOP_PDB,
                 LoadStrategy.GROMACS_ITP_PDB,
@@ -805,17 +805,17 @@ def get_fallback_strategies(decision: LoadDecision, bundle: InputBundle) -> list
                 LoadStrategy.GROMACS_ITP_GRO,
                 LoadStrategy.GROMACS_TPR_GRO,
                 LoadStrategy.GROMACS_TPR,
-                LoadStrategy.GROMACS_TOP_PDB,   # A8: topology + structure
-                LoadStrategy.GROMACS_ITP_PDB,   # A8: topology + structure
-                LoadStrategy.GROMACS_GRO,  # A-07 topology-free tail
-                LoadStrategy.PDB,          # A-07 cross-kind tail
+                LoadStrategy.GROMACS_TOP_PDB,   # Topology + structure
+                LoadStrategy.GROMACS_ITP_PDB,   # Topology + structure
+                LoadStrategy.GROMACS_GRO,  # Topology-free tail
+                LoadStrategy.PDB,          # Cross-kind tail
             ]
         elif strategy in ("TOP_XTC", "ITP_XTC"):
             base_strategies = [LoadStrategy.GROMACS_TOP_XTC,
                                LoadStrategy.GROMACS_ITP_XTC]
             if strategy == "ITP_XTC":
                 base_strategies.reverse()
-        elif strategy == "TOP_TRAJ":  # dm1 audit (L4): .top/.itp + .trr/.dcd
+        elif strategy == "TOP_TRAJ":  # .top/.itp + .trr/.dcd
             base_strategies = [LoadStrategy.GROMACS_TOP_TRR, LoadStrategy.GROMACS_TOP_DCD,
                                LoadStrategy.GROMACS_ITP_TRR]
         elif strategy == "ITP_GRO":
@@ -825,10 +825,10 @@ def get_fallback_strategies(decision: LoadDecision, bundle: InputBundle) -> list
                 LoadStrategy.GROMACS_TPR_GRO,
                 LoadStrategy.GROMACS_TPR,
                 LoadStrategy.GROMACS_TPR_TRR,
-                LoadStrategy.GROMACS_TOP_PDB,   # A8: topology + structure
-                LoadStrategy.GROMACS_ITP_PDB,   # A8: topology + structure
-                LoadStrategy.GROMACS_GRO,  # A-07 topology-free tail
-                LoadStrategy.PDB,          # A-07 cross-kind tail
+                LoadStrategy.GROMACS_TOP_PDB,   # Topology + structure
+                LoadStrategy.GROMACS_ITP_PDB,   # Topology + structure
+                LoadStrategy.GROMACS_GRO,  # Topology-free tail
+                LoadStrategy.PDB,          # Cross-kind tail
             ]
         else:
             # Default fallback for GROMACS
@@ -838,10 +838,10 @@ def get_fallback_strategies(decision: LoadDecision, bundle: InputBundle) -> list
                 LoadStrategy.GROMACS_TOP_GRO,
                 LoadStrategy.GROMACS_ITP_GRO,
                 LoadStrategy.GROMACS_TPR_TRR,
-                LoadStrategy.GROMACS_TOP_PDB,   # A8: topology + structure
-                LoadStrategy.GROMACS_ITP_PDB,   # A8: topology + structure
-                LoadStrategy.GROMACS_GRO,  # A-07 topology-free tail
-                LoadStrategy.PDB,          # A-07 cross-kind tail
+                LoadStrategy.GROMACS_TOP_PDB,   # Topology + structure
+                LoadStrategy.GROMACS_ITP_PDB,   # Topology + structure
+                LoadStrategy.GROMACS_GRO,  # Topology-free tail
+                LoadStrategy.PDB,          # Cross-kind tail
             ]
     elif input_kind == InputKind.AMBER:
         # static/restart coordinates first, netCDF second, xtc/mdcrd last
@@ -852,12 +852,12 @@ def get_fallback_strategies(decision: LoadDecision, bundle: InputBundle) -> list
                 LoadStrategy.AMBER_PRMTOP_RST7,
                 LoadStrategy.AMBER_PRMTOP_XTC,
                 LoadStrategy.AMBER_PRMTOP_NC,
-                LoadStrategy.AMBER_PRMTOP_PDB,   # A8: structure step
+                LoadStrategy.AMBER_PRMTOP_PDB,   # Structure step
                 LoadStrategy.AMBER_PARM7_MDCRD,
                 LoadStrategy.AMBER_PARM7_RST7,
                 LoadStrategy.AMBER_PARM7_XTC,
                 LoadStrategy.AMBER_PARM7_NC,
-                LoadStrategy.AMBER_PARM7_PDB,    # A8: structure step
+                LoadStrategy.AMBER_PARM7_PDB,    # Structure step
             ]
         elif strategy == "PRMTOP_RST7":
             base_strategies = [
@@ -871,8 +871,8 @@ def get_fallback_strategies(decision: LoadDecision, bundle: InputBundle) -> list
                 LoadStrategy.AMBER_PARM7_NC,
             ]
         elif strategy == "PRMTOP_PDB":
-            # A8 (BH-016): {prmtop, pdb} — topology + static structure step.
-            # W3.1 item 10: RST7/MDCRD in the chain — a {prmtop, rst7,
+            # {prmtop, pdb} — topology + static structure step.
+            # RST7/MDCRD in the chain — a {prmtop, rst7,
             # pdb} bundle previously never tried the restart file (the
             # restart is the physical frame; the PDB is the fallback).
             base_strategies = [
@@ -892,7 +892,7 @@ def get_fallback_strategies(decision: LoadDecision, bundle: InputBundle) -> list
                 LoadStrategy.AMBER_PRMTOP_MDCRD,
                 LoadStrategy.AMBER_PRMTOP_PDB,
             ]
-        elif strategy == "PRMTOP_TRAJ":  # dm1 audit (L4): .prmtop + .dcd/.trr
+        elif strategy == "PRMTOP_TRAJ":  # .prmtop + .dcd/.trr
             base_strategies = [LoadStrategy.AMBER_PRMTOP_DCD, LoadStrategy.AMBER_PRMTOP_TRR]
         else:  # PRMTOP_NC / PRMTOP_XTC (existing decisions, order preserved)
             base_strategies = [
@@ -900,12 +900,12 @@ def get_fallback_strategies(decision: LoadDecision, bundle: InputBundle) -> list
                 LoadStrategy.AMBER_PRMTOP_NC,
                 LoadStrategy.AMBER_PRMTOP_MDCRD,
                 LoadStrategy.AMBER_PRMTOP_RST7,
-                LoadStrategy.AMBER_PRMTOP_PDB,   # A8: structure step
+                LoadStrategy.AMBER_PRMTOP_PDB,   # Structure step
                 LoadStrategy.AMBER_PARM7_XTC,
                 LoadStrategy.AMBER_PARM7_NC,
                 LoadStrategy.AMBER_PARM7_MDCRD,
                 LoadStrategy.AMBER_PARM7_RST7,
-                LoadStrategy.AMBER_PARM7_PDB,    # A8: structure step
+                LoadStrategy.AMBER_PARM7_PDB,    # Structure step
             ]
     elif input_kind == InputKind.LAMMPS:
         base_strategies = [LoadStrategy.LAMMPS_DATA]
@@ -918,11 +918,11 @@ def get_fallback_strategies(decision: LoadDecision, bundle: InputBundle) -> list
             base_strategies = [LoadStrategy.CHARMM_PSF_DCD, LoadStrategy.CHARMM_PSF_PDB, LoadStrategy.CHARMM_PSF_CRD]
         else:  # PSF_PDB (and PSF_ONLY honest-failure path)
             base_strategies = [LoadStrategy.CHARMM_PSF_PDB, LoadStrategy.CHARMM_PSF_CRD, LoadStrategy.CHARMM_PSF_DCD]
-        # dm1 audit (L4/L5): a .psf with another engine's trajectory or a
+        # A .psf with another engine's trajectory or a
         # NAMD binary .coor (validation prunes the absent ones)
         base_strategies += [LoadStrategy.CHARMM_PSF_COOR, LoadStrategy.CHARMM_PSF_XTC,
                             LoadStrategy.CHARMM_PSF_TRR, LoadStrategy.CHARMM_PSF_NC]
-        # A8 follow-up (user condition): same structure-file-alone tail as
+        # Follow-up (user condition): same structure-file-alone tail as
         # AMBER — a PSF that cannot parse must not sink a deposit whose
         # .pdb loads fine; the topology_ignored warning records the reason.
         base_strategies.append(LoadStrategy.PDB)
@@ -957,28 +957,28 @@ def get_fallback_strategies(decision: LoadDecision, bundle: InputBundle) -> list
             LoadStrategy.CHARMM_PSF_PDB,
             LoadStrategy.CHARMM_PSF_CRD,
             LoadStrategy.CHARMM_PSF_DCD,
-            LoadStrategy.GROMACS_GRO,  # A-07
+            LoadStrategy.GROMACS_GRO,  # Topology-free tail
             LoadStrategy.LAMMPS_DATA,
             LoadStrategy.PDB,
             LoadStrategy.MMCIF_GEMMI,
         ]
 
-    # dm1 audit (L1): GROMACS' own reader right after MDAnalysis' .tpr parse
+    # GROMACS' own reader right after MDAnalysis' .tpr parse
     if LoadStrategy.GROMACS_TPR in base_strategies and LoadStrategy.GROMACS_TPR_GMX not in base_strategies:
         base_strategies.insert(base_strategies.index(LoadStrategy.GROMACS_TPR) + 1,
                                LoadStrategy.GROMACS_TPR_GMX)
 
-    # dm1 audit (L9): ParmEd as the last AMBER topology reader
+    # ParmEd as the last AMBER topology reader
     if input_kind == InputKind.AMBER:
         base_strategies.append(LoadStrategy.AMBER_PARMED)
 
-    # A8 (BH-016): AMBER families keep a flat-PDB last resort — the
-    # pre-A8 deposit path was flat PDB and silently lost the topology;
+    # AMBER families keep a flat-PDB last resort — the
+    # earlier deposit path was flat PDB and silently lost the topology;
     # step 4 of the ladder keeps that floor but records topology_ignored.
     if input_kind == InputKind.AMBER:
         base_strategies.append(LoadStrategy.PDB)
 
-    # dm1 audit (L2): the topology alone, as the very last rung of the
+    # The topology alone, as the very last rung of the
     # engine ladders (only when nothing with coordinates loaded)
     if input_kind in (InputKind.GROMACS, InputKind.AMBER, InputKind.CHARMM):
         base_strategies.append(LoadStrategy.TOPOLOGY_ONLY)
@@ -1000,11 +1000,11 @@ def get_fallback_strategies(decision: LoadDecision, bundle: InputBundle) -> list
 def _load_mmcif_via_gemmi(cif_path: Path) -> Universe:
     """Load mmCIF via gemmi and build the Universe DIRECTLY from gemmi arrays.
 
-    A-06 (red-team 3.4): the old route (`make_minimal_pdb` -> PDB text ->
+    The older route (`make_minimal_pdb` -> PDB text ->
     MDAnalysis) truncated multi-char chain IDs to their last column — chains
     AA and BA merged into one segment. No PDB round-trip: chain.name survives
     verbatim, positions/resids/elements are native, and bonds are recovered
-    downstream by element-based guessing (post-3.2 repair), same as before.
+    downstream by element-based guessing (repair step), same as before.
     """
     try:
         import gemmi
@@ -1108,9 +1108,9 @@ def load_with_strategy(strategy: LoadStrategy, files: dict[str, Path], config: R
                 include_dir=gromacs_include_dir(),
             )
         case LoadStrategy.GROMACS_GRO:
-            # A-07 (red-team 3.3): names/resids from the .gro; bonds guessed
-            # downstream by topology repair (element-based after 3.2), under
-            # the periodic box (dm1 audit L7: the dm1 v5 coordinates tier).
+            # Names/resids from the .gro; bonds guessed
+            # downstream by topology repair (element-based), under
+            # the periodic box.
             from .coordinates import mark_periodic_bond_guess
             u = Universe(str(files["gro"]))
             mark_periodic_bond_guess(u)
@@ -1124,9 +1124,9 @@ def load_with_strategy(strategy: LoadStrategy, files: dict[str, Path], config: R
         case LoadStrategy.AMBER_PARM7_XTC:
             return Universe(str(files["parm7"]), str(files["xtc"]))
         case LoadStrategy.AMBER_PRMTOP_PDB | LoadStrategy.AMBER_PARM7_PDB:
-            # A8 (BH-016): topology + static structure (prmtop carries
+            # Topology + static structure (prmtop carries
             # charges/types/bonds; pdb provides frame-0 coordinates).
-            # W3.1 item 10: solvent-stripped prefix fallback inside.
+            # Solvent-stripped prefix fallback inside.
             key = "prmtop" if "prmtop" in files else "parm7"
             return _topology_structure_universe(
                 files[key], files["pdb"],
@@ -1168,7 +1168,7 @@ def load_with_strategy(strategy: LoadStrategy, files: dict[str, Path], config: R
         case LoadStrategy.AMBER_PRMTOP_MDCRD | LoadStrategy.AMBER_PARM7_MDCRD:
             topo = files["prmtop" if strategy == LoadStrategy.AMBER_PRMTOP_MDCRD else "parm7"]
             if _sniff_coordinate_format(files["mdcrd"]) == "NCDF":
-                # dm1 audit (L10): a NetCDF trajectory deposited as .mdcrd
+                # A NetCDF trajectory deposited as .mdcrd
                 return _amber_netcdf_universe(topo, files["mdcrd"])
             u = Universe(str(topo), str(files["mdcrd"]), topology_format="PRMTOP")
             _ = u.trajectory[0]
@@ -1195,7 +1195,7 @@ def load_with_strategy(strategy: LoadStrategy, files: dict[str, Path], config: R
             xtc = files.get("xtc")
             if src_pref == "trajectory" and xtc:
                 try:
-                    # A-05 (red-team 3.1): no in_memory=True — MDAnalysis used to
+                    # No in_memory=True — MDAnalysis used to
                     # copy EVERY frame into a MemoryReader (n_atoms*n_frames*12 B,
                     # OOM on 200k-atom x 5000-frame deposits) although only frame
                     # 0 is consumed. Stream the reader and keep frame 0 only.
@@ -1206,12 +1206,12 @@ def load_with_strategy(strategy: LoadStrategy, files: dict[str, Path], config: R
                     return u
                 except Exception as exc:
                     # Any trajectory incompatibility: fall back to static PDB.
-                    # A-05: this used to be a silent `except: pass`.
+                    # This used to be a silent `except: pass`.
                     logging.getLogger(__name__).warning(
                         "pdb_xtc_pairing failed, falling back to static PDB: %s", exc)
             pdb_path = files["pdb"]
             if str(pdb_path).lower().endswith(".ent"):
-                # B3 (X03): .ent carries PDB-format content but the suffix
+                # .ent carries PDB-format content but the suffix
                 # defeats MDAnalysis' format inference
                 return Universe(str(pdb_path), format="PDB", in_memory=True)
             return Universe(str(pdb_path), in_memory=True)
@@ -1237,10 +1237,10 @@ def load_with_strategy(strategy: LoadStrategy, files: dict[str, Path], config: R
             return load_with_strategy(LoadStrategy.PDB, {"pdb": _tpr_to_pdb_with_gmx(files["tpr"])},
                                       config)
         case _ if strategy in _CROSS_ENGINE_PAIRS:
-            # dm1 audit (L4/L5): frame 0 of another engine's trajectory;
+            # Frame 0 of another engine's trajectory;
             # not in_memory (trajectories can be GB-scale)
             topo_key, traj_key, fmt = _CROSS_ENGINE_PAIRS[strategy]
-            # dm1 audit (L10): a .coor that is PDB text (CHARMM/NAMD tools write both)
+            # A .coor that is PDB text (CHARMM/NAMD tools write both)
             fmt = _sniff_coordinate_format(files[traj_key]) or fmt
             u = Universe(str(files[topo_key]), str(files[traj_key]), format=fmt,
                          **_TOPOLOGY_PARSE_KWARGS.get(topo_key, {}))
@@ -1250,8 +1250,8 @@ def load_with_strategy(strategy: LoadStrategy, files: dict[str, Path], config: R
             raise ValueError(f"Unknown strategy: {strategy}")
 
 
-# A8 (BH-041): topology + static-structure pairings whose abandonment on
-# load failure earns a coordinate_source_ignored warning (S27 class).
+# Topology + static-structure pairings whose abandonment on
+# load failure earns a coordinate_source_ignored warning.
 _STATIC_PAIR_STRATEGIES = frozenset({
     LoadStrategy.GROMACS_TPR_GRO,
     LoadStrategy.GROMACS_TOP_GRO,
@@ -1293,9 +1293,9 @@ def _normalise_atom_name(name) -> str:
 
 def _atom_names_match(topology_name, structure_name) -> bool:
     """Same atom in topology and structure: H-name-normalised equality, or
-    (2026-11-21, mdval audit item 5) the PDB's four-character truncation of
-    a longer topology name — CHARMM-GUI writes PSF 'DC210' as PDB 'DC21'
-    (zenodo 7596011 fell back to PDB-only and lost the PSF masses/bonds)."""
+    the PDB's four-character truncation of a longer topology name —
+    CHARMM-GUI writes PSF 'DC210' as PDB 'DC21' (without this the load
+    would fall back to PDB-only and lose the PSF masses/bonds)."""
     if _normalise_atom_name(topology_name) == _normalise_atom_name(structure_name):
         return True
     t = str(topology_name).strip().upper()
@@ -1304,7 +1304,7 @@ def _atom_names_match(topology_name, structure_name) -> bool:
 
 
 def _topology_structure_universe(top_path, pdb_path, build_kwargs):
-    """W3.1 item 10 (A8): topology + static-structure build with the
+    """Topology + static-structure build with the
     SOLVENT-STRIPPED PREFIX fallback.
 
     A structure file with FEWER atoms than the topology used to kill
@@ -1358,7 +1358,7 @@ def _prmtop_sections(lines):
 
 
 def _prmtop_with_atom_types(path) -> Path | None:
-    """g1 (54 corpus entries, MDposit MD-A001AH family): prmtops whose
+    """Prmtops (seen in MDposit deposits) whose
     AMBER_ATOM_TYPE section is present but BLANK. MDAnalysis' TOPParser
     splits it on whitespace, finds 0 types and rejects the whole file
     ("Length of types does not match number of atoms. Expect: 1077
@@ -1404,7 +1404,7 @@ def _prmtop_with_atom_types(path) -> Path | None:
 def _merge_subset(u_top, atoms):
     """MDAnalysis Merge of a topology subset. GROMACS ITP dihedral types
     are tuples of uneven length that Merge cannot pack ("inhomogeneous
-    shape", 16319 fixture); angle/dihedral/improper terms are not used
+    shape"); angle/dihedral/improper terms are not used
     downstream, so they are dropped and the merge retried."""
     from MDAnalysis import Merge
     try:
@@ -1439,9 +1439,9 @@ def _bond_length_median(u_top, idx, positions):
 def _stripped_trajectory_universe(strategy, top_path, traj_path):
     """Topology + SOLVENT-STRIPPED trajectory (frame 0).
 
-    MDposit serves trajectory.xtc with water and counter-ions removed
-    while the deposited topology keeps the full solvated system (g1
-    entry 9333: parm7 14,671 atoms, xtc 76 = the ligand). The atom-count
+    MDposit-style services provide a trajectory.xtc with water and counter-ions removed
+    while the deposited topology keeps the full solvated system (e.g. a
+    parm7 of 14,671 atoms with an xtc of 76 = the ligand). The atom-count
     probe rejected every such pairing and, with no static structure in
     the bundle, the whole run failed. The trajectory is matched against
     solvent-stripped subsets of the topology, in order:
@@ -1495,14 +1495,14 @@ def _stripped_trajectory_universe(strategy, top_path, traj_path):
         f"subset of the topology (tried {[c for c, _ in candidates] or 'none'})")
 
 
-#: GitHub #12: an X-H bond in the structure coordinates (Angstrom); 4.5 u
+#: An X-H bond in the structure coordinates (Angstrom); 4.5 u
 #: admits hydrogen-mass-repartitioned topologies (H up to ~4 u).
 _XH_BOND_RANGE = (0.8, 1.3)
 _MAX_H_MASS = 4.5
 
 
 def _hydrogen_rename(universe, u_str, i: int) -> bool:
-    """GitHub #12: atom i is a hydrogen that the structure file only names
+    """Atom i is a hydrogen that the structure file only names
     differently (prmtop 'H2' vs mdtoolbelt PDB 'H1' in MRA): both names are
     hydrogen names in the same residue, and the coordinates the load attaches
     put it at X-H bond length from every topology bond partner — a misplaced
@@ -1530,7 +1530,7 @@ def _hydrogen_rename(universe, u_str, i: int) -> bool:
 
 
 def _check_topology_structure_names(universe, pdb_path) -> None:
-    """W3.1 item 10 (A8): per-index atom-name check (H-name
+    """Per-index atom-name check (H-name
     normalised) for topology+structure loads — the prmtop/pdb atom
     order was never checked, and a swapped residue loaded silently
     with wrong 3D/stereo. A mismatch raises a structured gate
@@ -1552,7 +1552,7 @@ def _check_topology_structure_names(universe, pdb_path) -> None:
                 f"attach wrong 3D/stereo coordinates")
 
 
-# W3.1 item 10 (A8): topology + static-structure loads that get the
+# Topology + static-structure loads that get the
 # per-index name check after the build.
 _TOPOLOGY_STRUCTURE_NAME_CHECK = frozenset({
     LoadStrategy.GROMACS_TOP_PDB,
@@ -1579,7 +1579,7 @@ def _record_attempts(results: ResultsManager, attempts: list[LoadAttempt]) -> No
             ad["error_message"] = a.error_message
         attempt_dicts.append(ad)
     results.set_data("loading/attempts", attempt_dicts)
-    # A8 (BH-016/BH-041): the ladder record — strategy, outcome, reason
+    # The ladder record — strategy, outcome, reason
     # per step, directly readable in triage dumps.
     results.set_data("loading/ladder", [
         {
@@ -1594,18 +1594,18 @@ def _record_attempts(results: ResultsManager, attempts: list[LoadAttempt]) -> No
 
 def summarize_load_failure(attempts: list, decision=None,
                            bundle=None) -> dict:
-    """bughunt BH-014: user-facing reason from the attempt table.
+    """User-facing reason from the attempt table.
 
     The pipeline's generic message ("No loading strategy succeeded after N
-    attempts") hid every real cause: F07's atom-count 30 vs 36, X01's bz2
-    EOFError, X02's UnicodeDecodeError, X06's invalid tpr. Ordered by
+    attempts") hid every real cause (atom-count mismatches, bz2 EOFError,
+    UnicodeDecodeError, invalid tpr). Ordered by
     informativeness: atom-count mismatch first (both counts in the message),
     then content gates, then the first real exception with a note about how
     many other strategies also failed.
     """
-    # B3 (BH-014 rest): an UNKNOWN-kind deposit must name its REAL
+    # An UNKNOWN-kind deposit must name its REAL
     # problem instead of the first strategy's validation noise
-    # ("No .tpr files found" for a dcd-only/xyz/gz deposit — F06/X07/S26).
+    # ("No .tpr files found" for a dcd-only/xyz/gz deposit).
     if (decision is not None and getattr(decision, "input_kind", None) is None
             and bundle is not None):
         recs = list(getattr(bundle, "files", []) or [])
@@ -1750,7 +1750,7 @@ def load_simulation(
             timestamp=datetime.datetime.now(timezone.utc).isoformat(),
         )
 
-        # g1: a prmtop whose AMBER_ATOM_TYPE section is blank is parsed
+        # A prmtop whose AMBER_ATOM_TYPE section is blank is parsed
         # from a copy with element-symbol types (attempt keeps the original)
         for key in ("prmtop", "parm7"):
             if key in validation.selected_files:
@@ -1766,7 +1766,7 @@ def load_simulation(
         # expensive Universe build; mdpc 'rejected_atoms' semantics)
         if strategy in _PROBE_PAIRS and not stripped:
             topo_key, traj_key = _PROBE_PAIRS[strategy]
-            # dm1 audit (L3): with several topologies/trajectories in the
+            # With several topologies/trajectories in the
             # bundle, a mismatched pair falls on to the next-closest one
             _matched = _matching_pair(bundle, validation.selected_files, topo_key, traj_key)
             if _matched is not None:
@@ -1780,13 +1780,13 @@ def load_simulation(
                     attempt.error_code = probe.error_code
                     attempt.error_message = probe.error_message
                     attempts.append(attempt)
-                    # A8 (BH-016): trajectory atom-count mismatch must NEVER
+                    # Trajectory atom-count mismatch must NEVER
                     # abort the run — warn and fall on to the structure
                     # step instead of silently dropping the trajectory.
                     all_warnings.append(
                         f"trajectory_ignored: {probe.error_message}")
                     if (probe.n_atoms_source or 0) < (probe.n_atoms_topology or 0):
-                        # dm1 audit (L2): ahead of the topology-only rung,
+                        # Ahead of the topology-only rung,
                         # which stays the very last resort
                         last = next((i for i in range(qi, len(queue))
                                      if queue[i][0] == LoadStrategy.TOPOLOGY_ONLY), len(queue))
@@ -1811,7 +1811,7 @@ def load_simulation(
             # deposits are a valid success.
             if universe.atoms.n_atoms == 0:
                 raise _GateFailure("empty_universe", "Universe built with zero atoms")
-            # W3.1 item 10 (A8): per-index atom-name check (H-name
+            # Per-index atom-name check (H-name
             # normalised) on topology+structure loads — a swapped
             # residue used to load silently with wrong 3D/stereo.
             if strategy in _TOPOLOGY_STRUCTURE_NAME_CHECK:
@@ -1828,7 +1828,7 @@ def load_simulation(
             # nm/angstrom collapse for any strategy, codes per severity).
             scale_report = None
             if strategy == LoadStrategy.TOPOLOGY_ONLY:
-                # dm1 audit (L2): placeholder coordinates, nothing to scale
+                # Placeholder coordinates, nothing to scale
                 results.set_data("loading/coordinates_absent", True)
                 all_warnings.append(
                     "topology_without_coordinates: no coordinate file could be used with the "
@@ -1847,7 +1847,7 @@ def load_simulation(
             
             attempts.append(attempt)
             
-            # A8 (step 4 of the ladder): the usable system came from a
+            # (step 4 of the ladder): the usable system came from a
             # structure file ALONE while the bundle shipped a topology —
             # the run must carry the reason explicitly.
             if (strategy in (LoadStrategy.PDB, LoadStrategy.GROMACS_GRO)
@@ -1915,7 +1915,7 @@ def load_simulation(
 
             logger.exception(f"Strategy {strategy} failed: {exc}")
 
-            # A8 (BH-041/S27): a topology+structure pair whose load fails
+            # A topology+structure pair whose load fails
             # (e.g. TPR/GRO atom-count mismatch) was previously dropped
             # SILENTLY with the system continuing from the topology's own
             # coordinates. Record the abandonment as a warning.
@@ -1936,7 +1936,7 @@ def load_simulation(
     results.set_data("loading/success", False)
     results.set_data("loading/final_strategy", None)
     results.set_data("loading/warnings", all_warnings)
-    # bughunt BH-014: persist the structured failure summary (reason,
+    # Persist the structured failure summary (reason,
     # message, which strategies failed) next to the attempt table
     results.set_data("loading/failure_summary",
                      summarize_load_failure(attempts, decision=decision,

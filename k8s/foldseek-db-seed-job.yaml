@@ -1,12 +1,12 @@
 # One-shot Job: seed the local foldseek Alphafold/Swiss-Prot database onto the
-# shared databases PVC (v3.138). Schedules against the NEW v3.138 image which
+# shared databases PVC. Schedules against an image which
 # contains the static foldseek binary (/usr/local/bin/foldseek wrapper).
-# Apply AFTER pushing v3.138; delete+re-apply to force a refresh of the DB.
+# Apply after pushing that image; delete+re-apply to force a refresh of the DB.
 apiVersion: batch/v1
 kind: Job
 metadata:
   name: bat3-foldseek-db-seed-v3138c
-  namespace: ceitec-biodata-ns
+  namespace: <namespace>
   labels:
     app: bat3-foldseek-db-seed
 spec:
@@ -26,7 +26,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: foldseek-db-seed
-          image: "cerit.io/tomsko/bat3-validation-api@sha256:5d4f15eff691699e34bd7c7be067e0ba206b517366de91d97d8454ee10ae865b"
+          image: "<registry>/bat3-validation-api@sha256:5d4f15eff691699e34bd7c7be067e0ba206b517366de91d97d8454ee10ae865b"
           imagePullPolicy: IfNotPresent
           command:
             - sh
