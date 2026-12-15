@@ -37,7 +37,7 @@ How to read BioID results
 - Only verified hits count. The answer for a molecule is its verified hit with
   the highest confidence; other verified hits are equivalent or close records
   in the same or other databases.
-- Confidence: >= 80 high, 50-80 medium, < 50 low ("lead": a plausible but weak
+- Confidence (a summary of the evidence, not a probability): >= 80 high, 50-80 medium, < 50 low ("lead": a plausible but weak
   match). state="exact" means a definitive match (a monoatomic ion matched to
   its element); state="coarse_grained" means a bead model (e.g. Martini) that
   no database can check; state="not_identified" means nothing passed verification

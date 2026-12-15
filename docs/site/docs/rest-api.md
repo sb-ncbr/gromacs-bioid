@@ -246,8 +246,9 @@ benzamidine:
            "final_confidence": 77.55555555555556, "is_verified": true, "...": "…"}]}
 ```
 
-- `final_confidence` (0–100) is how sure BioID is that the record is this
-  molecule: **≥ 80 high, ≥ 50 medium**, below that a lead to check. The best
+- `final_confidence` (0–100) summarizes the evidence that the record is this
+  molecule; it is not a probability. **≥ 80 high, ≥ 50 medium**, below that a
+  lead to check. The best
   identification of a molecule is its verified hit with the highest
   `final_confidence`; that is what the results page and results.csv show.
 - Unverified hits (`is_verified: false`) say why in `rejection_reason`.

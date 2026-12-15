@@ -129,7 +129,7 @@ record:
 | `name`, `organism` | From the database record, when known. |
 | `hit_type` | `identity` (exact match) or `similarity` (homologue / analogue). |
 | `is_verified` | The candidate was re-fetched and agrees with the molecule. **Only verified hits are identifications.** |
-| `final_confidence` | 0–100. ≥ 80 high, 50–80 medium, below 50 low (the web application's labels). |
+| `final_confidence` | 0–100 summary of the evidence (not a probability). ≥ 80 high, 50–80 medium, below 50 low (the web application's labels). |
 | `belief` | 0–100: how strongly the database evidence agrees on this candidate (consensus across independent searches). |
 | `similarity_score` | 0–100: how closely the molecule matches the record (sequence identity × coverage, fingerprint Tanimoto, or TM-score). Details in `similarity_details`. |
 | `annotation_quality_score` | 0–100: completeness of the database record. |

@@ -77,7 +77,7 @@ service addresses, parallelism) cannot be changed per run.
 
 The run page lists the molecules found on the left and shows the selected
 molecule (or the whole system) on the right: its best identification, the
-database entries that match it, and how sure BioID is about each.
+database entries that match it, and the evidence for each.
 
 ### Molecules {#molecules}
 
@@ -89,8 +89,9 @@ the list can be grouped by kind or by how well the molecule was identified.
 
 ### Confidence {#confidence}
 
-How sure BioID is that a database entry is the molecule in your simulation,
-from 0 to 100. It combines three measured terms:
+A summary, from 0 to 100, of the evidence that a database entry is the
+molecule in your simulation. It is not the probability that the entry is
+correct. It combines three measured terms:
 
 - **agreement** — how many independent database searches proposed the entry
   (one exact search gives 50, two give 75; it never reaches 100 by itself);

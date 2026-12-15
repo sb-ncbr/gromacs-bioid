@@ -372,8 +372,9 @@ results page shows them, then the rejected ones with their `rejection_reason`.
 
 * `identifier`, `database`, `database_url`: the record, with a link.
 * `name`, `organism`: what the record is.
-* `final_confidence` (0–100): how sure BioID is that this record is this
-  molecule (≥ 80 high, ≥ 50 medium). It combines `resolver_score` (how
+* `final_confidence` (0–100): a summary of the evidence that this record is
+  this molecule, not a probability that it is correct (labels: ≥ 80 high,
+  ≥ 50 medium). It combines `resolver_score` (how
   well the search matched), `similarity_score` (how well the record's own
   structure or sequence matches the molecule) and `annotation_quality_score`
   (how well the record is annotated).

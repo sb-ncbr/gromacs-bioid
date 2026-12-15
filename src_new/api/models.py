@@ -381,7 +381,7 @@ class VerifiedHitItem(BaseModel):
     annotation_quality_score: Optional[float] = Field(
         None, description="0-100: how well the record is annotated (names, organism, references)"
     )
-    final_confidence: Optional[float] = Field(None, description="0-100: how sure BioID is that this record is this molecule (>= 80 high, >= 50 medium)")
+    final_confidence: Optional[float] = Field(None, description="0-100: summary of the evidence that this record is this molecule (resolver support, measured similarity, annotation quality); not a probability. Labels: >= 80 high, >= 50 medium")
     # v3.143 (D-17): additive — without a segment filter the endpoint
     # concatenates all segments' hits into one list; each item now carries
     # its own segment (None for legacy single-segment payloads).

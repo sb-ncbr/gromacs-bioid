@@ -470,7 +470,7 @@ def build_server(settings: Optional[Settings] = None, *,
                 out["note"] = "The run failed; results may be incomplete. See get_run_status for the error."
             elif status == "cancelled":
                 out["note"] = "The run was cancelled; results may be incomplete."
-            out["how_to_read"] = ("confidence 0-100 (>=80 high, 50-80 medium, <50 low = 'lead'); only "
+            out["how_to_read"] = ("confidence 0-100, a summary of the evidence, not a probability (>=80 high, 50-80 medium, <50 low = 'lead'); only "
                                   "verified hits count; state 'exact' = element match; 'not_identified' = "
                                   "nothing passed verification. Resource bioid://guide has details.")
             out["results_page"] = settings.results_page(run_id)

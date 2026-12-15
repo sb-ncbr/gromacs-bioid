@@ -135,7 +135,7 @@ class TestRegistryGating:
         from src_new.identification.registry import get_default_resolvers
         names = [r.name for r in get_default_resolvers(config)]
         assert "inchikey_self" in names
-        assert "formula_chembl" not in names  # default off
+        assert "formula_chembl" in names  # default on since 2026-12-15
 
     def test_chembl_registered_with_config_flag(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.delenv("VALIDATION_SKIP_PUG", raising=False)
@@ -161,7 +161,7 @@ class TestRegistryGating:
         monkeypatch.setenv("VALIDATION_SKIP_PUG", "1")
         from src_new.identification.registry import IdentifierRegistry, get_default_resolvers
         cfg = RunConfig()
-        assert cfg.identifiers.formula_chembl is False  # flag OFF = containment
+        cfg.identifiers.formula_chembl = False  # flag OFF = containment
         resolvers = get_default_resolvers(cfg)
         by_name = {r.name: r for r in resolvers}
         assert "formula_chembl" in by_name  # still registered (SKIP_PUG)

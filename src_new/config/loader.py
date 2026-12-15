@@ -202,11 +202,10 @@ class IdentifiersConfig:
     lipid_maps_similarity: bool = True
     glycan_composition: bool = True
     glycan_composition_similarity: bool = True
-    # Offline-PUG formula fallback (ChEMBL REST exact-formula). Enable in
-    # production config while PubChem is cluster-blocked (503 since 2026-09-12),
-    # or per-run via VALIDATION_SKIP_PUG=1. Default off: zero behavior change
-    # when PUG is healthy.
-    formula_chembl: bool = False
+    # ChEMBL exact-formula lookup (local ChEMBL mirror, else EBI REST). Default
+    # on since 2026-12-15, as the article lists it among the Balanced-preset
+    # resolvers; set `formula_chembl: no` to switch it off.
+    formula_chembl: bool = True
     # Local PubChem mirror (formula/CID/InChIKey lookups from on-PVC SQLite;
     # docs/PLAN_PUBCHEM_MIRROR.md). Default on: auto-degrades with one warning
     # when the DB file is absent at pubchem.local_db_path.
